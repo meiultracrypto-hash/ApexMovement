@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-22: read the shared version without git metadata.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -25,7 +26,7 @@ namespace ThoNohT.NohBoard
         /// <summary>
         /// Gets the version.
         /// </summary>
-        public const string Get = "[gotri:tag][gotri:dist:ot=:at=.*][gotri:hash:len=7:ot=:at=~*][gotri:dirty:yes=\*:no=]";
+        public const string Get = ApexBuild.Display;
 
         /// <summary>
         /// Gets the major version.

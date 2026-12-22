@@ -14,14 +14,14 @@ ApexMovement 基于 [NohBoard v1.3.0](https://github.com/ThoNohT/NohBoard/tree/v
 
 ## System.ValueTuple 4.5.0
 
-两个项目文件引用 [Microsoft 的 NuGet 包](https://www.nuget.org/packages/System.ValueTuple/4.5.0) 中的 `lib/netstandard1.0/System.ValueTuple.dll`。对应的 [CoreFX 源码](https://github.com/dotnet/corefx/tree/30ab651fcb4354552bd4891619a0bdd81e0ebdbf) 由包内 `version.txt` 标识。
+历史版本的两个项目文件引用 [Microsoft 的 NuGet 包](https://www.nuget.org/packages/System.ValueTuple/4.5.0) 中的 `lib/netstandard1.0/System.ValueTuple.dll`。当前构建已移除该依赖。对应的 [CoreFX 源码](https://github.com/dotnet/corefx/tree/30ab651fcb4354552bd4891619a0bdd81e0ebdbf) 由包内 `version.txt` 标识。
 
 - Copyright (c) .NET Foundation and Contributors。随附包内 [MIT 许可](LICENSES/System.ValueTuple-4.5.0-MIT.txt) 与 [第三方声明](LICENSES/System.ValueTuple-4.5.0-NOTICES.txt)，整理了换行及行末空白。
 - 声明文件覆盖 .NET Core 的多项组件，不代表该 DLL 包含其中的每一项。最终依赖清单应以实际构建和分发内容为准。
 
 ## gotri
 
-[Eric Bataille 的 gotri](https://github.com/ThoNohT/gotri) 是旧版工程在编译前生成版本信息的独立 Go 工具，仓库附 [GPL 第 2 版](https://github.com/ThoNohT/gotri/blob/e294ba3008b1dcdd89e78d4a8290cbbd643c9491/LICENSE)。[NohBoard 引入的可执行文件](https://github.com/ThoNohT/NohBoard/commit/986600003215729b7e3aad50596e642612dd80a3) 与 [候选源码](https://github.com/ThoNohT/gotri/tree/e294ba3008b1dcdd89e78d4a8290cbbd643c9491) 的包路径和特定错误消息相符。尚未复现该二进制。分发含此二进制的版本或历史前，需处理工具及其所含运行库的对应源码和许可。不得仅依靠此链接替代交付。
+[Eric Bataille 的 gotri](https://github.com/ThoNohT/gotri) 是旧版工程在编译前生成版本信息的独立 Go 工具，仓库附 [GPL 第 2 版](https://github.com/ThoNohT/gotri/blob/e294ba3008b1dcdd89e78d4a8290cbbd643c9491/LICENSE)。[NohBoard 引入的可执行文件](https://github.com/ThoNohT/NohBoard/commit/986600003215729b7e3aad50596e642612dd80a3) 与 [候选源码](https://github.com/ThoNohT/gotri/tree/e294ba3008b1dcdd89e78d4a8290cbbd643c9491) 的包路径和特定错误消息相符。当前源码树已移除该工具。尚未复现该二进制。分发含此二进制的版本或历史前，需处理工具及其所含运行库的对应源码和许可。不得仅依靠此链接替代交付。
 
 ## 输入处理参考
 

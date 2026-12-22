@@ -1,5 +1,6 @@
-﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
-// Identify Apex Movement in the assembly title, description and product name.
+﻿// ApexMovement, 2026-12-22: use the independent publisher and shared version.
+// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+// Identify ApexMovement in the assembly title, description and product name.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
 using System.Reflection;
@@ -8,11 +9,11 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("Apex Movement")]
-[assembly: AssemblyDescription("Apex Movement · Lurch Review (NohBoard fork)")]
+[assembly: AssemblyTitle("ApexMovement")]
+[assembly: AssemblyDescription("ApexMovement - independent NohBoard derivative")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ThoNohT")]
-[assembly: AssemblyProduct("Apex Movement")]
+[assembly: AssemblyCompany("meiultracrypto-hash")]
+[assembly: AssemblyProduct("ApexMovement")]
 [assembly: AssemblyCopyright("Copyright ©  2016")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
@@ -35,6 +36,6 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("[gotri:tag:start=1].0")]
-[assembly: AssemblyFileVersion("[gotri:tag:start=1][gotri:dist:ot=.0:at=.*]")]
-[assembly: AssemblyInformationalVersion("[gotri:tag][gotri:dist:ot=:at=-*][gotri:hash:len=7:ot=:at=~*][gotri:dirty:yes=\*:no=]")]
+[assembly: AssemblyVersion(ApexBuild.Assembly)]
+[assembly: AssemblyFileVersion(ApexBuild.Assembly)]
+[assembly: AssemblyInformationalVersion(ApexBuild.Display)]

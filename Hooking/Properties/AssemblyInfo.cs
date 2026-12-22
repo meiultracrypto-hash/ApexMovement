@@ -1,14 +1,15 @@
-﻿using System.Reflection;
+﻿// ApexMovement, 2026-12-22: use the independent publisher and shared version.
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 [assembly: AssemblyTitle("NohBoard.Hooking")]
-[assembly: AssemblyDescription("A keyboard and mouse hooking library for NohBoard")]
+[assembly: AssemblyDescription("ApexMovement input library derived from NohBoard")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ThoNohT")]
-[assembly: AssemblyProduct("NohBoard Hooking Library")]
+[assembly: AssemblyCompany("meiultracrypto-hash")]
+[assembly: AssemblyProduct("ApexMovement")]
 [assembly: AssemblyCopyright("Copyright ©  2016")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
@@ -31,6 +32,6 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("[gotri:tag:start=1].0")]
-[assembly: AssemblyFileVersion("[gotri:tag:start=1][gotri:dist:ot=.0:at=.*]")]
-[assembly: AssemblyInformationalVersion("[gotri:tag][gotri:dist:ot=:at=-*][gotri:hash:len=7:ot=:at=~*][gotri:dirty:yes=\*:no=]")]
+[assembly: AssemblyVersion(ApexBuild.Assembly)]
+[assembly: AssemblyFileVersion(ApexBuild.Assembly)]
+[assembly: AssemblyInformationalVersion(ApexBuild.Display)]

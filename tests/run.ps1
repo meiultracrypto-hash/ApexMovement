@@ -1,0 +1,42 @@
+#requires -Version 7.4
+param([switch]$Desktop, [switch]$Browser)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$bin = Join-Path $root 'artifacts/bin'
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+$work = Join-Path $root ('artifacts/tests/' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($work)
+Write-Host "Isolated test directory $work"
+foreach ($file in 'ApexMovement.exe','NohBoard.Hooking.dll','clipper_library.dll','keyboards') {
+    Copy-Item -LiteralPath (Join-Path $bin $file) -Destination $work -Recurse
+}
+function Build-Test([string]$target, [string[]]$sources) {
+    & $csc /nologo /codepage:65001 /platform:x86 /r:ApexMovement.exe /r:NohBoard.Hooking.dll "/out:$target.exe" @sources
+    if ($LASTEXITCODE) { throw "$target compilation failed" }
+}
+Push-Location -LiteralPath $work
+try {
+    foreach ($name in 'Rules','Storage','Demo') {
+        Build-Test $name @("$PSScriptRoot\$name.cs")
+        & ".\$name.exe"
+        if ($LASTEXITCODE) { throw "$name failed" }
+    }
+    if ($Desktop -or $Browser) {
+        @{
+            LoadedCategory='joao7yt'; LoadedKeyboard='fps'; LoadedStyle='clean-black_clean-white'
+            X=100; Y=100; MouseSensitivity=50; ScrollHold=50; UpdateInterval=33
+        } | ConvertTo-Json | Set-Content -LiteralPath ApexMovement.json -Encoding utf8
+        Build-Test Test @("$PSScriptRoot\Test.cs","$PSScriptRoot\TrainingTests.cs")
+        Build-Test Launch @("$PSScriptRoot\Launch.cs")
+        & .\Launch.exe
+        $code = $LASTEXITCODE
+        if (Test-Path -LiteralPath 'test.log') { Get-Content -LiteralPath test.log }
+        if ($code -or !(Test-Path -LiteralPath 'test.log') -or (Get-Content -LiteralPath test.log -Tail 1) -ne 'PASS') {
+            throw 'Native desktop tests failed'
+        }
+    }
+    if ($Browser) {
+        & node "$PSScriptRoot\ui.cjs"
+        if ($LASTEXITCODE) { throw 'HTML review tests failed' }
+    }
+} finally { Pop-Location }

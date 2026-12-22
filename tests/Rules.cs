@@ -1,0 +1,220 @@
+using System;
+using System.Linq;
+using ThoNohT.NohBoard.Movement;
+class Rules {
+    static void Check(bool ok,string name){ if(!ok)throw new Exception(name); Console.WriteLine("PASS "+name); }
+    static void Batch(Analyzer a,long t){a.Input(t,"A","down");a.Input(t,"↓","wheel");a.Input(t+5,"S","down");a.Input(t+10,"A","up");a.Input(t+20,"D","down");a.Input(t+25,"↑","wheel");a.Input(t+40,"↑","wheel");a.Input(t+50,"D","up");a.Input(t+52,"S","up");}
+    static Attempt First(Analyzer a){return a.Data.slices.SelectMany(s=>s.attempts).First();}
+    static void TapRules(){
+        var a=new Analyzer();
+        a.Input(1,"↑","wheel");a.Input(10,"W","down");a.Input(50,"Space","down");
+        a.Input(51,"↑","wheel");a.Input(55,"↑","wheel");a.Input(100,"Space","up");
+        a.Input(500,"↓","wheel");a.Input(510,"↓","wheel");a.Input(530,"W","up");
+        a.Input(531,"↑","wheel");a.Input(535,"↑","wheel");a.Finish(1100);
+        Check(a.Data.hasTapStats&&a.Data.tapAttempts==2&&a.Data.tapConflicts==1&&a.Total==0,"ordinary space and wheel taps count once per jump, no Lurch pollution");
+        for(int n=0;n<=4;n++){
+            a=new Analyzer();a.Input(1,"W","down");a.Input(2,"↓","wheel");a.Input(3,"↑","wheel");
+            a.Input(4,"W","up");for(int i=0;i<n;i++)a.Input(10+i,"↑","wheel");
+            a.Input(50,"S","down");a.Input(55,"↑","wheel");a.Input(60,"S","up");
+            a.Input(402,"↑","wheel");a.Finish(700);
+            Check(a.Data.tapAttempts==1&&a.Data.tapConflicts==(n<2?1:0),"tap recovery, null and late excluded "+n);
+        }
+        foreach(int last in new[]{399,400}){
+            a=new Analyzer();a.Input(0,"Space","down");a.Input(5,"W","down");a.Input(6,"↑","wheel");
+            a.Input(7,"W","up");a.Input(8,"↑","wheel");a.Input(9,"↑","wheel");
+            a.Input(100,"W","down");a.Input(110,"↑","wheel");a.Input(120,"W","up");
+            a.Input(220,"↑","wheel");a.Input(last,"↑","wheel");a.Finish(600);
+            Check(a.Data.tapConflicts==(last==399?0:1),"two after last overlap, second pulse at "+last);
+        }
+        a=new Analyzer();a.Input(1,"Space","down");a.Input(401,"↑","wheel");
+        a.Input(510,"↓","wheel");a.ResetFocus(520);a.Input(530,"↑","wheel");a.Finish(800);
+        Check(a.Data.tapAttempts==0,"no tap on focus break or 400 ms boundary");
+        a=new Analyzer();a.Input(1,"↓","wheel");a.Input(1,"↑","wheel");a.Input(20,"W","down");
+        a.Input(21,"↑","wheel");a.Input(22,"W","up");a.Input(23,"↓","wheel");
+        for(int j=0;j<4;j++)a.Input(30+j,"↑","wheel");a.Finish(500);
+        Check(a.Data.tapAttempts==2&&a.Data.tapConflicts==1,"later jump cannot rescue earlier tap");
+        a=new Analyzer();Batch(a,100);Batch(a,300100);Batch(a,600100);
+        a.Input(900010,"W","down");a.Input(900015,"Space","down");a.Input(900414,"↑","wheel");a.Finish(1201000);
+        Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.All(s=>s.id!=3),"tap includes Lurch and discarded slice exactly once");
+    }
+    static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
+        TapRules();
+        var a=new Analyzer();
+        a.Input(0,"W","down");a.Input(10,"Space","down");a.Input(20,"W","up");a.Input(65,"A","down");a.Input(200,"A","down");a.Finish(600);
+        Check(a.Total==0 && !a.Data.slices[0].attempts.Any(),"ordinary jump / repeat / release excluded");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(500,"D","down");a.Input(600,"↓","wheel");a.Input(640,"↑","wheel");a.Input(650,"W","up");
+        a.Input(655,"D","up");a.Input(660,"A","down");a.Input(665,"A","up");
+        foreach(int t in new[]{200,201,399,400,499})a.Input(600+t,"↑","wheel");a.Finish(1200);
+        var x=First(a);
+        Check(x.hits==4 && x.stacks==1 && x.pulse==200 && string.Join(",",x.events.Where(e=>e.key=="↑").Select(e=>e.state))=="context,warn,warn,warn,context,context","W conflict / boundary 200,201,399,400,499");
+        Check(Analyzer.Evaluate(x)&&x.hits==4&&x.stacks==1&&x.events.Count(e=>e.issue=="blocked")==0,"historical recomputation is idempotent");
+        foreach(var pair in new[]{"AD","DA","WS","SW"}){
+            a=new Analyzer();a.Input(0,pair[0].ToString(),"down");a.Input(300,"Space","down");a.Input(320,pair[0].ToString(),"up");a.Input(330,pair[0]=='W'||pair[0]=='S'?"A":"W","down");a.Input(335,pair[0]=='W'||pair[0]=='S'?"A":"W","up");a.Input(340,"↑","wheel");a.Input(500,pair[1].ToString(),"down");a.Finish(600);
+            Check(a.Total==1&&First(a).turn==200&&First(a).swap==pair[0]+"→"+pair[1],"space wheel "+pair);
+        }
+        a=new Analyzer();a.Input(0,"A","down");a.Input(20,"↓","wheel");a.Input(30,"A","up");a.Input(40,"D","down");a.Input(50,"↓","wheel");a.Finish(900);
+        Check(!a.Data.slices[0].attempts.Any(),"down wheel only plus reversal excluded");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"A","up");a.Input(15,"D","down");a.Input(20,"↓","wheel");a.Input(25,"↑","wheel");a.Input(30,"↑","wheel");a.Input(40,"S","down");a.Finish(500);
+        Check(!a.Data.slices[0].attempts.Any(),"lead-only switch / repeated wheel / wheel not physical W");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(12,"S","down");a.Input(15,"↑","wheel");a.Input(20,"D","down");a.Input(30,"↑","wheel");a.Input(40,"D","up");a.Finish(500);
+        Check(!a.Data.slices[0].attempts.Any(),"opposite overlap without reversal");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(12,"S","down");a.Input(15,"↑","wheel");a.Input(20,"D","down");a.Input(30,"↑","wheel");a.Input(40,"A","up");a.Finish(500);
+        Check(a.Total==1&&First(a).turn==30,"overlap resolves to opposite direction");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(20,"S","down");a.Input(40,"↓","wheel");a.Input(50,"↓","wheel");a.Input(60,"↑","wheel");a.Input(70,"A","up");a.Input(80,"D","down");a.Input(455,"↑","wheel");a.Finish(500);
+        Check(a.Total==1 && First(a).hits==2 && First(a).events[4].dir=="←","S plus sideways and wheel / grouped jump");
+        foreach(int t in new[]{399,400}){
+            a=new Analyzer();a.Input(0,"A","down");a.Input(100,"↓","wheel");a.Input(110,"S","down");a.Input(120,"↑","wheel");a.Input(130,"A","up");a.Input(100+t,"D","down");a.Finish(700);
+            Check((a.Total==1)==(t==399)&&First(a).turn==t&&First(a).events.Last().issue==(t==399?"angleHigh":"lateTurn"),"switch cutoff "+t);
+        }
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"W","up");a.Input(21,"A","down");a.Input(25,"A","up");a.Input(30,"S","down");a.Input(40,"↑","wheel");a.Finish(500);
+        Check(a.Total==0 && First(a).events.Last().issue=="null","cancelled wheel not counted");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"A","down");a.Input(40,"↓","wheel");a.Input(55,"↑","wheel");a.Input(60,"W","up");a.Input(70,"S","down");a.ResetFocus(190);Batch(a,300);a.Finish(800);
+        Check(a.Total==1 && a.Data.slices[0].attempts.Count==2 && !First(a).matched,"attempts retained but misses excluded / focus reset");
+        a=new Analyzer();Batch(a,299999);a.Tick(300800);a.Finish(300801);
+        Check(a.Data.slices[0].Count==1 && a.Data.slices[1].Count==0,"cross-slice attribution");
+        a=new Analyzer();int[] counts={2,0,3,1,1,1,1,1,0,2};
+        for(int i=0;i<counts.Length;i++)for(int j=0;j<counts[i];j++)Batch(a,300000L*i+1100*j);
+        a.Finish(9*300000+3000);
+        Check(string.Join(",",a.Data.slices.Select(s=>s.id))=="0,2,3,4,5,6,8,9" && a.Data.slices.Last().duration==3000,"four choose three / stable ties / partial tail");
+        a=new Analyzer();Batch(a,1199999);a.Tick(1200001);Batch(a,1200410);a.Tick(1200750);a.Finish(1200900);
+        Check(a.Total==2 && a.Data.slices.Count==4 && a.Data.slices[2].id==3,"cross-group grace");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(100,"D","down");a.Input(130,"Space","down");a.Input(137,"D","up");a.Finish(900);
+        Check(a.Total==0 && !a.Data.slices[0].attempts.Any(),"lurchless air strafe");
+        a=new Analyzer();a.Input(0,"D","down");a.Input(0,"W","down");a.Input(0,"↓","wheel");a.Input(10,"W","up");a.Input(60,"↓","wheel");a.Input(70,"D","up");a.Input(75,"A","down");a.Input(435,"↑","wheel");a.Finish(557);
+        Check(First(a).events.Last().issue=="edge" && a.Total==0,"ambiguous jump edge");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"D","down");a.Input(100,"↓","wheel");a.Input(110,"D","up");a.Input(120,"A","down");a.Input(154,"↑","wheel");a.Finish(230);
+        Check(First(a).events.Count(e=>e.state=="bad")==2 && a.Total==0,"mark cause and blocked pulse");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(20,"↓","wheel");a.Input(22,"W","down");a.Input(23,"W","up");a.Input(24,"↑","wheel");a.Input(50,"A","up");a.Input(60,"D","down");a.Finish(500);
+        Check(First(a).events.Last().degrees==135 && First(a).events.Last().state=="bad","reversal warns");
+        a=new Analyzer();a.Input(0,"D","down");a.Input(10,"W","down");a.Input(40,"↓","wheel");a.Input(40,"D","up");a.Input(45,"W","up");a.Input(60,"↑","wheel");a.Input(90,"A","down");a.Input(150,"S","down");a.Input(340,"↑","wheel");a.Finish(600);
+        x=First(a);
+        Check(x.origin=="WD"&&x.route=="DWAS"&&x.spin!="前旋"&&x.finish=="A"&&x.path.Last().strength==0.5,"WD takeoff before same-ms release, no front label for diagonal takeoff, 50 percent final turn");
+        foreach(var pair in new[]{"AD","DA"}){
+            a=new Analyzer();a.Input(0,pair[0].ToString(),"down");a.Input(10,"↓","wheel");a.Input(20,"S","down");a.Input(30,"↑","wheel");a.Input(40,pair[0].ToString(),"up");a.Input(50,pair[1].ToString(),"down");a.Input(60,"↑","wheel");a.Finish(800);
+            Check(First(a).matched && First(a).spin=="后旋" && First(a).route==pair[0]+"S"+pair[1],"side wheel, back arc "+pair);
+        }
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(20,"S","down");a.Input(30,"A","up");a.Input(40,"S","up");a.Input(45,"↑","wheel");a.Input(50,"D","down");a.Finish(800);
+        Check(!a.Data.slices.Single().attempts.Any(),"ASD without side wheel excluded");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"W","up");a.Input(25,"A","down");a.Input(30,"↑","wheel");a.Input(35,"W","down");a.Input(40,"A","up");a.Input(50,"D","down");a.Finish(800);
+        Check(!a.Data.slices.Single().attempts.Any(),"out-of-order WAWD rejected");
+        a=new Analyzer();a.Input(0,"↓","wheel");a.Input(20,"A","down");a.Input(30,"↑","wheel");a.Input(40,"A","up");a.Input(50,"D","down");a.Finish(800);
+        Check(!a.Data.slices.Single().attempts.Any(),"no invented launch direction");
+        a=new Analyzer();a.Input(0,"D","down");a.Input(20,"↓","wheel");a.Input(40,"↑","wheel");a.Input(50,"D","up");a.Input(60,"A","down");a.Finish(900);
+        Check(a.Total==0 && !a.Data.slices.Single().attempts.Any(),"D wheel A has only two physical keys");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"W","up");a.Input(15,"A","down");a.Input(20,"↓","wheel");a.Input(24,"A","up");a.Input(25,"A","down");a.Input(30,"↑","wheel");a.Input(40,"A","up");a.Input(50,"D","down");a.Input(421,"S","down");a.Finish(700);
+        Check(!a.Data.slices.Single().attempts.Any(),"released lead, repeat and out-of-window third key excluded");
+        a=new Analyzer();a.Input(0,"D","down");a.Input(20,"↓","wheel");a.Input(40,"↑","wheel");a.Input(50,"D","up");a.Input(60,"A","down");a.Input(100,"S","down");a.Finish(900);
+        Check(First(a).wheelBridge&&First(a).route=="DWAS"&&a.Total==1,"wheel fills W with D A S physical keys");
+        a=new Analyzer();Batch(a,0);a.Input(150,"D","down");a.Input(180,"↓","wheel");a.Input(210,"↑","wheel");a.Input(230,"D","up");a.Input(250,"A","down");a.Input(265,"A","up");Batch(a,480);a.Finish(1000);
+        Check(a.Total==2&&a.Data.slices.Single().attempts.Last().link==-1,"two-key jump interrupts sequence");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(20,"↓","wheel");a.Input(40,"A","up");a.Input(50,"D","down");a.Input(60,"↑","wheel");a.Finish(900);
+        Check(!a.Data.slices.Single().attempts.Any(),"late wheel cannot fill earlier missing W");
+        a=new Analyzer();Batch(a,50);Batch(a,850);Batch(a,1300);Batch(a,2101);a.Input(2300,"↓","wheel");Batch(a,2650);a.ResetFocus(2800);Batch(a,3100);a.Finish(3600);
+        Check(string.Join(",",a.Data.slices.Single().attempts.Select(q=>q.link))=="-1,1,1,-1,-1,-1","three-jump chain, timeout, intervening jump and focus interruption");
+        a=new Analyzer();Batch(a,299800);Batch(a,300250);a.Finish(301000);
+        Check(a.Data.slices[1].attempts.Single().link==1,"sequence across adjacent slices");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(0,"↓","wheel");a.Input(15,"W","up");a.Input(45,"↓","wheel");a.Input(70,"A","down");
+        a.Input(100,"↑","wheel");a.Input(111,"↑","wheel");a.Input(420,"S","down");a.Input(455,"S","up");a.Input(458,"↑","wheel");a.Input(472,"↑","wheel");a.Finish(900);
+        x=First(a);
+        Check(x.events.Any(e=>e.issue=="edgeTurn" && e.note.Contains("400 ms") && e.note.Contains("+375 ms")) && !x.matched,"400 ms boundary shows both references");
+        Check(x.forwardRuns.Count==2 && x.events[x.forwardRuns[1]].issue=="late" && !x.events.Any(e=>e.state=="bad"),"second burst outside Lurch not an error");
+        Check(x.events.All(e=>e.key!="X") && x.endedBy=="timeout","no X events");
+        Check(Analyzer.Evaluate(x) && x.forwardRuns.Count==2 && x.events.All(e=>e.key!="X"||e.note==""),"post-window reanalysis stable");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(0,"↓","wheel");a.Input(10,"S","down");a.Input(20,"↑","wheel");a.Input(60,"A","up");a.Input(425,"D","down");a.Input(530,"Space","down");a.Finish(1000);
+        x=First(a);
+        Check(x.endedBy=="Space" && x.events.All(e=>e.key!="X"||e.note=="") && x.events.Any(e=>e.issue=="lateTurn" && e.state=="context"),"opposite mouse does not confirm air, next jump noted");
+        a=new Analyzer();Batch(a,1199990);a.Tick(1200760);Check(a.Completed==0,"wait before closing long tail");a.Finish(1201000);
+        Check(a.Total==1 && a.Data.slices.Any(s=>s.id==3),"long tail group retained");
+        foreach(int gap in new[]{800,801}){
+            a=new Analyzer();a.Input(20,"Space","down");a.Input(30,"Space","up");Batch(a,20+gap);a.Finish(1800);
+            x=First(a);
+            Check(x.priorKey=="Space" && x.priorGap==gap,"previous unranked space jump, gap "+gap);
+        }
+        a=new Analyzer();Batch(a,1100);a.Input(1600,"↓","wheel");a.Finish(2600);
+        Check(First(a).priorGap==-1 && First(a).endedBy=="↓","following jump does not turn normal takeoff into bhop");
+        a=new Analyzer();a.Input(100,"↓","wheel");Batch(a,550);a.Finish(1500);
+        Check(First(a).priorGap==450 && First(a).endedBy=="timeout","previous unranked down-wheel with no following jump");
+        a=new Analyzer();a.Input(0,"↓","wheel");a.ResetFocus(100);Batch(a,5100);a.Finish(6000);
+        Check(First(a).priorGap==-1,"insufficient foreground after focus gap");
+        a=new Analyzer();a.Input(0,"↓","wheel");a.Input(50,"↓","wheel");Batch(a,810);a.Finish(1600);
+        Check(First(a).priorGap==810,"group start to group start only");
+        foreach(var pair in new[]{"DA","AD"}){
+            string side=pair[0].ToString(),other=pair[1].ToString();
+            a=new Analyzer();a.Input(0,side,"down");a.Input(10,"↓","wheel");a.Input(40,"W","down");a.Input(60,other,"down");a.Input(80,side,"up");a.Input(90,"W","up");
+            a.Input(110,"S","down");a.Input(110,"↑","wheel");a.Input(120,"S","up");a.Finish(850);
+            x=First(a);
+            Check(x.spin=="前旋"&&x.finish==other&&x.path.All(q=>Math.Cos(q.angle*Math.PI/180)>=-1e-8),"strict upper arc "+pair);
+            Check(string.Join(",",x.path.Skip(1).Select(q=>x.events[q.index].degrees))=="45,45,45,45,0,0","45 degree overlap progression "+pair);
+            Check(x.events.Count(e=>e.reveal)==2 && x.events.All(e=>!e.reveal||!e.valid) && x.events.Last(e=>e.key=="↑").counter,"release is context, S wheel cancellation");
+            foreach(bool releaseS in new[]{false,true}){
+                a=new Analyzer();a.Input(0,side,"down");a.Input(10,"↓","wheel");if(releaseS)a.Input(20,"↑","wheel");a.Input(40,"W","down");a.Input(60,other,"down");a.Input(80,side,"up");
+                if(releaseS){a.Input(90,"S","down");a.Input(100,"W","up");a.Input(128,"S","up");}
+                else {a.Input(90,"W","up");a.Input(110,"S","down");a.Input(160,"↑","wheel");a.Input(200,"S","up");}
+                a.Finish(850);x=First(a);
+                if(!releaseS)Check(x.spin=="前旋" && x.finish==other && x.path.Any(q=>Math.Cos(q.angle*Math.PI/180)<-0.6) &&
+                    x.events.All(e=>e.degrees<=45) && x.events.All(e=>e.issue==""),"front 45 degree overshoot and return "+pair);
+                else Check(x.spin=="前旋" && x.finish==other && x.events.All(e=>e.degrees<=45) && x.path.Any(q=>x.events[q.index].key=="S"&&x.events[q.index].action=="up"&&x.events[q.index].degrees==45),"late S release back to side "+pair);
+            }
+            a=new Analyzer();a.Input(0,side,"down");a.Input(10,"↓","wheel");a.Input(20,"S","down");a.Input(30,other,"down");a.Input(40,side,"up");a.Input(50,"↑","wheel");a.Input(55,"S","up");a.Input(60,"↑","wheel");a.Finish(900);
+            Check(First(a).spin!="后旋","unreturned overshoot "+pair);
+        }
+        a=new Analyzer();a.Input(0,"D","down");a.Input(10,"↓","wheel");a.Input(20,"D","up");a.Input(30,"W","down");a.Input(40,"A","down");a.Input(50,"W","up");a.Input(60,"S","down");a.Input(75,"↑","wheel");a.Finish(900);
+        x=First(a);
+        Check(x.spin=="前旋"&&x.events.Any(e=>e.degrees==90 && e.issue=="angle90" && e.state=="warn"),"45 degree return allowed, earlier 90 warning retained");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(20,"A","up");a.Input(30,"W","down");a.Input(40,"W","up");a.Input(50,"↑","wheel");a.Input(60,"D","down");a.Input(70,"D","up");a.Input(300,"S","down");a.Finish(900);
+        Check(First(a).events.Last().degrees==90&&First(a).events.Last().state=="warn","raw angle independent of strength");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"A","down");a.Input(30,"W","up");a.Input(40,"A","up");a.Input(50,"S","down");a.Input(60,"S","up");a.Input(70,"↑","wheel");a.Finish(900);
+        x=First(a);Check(x.events.Last().degrees==180&&x.events.Last().state=="bad" && x.events.Last().issue=="angleHigh","180 severe");
+        a=new Analyzer();a.Input(0,"D","down");a.Input(10,"↓","wheel");a.Input(20,"A","down");a.Input(40,"W","down");a.Input(50,"D","up");a.Input(60,"W","up");a.Input(90,"↑","wheel");a.Input(90,"S","down");a.Finish(900);
+        Check(First(a).route=="DAWS"&&First(a).spin=="前旋","D AWS explicit overlap");
+        foreach(int n in new[]{0,1,2,3,4,5}){
+            a=new Analyzer();a.Input(0,"W","down");a.Input(50,"↓","wheel");a.Input(60,"↑","wheel");a.Input(65,"↑","wheel");a.Input(70,"W","up");a.Input(80,"A","down");
+            for(int i=0;i<n;i++)a.Input(100+15*i,"↑","wheel");
+            a.Input(205,"S","down");a.Input(450,"↑","wheel");a.Finish(950);
+            x=First(a);Check(x.events.Count(e=>e.issue=="blocked")== (n>=2?0:2) && (x.events.First().state=="bad")== (n<2) && x.events.Count(e=>e.key=="↑"&&e.valid)==n,"recovery after W "+n);
+            Check(Analyzer.Evaluate(x)&&x.events.All(e=>e.key!="↑"||e.t>15||!e.valid),"no fictitious pulses");
+        }
+        a=new Analyzer();a.Input(0,"3","down");a.Input(1,"3","up");Batch(a,2000);
+        a.Input(2500,"1","down");Batch(a,3100);
+        a.Input(3800,"ADS","down");a.Input(3810,"Fire","down");Batch(a,4200);
+        a.Input(4600,"ADS","up");Batch(a,5100);a.Input(5200,"Fire","up");a.Input(5240,"ADS","down");a.Finish(6200);
+        Check(string.Join(",",a.Data.slices[0].attempts.Select(q=>q.combat))=="空手（推定）,未开火/未开镜,开镜开火,开火 → 开镜","combat overlap, boundary and weapon carry");
+        Check(First(a).kind.StartsWith("左 → ") && First(a).spin=="后旋","Chinese titles");
+        a=new Analyzer();a.Input(0,"Fire","down");Batch(a,100);Batch(a,400);
+        a.Input(600,"Fire","up");a.Input(700,"Fire","down");a.Input(900,"Fire","up");a.Finish(1500);
+        Check(a.Data.lurchCount==2&&a.Data.firingLurchCount==2,"held fire across jumps and multiple bursts count once per jump");
+        a=new Analyzer();a.Input(0,"Fire","down");Batch(a,500);a.ResetFocus(660);
+        a.Input(1000,"Fire","down");a.Finish(1123);
+        Check(a.Data.lurchCount==1&&a.Data.firingLurchCount==1,"focus cuts window, unrelated fire excluded");
+        a=new Analyzer();for(int j=0;j<4;j++){int t=j*300000;if(j==3)a.Input(t,"Fire","down");Batch(a,t+100);}
+        a.Finish(1200000);
+        Check(a.Data.slices.Count==3 && a.Total==3 && a.Data.firingLurchCount==1 && a.Data.lurchCount==4,"discarded slice counted in full-session ratio");
+        a=new Analyzer();Batch(a,50);a.Input(450,"Fire","down");a.Finish(501);
+        Check(a.Data.lurchCount==1&&a.Data.firingLurchCount==0,"400 ms excluded");
+        a=new Analyzer();Batch(a,50);a.Input(449,"Fire","down");a.Input(450,"Fire","up");Batch(a,700);
+        a.Input(1200,"Fire","down");a.Input(1205,"Fire","up");a.Finish(1600);
+        Check(a.Data.lurchCount==2&&a.Data.firingLurchCount==1,"one ms in window counts equally, no unrelated fire");
+        a=new Analyzer();Batch(a,100);a.Input(165,"Fire","down");a.Input(165,"Fire","up");a.Finish(600);
+        Check(a.Data.lurchCount==1&&a.Data.firingLurchCount==1,"same-ms fire press counts");
+        a=new Analyzer();a.Input(10,"Fire","down");a.Input(20,"Space","down");a.Input(50,"↑","wheel");a.Finish(800);
+        Check(a.Data.lurchCount==0&&a.Data.firingLurchCount==0,"non-lurch not counted");
+        foreach(int gap in new[]{1999,2000,2100}){
+            a=new Analyzer();a.Input(0,"W","down");a.Input(300,"Ctrl","down");a.Input(500,"Ctrl","up");
+            a.Input(300+gap,"Ctrl","down");a.Input(545+gap,"↓","wheel");a.Finish(4000);
+            var moves=a.Data.slices[0].moves;
+            Check(moves.Count==2 && moves[0].name=="滑铲" && moves[1].name=="Slidejump" && moves[1].gap==gap && moves[1].risk==(gap<2000),"entry-to-entry cooldown "+gap);
+        }
+        a=new Analyzer();a.Input(0,"W","down");a.Input(300,"↓","wheel");a.Input(490,"Ctrl","down");a.Input(1150,"Ctrl","up");a.Input(3050,"Ctrl","down");a.Input(3350,"Ctrl","up");a.Finish(4000);
+        Check(a.Data.slices[0].moves.First().name=="Jumpslide"&&a.Data.slices[0].moves.Last().gap==2010,"air slide starts on estimated landing");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(50,"↓","wheel");a.Input(650,"↓","wheel");a.Input(890,"Ctrl","down");a.Input(1050,"↓","wheel");a.Finish(1900);
+        Check(string.Join(",",a.Data.slices[0].moves.Select(z=>z.name))=="Bhop,Slidehop" && !a.Data.slices[0].moves.Any(z=>z.risk),"hops not deadslides");
+        a=new Analyzer();a.Input(0,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(600,"W","down");a.Input(800,"Ctrl","down");a.Input(860,"Ctrl","up");a.Finish(1800);
+        Check(!a.Data.slices[0].moves.Any(),"ignore stationary and brief crouch");
+        a=new Analyzer();a.Input(0,"W","down");a.Input(300,"Ctrl","down");a.ResetFocus(500);a.Input(800,"A","down");a.Input(820,"Ctrl","down");Batch(a,1100);a.Finish(1900);
+        Check(First(a).move.gap==-1&&!First(a).move.risk,"focus resets cooldown");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(200,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(850,"Ctrl","down");Batch(a,1100);a.Finish(1900);
+        Check(First(a).move.risk&&First(a).events.Count(e=>e.issue=="deadslide")==1,"one linked warning on slidejump");
+        a=new Analyzer();a.Finish(1200000);
+        Check(a.Data.slices.Count==3 && a.Data.slices.Last().id==2,"no phantom tail");
+    }
+}

@@ -1,4 +1,5 @@
-﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+﻿// ApexMovement, 2026-12-22: remove the upstream update check and release link.
+// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
 // Integrate display settings, frame positioning, recording and shutdown handling.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
@@ -28,18 +29,12 @@ namespace ThoNohT.NohBoard.Forms
     using Keyboard.ElementDefinitions;
     using System;
     using System.Collections.Generic;
-    using System.Diagnostics;
     using System.Drawing;
     using System.Drawing.Text;
     using System.Linq;
-    using System.Net.Http;
-    using System.Runtime.Serialization.Json;
     using System.Text;
-    using System.Threading.Tasks;
     using System.Windows.Forms;
-    using System.Xml;
     using ThoNohT.NohBoard.Keyboard.Styles;
-    using Version = NohBoard.Version;
 
     /// <summary>
     /// The main form.
@@ -59,11 +54,6 @@ namespace ThoNohT.NohBoard.Forms
         /// </summary>
         private ElementDefinition elementUnderCursor = null;
 
-        /// <summary>
-        /// The latest version, if it was retrieved from the update site.
-        /// </summary>
-        private VersionInfo latestVersion = null;
-
         #endregion Fields
 
         #region Constructors
@@ -80,47 +70,6 @@ namespace ThoNohT.NohBoard.Forms
         }
 
         #endregion Constructors
-
-        #region Version check
-
-        /// <summary>
-        /// Attempts to retrieve the latest version from the update site.
-        /// </summary>
-        public Task GetLatestVersion()
-        {
-            return new Task(
-                () =>
-                {
-                    var updateUrl =
-                        "https://gist.githubusercontent.com/ThoNohT/3181561f8148fb6b865f88714e975154/raw/nohboard_version.json";
-
-                    VersionInfo downloadVersionInfo(string url)
-                    {
-                        var serializer = new DataContractJsonSerializer(typeof(VersionInfo));
-                        using (var client = new HttpClient())
-                        using (var reader = JsonReaderWriterFactory.CreateJsonReader(
-                            client.GetStreamAsync(updateUrl).Result,
-                            Encoding.UTF8,
-                            XmlDictionaryReaderQuotas.Max,
-                            dictionaryReader => { }))
-                        {
-                            return (VersionInfo)serializer.ReadObject(reader);
-                        }
-                    }
-
-                    var versionInfo = downloadVersionInfo(updateUrl);
-
-                    if ((versionInfo.Major > Version.Major) ||
-                        (versionInfo.Major == Version.Major && versionInfo.Minor > Version.Minor) ||
-                        (versionInfo.Major == Version.Major && versionInfo.Minor == Version.Minor
-                         && versionInfo.Patch > Version.Patch))
-                    {
-                        this.latestVersion = versionInfo;
-                    }
-                });
-        }
-
-        #endregion Version check
 
         #region Keyboard loading and saving
 
@@ -536,13 +485,6 @@ namespace ThoNohT.NohBoard.Forms
             this.mnuSaveToGlobalStyleName.Visible = GlobalSettings.Settings.LoadedGlobalStyle;
 
             this.mnuToggleEditMode.Enabled = GlobalSettings.CurrentDefinition != null;
-
-            if (this.latestVersion != null && !this.mnuUpdate.Visible)
-            {
-                this.mnuUpdate.Text = $"New version available: {this.latestVersion.Format()}.";
-                this.mnuUpdate.Visible = true;
-                this.mnuUpdate.Click += (s, ea) => { Process.Start("https://github.com/ThoNohT/NohBoard/releases"); };
-            }
 
             this.mnuMoveElement.Visible = this.relevantDefinition != null;
 
