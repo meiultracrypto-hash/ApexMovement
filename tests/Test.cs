@@ -257,8 +257,16 @@ class Test {
         raw=typeof(MainForm).GetField("input",priv).GetValue(f);
         analyzer=(Analyzer)typeof(MainForm).GetField("analysis",priv).GetValue(f);
         d=Marshal.AllocHGlobal(32);
-        packet(20,1,32,0,0);packet(26,1,17,0,0);
-        Check(analyzer.Data.sgCounts[39]==1 && analyzer.Data.sgJump=="空格" && analyzer.Data.sgCrouch=="左 Ctrl","default space and left Ctrl at +6ms");
+        // Verify every bucket around one 144 Hz frame with the normal packet parser.
+        for(int gap=1;gap<=12;gap++){
+            int t=100*gap;
+            packet(t,1,32,0,0);packet(t+gap,1,17,0,0);
+            packet(t+20,1,17,1,0);packet(t+21,1,32,1,0);
+        }
+        Check(Enumerable.Range(1,12).All(i=>analyzer.Data.sgCounts[33+i]==1),
+              "SG recorder resolves all 1 to 12 ms bins");
+        packet(1300,1,32,0,0);packet(1306,1,17,0,0);
+        Check(analyzer.Data.sgCounts[39]==2 && analyzer.Data.sgJump=="空格" && analyzer.Data.sgCrouch=="左 Ctrl","default space and left Ctrl at +6ms");
         Marshal.FreeHGlobal(d);
         typeof(MainForm).GetMethod("EndRecording",priv).Invoke(f,new object[]{false});
         Menu("recordItem");

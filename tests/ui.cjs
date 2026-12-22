@@ -149,6 +149,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  });
  assert(sgFile);
  await p.goto(pathToFileURL(path.join(process.cwd(),'Recordings',sgFile)).href);
+ assert.match(await p.textContent('#sgNote'),/每格 1 ms/);
  assert.equal(await p.innerText('#sgCount'),'6 次');
  assert.equal(await p.innerText('#sgPeak'),'4 ms');
  assert.equal(await p.innerText('#sgChance'),'32.0%');

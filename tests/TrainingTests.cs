@@ -16,6 +16,48 @@ class TrainingTests {
         var m=Message.Create(f.Handle,up?257:256,(IntPtr)k,IntPtr.Zero);
         Check(f.PreFilterMessage(ref m),"input "+k);
     }
+    static void CheckGlideClock(Trainer f, GlideStats stats, BindingFlags flags){
+        // Deliver messages directly without pumping the Windows queue. The old
+        // GetMessageTime path gave both keys the same stale queue timestamp.
+        var clock=(System.Diagnostics.Stopwatch)typeof(Trainer).GetField("clock",flags).GetValue(f);
+        stats.Clear();
+        foreach(int delay in new[]{4,7,10}){
+            bool captured=false;
+            for(int retry=0;retry<3 && !captured;retry++){
+                clock.Reset();
+                Send(f,32);
+                clock.Start();
+                while(clock.ElapsedMilliseconds<delay)System.Threading.Thread.SpinWait(64);
+                clock.Stop();
+                Send(f,17);Send(f,17,true);Send(f,32,true);
+                if(clock.ElapsedMilliseconds==delay){
+                    Check(stats.Count(delay)>0,"SG event clock "+delay);
+                    captured=true;
+                }
+            }
+            Check(captured,"unable to exercise SG interval "+delay);
+        }
+        clock.Restart();
+        Console.WriteLine("OK SG trainer received 4, 7 and 10 ms without a message pump");
+        // An accepted mouse press must also receive its release, even when the
+        // pointer leaves the training area. The next pair must then be unlocked.
+        var bindings=(Bindings)typeof(Trainer).GetField("bindings",flags).GetValue(f);
+        var input=typeof(Trainer).GetMethod("Input",flags);
+        int saved=bindings.sgCrouch;
+        bindings.sgCrouch=1;
+        stats.Clear();
+        for(int i=0;i<2;i++){
+            long t=100+i*100;
+            input.Invoke(f,new object[]{32,true,false,t});
+            input.Invoke(f,new object[]{1,true,false,t+7});
+            var up=Message.Create(f.Handle,514,IntPtr.Zero,IntPtr.Zero);
+            Check(f.PreFilterMessage(ref up),"SG mouse release");
+            Send(f,32,true);
+        }
+        bindings.sgCrouch=saved;
+        Check(stats.Count(7)==2,"two consecutive SG mouse pairs");
+        stats.Clear();
+    }
     static void CheckGuide(){
         for(int speed=1;speed<=10;speed++)foreach(int start in new[]{2,6})foreach(int sign in new[]{-1,1}){
             var d=new Drill{Series=true,Prep=600,Speed=speed};
@@ -215,7 +257,7 @@ class TrainingTests {
                     var stats=(GlideStats)typeof(Trainer).GetField("stats",flags).GetValue(f);
                     Send(f,32);Send(f,17);Send(f,17,true);Send(f,32,true);
                     Check(stats.Samples==1,"real Ctrl + Space messages");
-                    stats.Clear();
+                    CheckGlideClock(f,stats,flags);
                     for(int i=-3;i<=19;i++)for(int j=0;j<Math.Max(0,23-Math.Abs(6-i)*3);j++){
                         stats.Press(i>=0,800);stats.Press(i<0,800+Math.Abs(i));stats.Release();
                     }

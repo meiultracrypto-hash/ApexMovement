@@ -150,14 +150,13 @@
                 if(down.Contains(bindings.codes[6+i*2])||down.Contains(bindings.codes[7+i*2]))n|=1<<i;
             return n;
         }
-        private bool Input(int code,bool press,bool pulse){
-            long t=clock.ElapsedMilliseconds;
+        private bool Input(int code,bool press,bool pulse,long t){
             if(code==82){
                 if(press&&resetAt<0){resetAt=t;resetDone=-5000;}
                 if(!press){resetAt=-1;Invalidate();}
             }
             int i=Array.IndexOf(bindings.codes,code);
-            if(SG)return code==82||GlideInput(code,press,pulse);
+            if(SG)return code==82||GlideInput(code,press,pulse,t);
             if(i<0||i>=14||i/2==2)return code==82;
             if(!pulse && !(press?down.Add(code):down.Remove(code)))return true;
             if(Showing&&i/2<2)return true;
@@ -176,6 +175,8 @@
         }
         public bool PreFilterMessage(ref Message m)
         {
+            // Use the same event-receipt convention as the recorder, independent of redraws.
+            long t=clock.ElapsedMilliseconds;
             if(!ContainsFocus || routes.Visible || IsDisposed)return false;
             int msg=m.Msg,key=(int)m.WParam.ToInt64();
             if(msg==256||msg==257||msg==260||msg==261){
@@ -186,12 +187,12 @@
                 if(SG && press && key==27 && collecting){SwitchGlide(false);return true;}
                 if(key==27&&press){if(Showing)EndPreview();else if(Busy||d.Series&&d.State==Phase.Pass)StopRound();else Close();return true;}
                 if(key==13&&press){if(!Busy)Run();return true;}
-                return Input(Bindings.VirtualKey(key,(int)(m.LParam.ToInt64()>>16)&255,(m.LParam.ToInt64()&0x1000000)!=0),press,false);
+                return Input(Bindings.VirtualKey(key,(int)(m.LParam.ToInt64()>>16)&255,(m.LParam.ToInt64()&0x1000000)!=0),press,false,t);
             }
             if(msg==522){
                 if((ready.ContainsFocus||fps.ContainsFocus)&&!Busy&&d.State!=Phase.Pass)return false;
                 int delta=(short)(key>>16);
-                for(int i=0;i<Math.Abs(delta);i+=120)Input(delta>0?Bindings.Up:Bindings.Down,true,true);
+                for(int i=0;i<Math.Abs(delta);i+=120)Input(delta>0?Bindings.Up:Bindings.Down,true,true,t);
                 return true;
             }
             if(msg==513||msg==514||msg==516||msg==517||msg==519||msg==520||msg==523||msg==524){
@@ -200,7 +201,7 @@
                 var pt=PointToClient(Cursor.Position);
                 if(press && (pt.Y<Px(190)||pt.Y>Px(SG||Free?628:606)))return false;
                 if(!press&&!down.Contains(code))return false;
-                return Input(code,press,false);
+                return Input(code,press,false,t);
             }
             return false;
         }

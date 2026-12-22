@@ -24,8 +24,6 @@
         static extern uint GetRawInputData(IntPtr handle,uint command,IntPtr data,ref uint size,uint header);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint id);
-        [DllImport("user32.dll")] static extern uint GetMessageTime();
-        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
 
         private readonly Analyzer analyzer;
         private readonly Bindings bindings;
@@ -33,7 +31,7 @@
         private readonly HashSet<int> pressed=new HashSet<int>();
         private readonly HashSet<string> toggled=new HashSet<string>();
         private static readonly int[] MouseButtons={1,2,4,5,6};
-        private readonly long start=(long)GetTickCount64();
+        private readonly Stopwatch clock=Stopwatch.StartNew();
         private IntPtr buffer, foreground;
         private readonly ApexPresence presence = new ApexPresence();
         private long activeSince;
@@ -44,7 +42,7 @@
         private long lastCheck = -2000;
         private bool subscribed;
         internal bool Active {get;private set;}
-        public long Elapsed => (long)GetTickCount64()-start;
+        public long Elapsed => clock.ElapsedMilliseconds;
 
         private bool Register(bool add)
         {
@@ -121,27 +119,26 @@
         {
             if(m.Msg==0x00FF && subscribed)
             {
-                // Recover the enqueue time even after a long frame or a 32-bit clock wrap.
-                long tick=(long)GetTickCount64();
-                uint stamp=GetMessageTime();
-                long time=tick-start-Math.Max(0,unchecked((int)((uint)tick-stamp)));
-                if(time>=0 && CheckFocus(time))
+                // Sample once on delivery, before focus checks or decoding. All edges in
+                // one packet share this millisecond, even if processing takes longer.
+                long time=Elapsed;
+                if(CheckFocus(time))
                 {
                     uint bytes=128, header=(uint)(8+2*IntPtr.Size);
                     var read=GetRawInputData(m.LParam,0x10000003,buffer,ref bytes,header);
                     if(read<=128 && read>=header+16)
-                        Decode(time,unchecked((int)stamp),Marshal.ReadInt32(buffer),IntPtr.Add(buffer,(int)header));
+                        Parse(time,Marshal.ReadInt32(buffer),IntPtr.Add(buffer,(int)header));
                 }
             }
             base.WndProc(ref m);
         }
 
-        private void Dispatch(long t,int stamp,int code,bool down,int delta=0)
+        private void Dispatch(long t,int code,bool down,int delta=0)
         {
             if(code<=0||code==255)return;
             // No recording slice, Lurch or action binding is required for an SG candidate.
             if(code==bindings.sgJump || code==bindings.sgCrouch)
-                glides.Edge(code==bindings.sgJump,down,delta!=0,stamp);
+                glides.Edge(code==bindings.sgJump,down,delta!=0,unchecked((int)t));
             int pos=Array.IndexOf(bindings.codes,code);
             if(pos<0)return;
             string role=Bindings.Roles[pos/2];
@@ -164,23 +161,22 @@
             analyzer.Input(t,role,down?"down":"up",0,Bindings.Display(code));
         }
 
-        internal void Parse(long t,int type,IntPtr data){Decode(t,unchecked((int)t),type,data);}
-        private void Decode(long t,int stamp,int type,IntPtr data)
+        internal void Parse(long t,int type,IntPtr data)
         {
             if(type==1){
                 int flags=Marshal.ReadInt16(data,2);
                 int vk=Bindings.VirtualKey(Marshal.ReadInt16(data,6),Marshal.ReadInt16(data,0),(flags&2)!=0);
-                Dispatch(t,stamp,vk,(flags&1)==0);
+                Dispatch(t,vk,(flags&1)==0);
             }else if(type==0){
                 int buttons=Marshal.ReadInt16(data,4);
                 if(buttons==0)return;
                 for(int i=0;i<MouseButtons.Length;i++){
-                    if((buttons&(1<<(2*i)))!=0)Dispatch(t,stamp,MouseButtons[i],true);
-                    if((buttons&(2<<(2*i)))!=0)Dispatch(t,stamp,MouseButtons[i],false);
+                    if((buttons&(1<<(2*i)))!=0)Dispatch(t,MouseButtons[i],true);
+                    if((buttons&(2<<(2*i)))!=0)Dispatch(t,MouseButtons[i],false);
                 }
                 if((buttons&0x400)!=0){
                     int delta=Marshal.ReadInt16(data,6);
-                    if(delta!=0)Dispatch(t,stamp,delta>0?Bindings.Up:Bindings.Down,true,delta);
+                    if(delta!=0)Dispatch(t,delta>0?Bindings.Up:Bindings.Down,true,delta);
                 }
             }
         }

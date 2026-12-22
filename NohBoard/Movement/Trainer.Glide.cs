@@ -3,12 +3,10 @@
     using System;
     using System.Drawing;
     using System.Linq;
-    using System.Runtime.InteropServices;
     using System.Windows.Forms;
 
     public sealed partial class Trainer
     {
-        [DllImport("user32.dll")] private static extern int GetMessageTime();
         private readonly GlideStats stats=new GlideStats();
         private readonly NumericUpDown fps=new NumericUpDown{Minimum=30,Maximum=1000,Value=144,BorderStyle=BorderStyle.None,
             BackColor=Color.FromArgb(32,45,60),ForeColor=Color.White,TextAlign=HorizontalAlignment.Center};
@@ -21,9 +19,13 @@
             if(enabled)SaveGlideSettings();
             collecting=enabled;fps.Enabled=!enabled;stats.BreakPair();down.Clear();ActiveControl=null;Invalidate();
         }
-        private bool GlideInput(int code,bool press,bool pulse){
+        private bool GlideInput(int code,bool press,bool pulse,long time){
             if(!collecting || (code!=bindings.sgJump && code!=bindings.sgCrouch))return false;
-            stats.Edge(code==bindings.sgJump,press,pulse,GetMessageTime());
+            // Mouse-up filtering in PreFilterMessage needs to know which buttons we took.
+            if(!pulse) {
+                if(press)down.Add(code);else down.Remove(code);
+            }
+            stats.Edge(code==bindings.sgJump,press,pulse,unchecked((int)time));
             Invalidate();return true;
         }
         private void EditGlide(int key){
