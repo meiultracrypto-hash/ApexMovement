@@ -1,4 +1,8 @@
-﻿/*
+﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+// Handle training links and launch the trainer when overlay resources are absent.
+// Local snapshot last modified 2026-12-20. Imported and documented 2026-12-22.
+// Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify

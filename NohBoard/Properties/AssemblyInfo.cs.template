@@ -1,4 +1,8 @@
-﻿using System.Reflection;
+﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+// Identify Apex Movement in the assembly title, description and product name.
+// Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
+// Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 // General Information about an assembly is controlled through the following

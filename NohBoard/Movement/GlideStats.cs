@@ -50,7 +50,7 @@
             return max==0?new int[0]:Enumerable.Range(-PairLimit,bins.Length).Where(i=>Count(i)==max).ToArray();
         }
         // With uniform frame phase, the chance of spanning exactly one boundary
-        // rises to one frame then drops to zero at two. Cap at 99% like the trainer.
+        // rises to one frame then drops to zero at two. ApexMovement caps the estimate at 99%.
         public static double Chance(int dt,int fps){
             return Math.Max(0,Math.Min(0.99,1-Math.Abs(dt*fps/1000.0-1)));
         }
