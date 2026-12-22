@@ -38,7 +38,7 @@ ApexMovement 基于 [NohBoard v1.3.0](https://github.com/ThoNohT/NohBoard/tree/v
 ## 布局、美术与字体
 
 - [keyboards](keyboards) 继承自上游。布局署名见[贡献者](AUTHORS.md)。图像分布于 TheCore、joao7yt、quake、wheels 四组。导入记录包括 [joao7yt](https://github.com/ThoNohT/NohBoard/commit/25cdcc0)、[Quake](https://github.com/ThoNohT/NohBoard/commit/ce0578d)、[TheCore](https://github.com/ThoNohT/NohBoard/commit/96a81dd) 与 [wheels](https://github.com/ThoNohT/NohBoard/commit/2157f04)。提交者和布局署名不足以逐张确认底图的权利来源。
-- 两个 NohBoard 图标沿用自上游。主窗体资源另嵌入 `NohBoard2.ico`。对外展示和发行应使用独立标识。
+- 上游图标及其嵌入副本保留在历史中。当前应用使用训练场标识，由[图标生成器](tools/GenerateIcon.cs)生成。
 - 样式提供 [Razer Blackwidow](https://www.dafont.com/razer-blackwidow.font)、[Biko](https://www.dafont.com/biko.font) 与 [Monotype](https://github.com/Monotype/Monotype_prototype_variable_fonts) 的外部链接。源树未附字体文件。下载和使用遵循各发布方条款。
 - [训练图集](NohBoard/Movement/Guide.png) 由[生成脚本](tools/guide_models.py) 在本地计算生成。Python、NumPy、SciPy 和 Pillow 用于生成资源，不随图集嵌入程序。
 

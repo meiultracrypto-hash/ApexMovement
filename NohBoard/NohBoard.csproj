@@ -1,4 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- ApexMovement, 2026-12-22: add the project icon and license viewer. -->
 <!-- ApexMovement, 2026-12-22: compile checked-in version sources without gotri or ValueTuple. -->
 <!--
   Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
@@ -42,7 +43,7 @@
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>NohBoard2.ico</ApplicationIcon>
+    <ApplicationIcon>ApexMovement.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
@@ -182,6 +183,7 @@
     <Compile Include="Forms\MainForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\MainForm.About.cs"><DependentUpon>MainForm.cs</DependentUpon></Compile>
     <Compile Include="Forms\MainForm.Display.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
@@ -290,8 +292,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="NohBoard.ico" />
-    <Content Include="NohBoard2.ico" />
+    <Content Include="ApexMovement.ico" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Extra\GlobalSettings.ChangeTracking.cs" />

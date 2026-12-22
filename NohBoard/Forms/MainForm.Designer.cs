@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-22: identify the fork and expose project notices in the menu.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -82,7 +83,7 @@ namespace ThoNohT.NohBoard.Forms
             this.mnuSaveStyleAs = new System.Windows.Forms.ToolStripMenuItem();
             this.MainMenuSep3 = new System.Windows.Forms.ToolStripSeparator();
             this.mnuExit = new System.Windows.Forms.ToolStripMenuItem();
-            this.mnuUpdate = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuAbout = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuGenerateLog = new System.Windows.Forms.ToolStripMenuItem();
             this.KeyCheckTimer = new System.Windows.Forms.Timer(this.components);
             this.MainMenu.SuspendLayout();
@@ -117,7 +118,7 @@ namespace ThoNohT.NohBoard.Forms
             this.mnuSaveStyle,
             this.MainMenuSep3,
             this.mnuExit,
-            this.mnuUpdate,
+            this.mnuAbout,
             this.mnuGenerateLog});
             this.MainMenu.Name = "MainMenu";
             this.MainMenu.Size = new System.Drawing.Size(203, 424);
@@ -370,12 +371,12 @@ namespace ThoNohT.NohBoard.Forms
             this.mnuExit.Text = "E&xit";
             this.mnuExit.Click += new System.EventHandler(this.mnuExit_Click);
             // 
-            // mnuUpdate
+            // mnuAbout
             // 
-            this.mnuUpdate.Name = "mnuUpdate";
-            this.mnuUpdate.Size = new System.Drawing.Size(202, 22);
-            this.mnuUpdate.Text = "Update available";
-            this.mnuUpdate.Visible = false;
+            this.mnuAbout.Name = "mnuAbout";
+            this.mnuAbout.Size = new System.Drawing.Size(202, 22);
+            this.mnuAbout.Text = "关于与许可…";
+            this.mnuAbout.Click += this.ShowAbout;
             // 
             // mnuGenerateLog
             // 
@@ -401,7 +402,7 @@ namespace ThoNohT.NohBoard.Forms
             this.MaximizeBox = false;
             this.Name = "MainForm";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
-            this.Text = "NohBoard";
+            this.Text = "ApexMovement";
             this.Deactivate += new System.EventHandler(this.MainForm_Deactivate);
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
@@ -437,7 +438,7 @@ namespace ThoNohT.NohBoard.Forms
         private System.Windows.Forms.ToolStripSeparator MainMenuSep3;
         private System.Windows.Forms.ToolStripMenuItem mnuSaveToGlobalStyleName;
         private System.Windows.Forms.Timer KeyCheckTimer;
-        private System.Windows.Forms.ToolStripMenuItem mnuUpdate;
+        private System.Windows.Forms.ToolStripMenuItem mnuAbout;
         private System.Windows.Forms.ToolStripMenuItem mnuMoveElement;
         private System.Windows.Forms.ToolStripMenuItem mnuMoveToTop;
         private System.Windows.Forms.ToolStripMenuItem mnuMoveUp;

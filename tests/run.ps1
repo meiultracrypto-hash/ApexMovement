@@ -7,7 +7,7 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 $work = Join-Path $root ('artifacts/tests/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 Write-Host "Isolated test directory $work"
-foreach ($file in 'ApexMovement.exe','NohBoard.Hooking.dll','clipper_library.dll','keyboards') {
+foreach ($file in 'ApexMovement.exe','NohBoard.Hooking.dll','clipper_library.dll','keyboards','LICENSE','AUTHORS.md','THIRD_PARTY_NOTICES.md') {
     Copy-Item -LiteralPath (Join-Path $bin $file) -Destination $work -Recurse
 }
 function Build-Test([string]$target, [string[]]$sources) {

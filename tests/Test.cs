@@ -76,6 +76,22 @@ class Test {
         var bg=new Form{StartPosition=FormStartPosition.Manual, Bounds=new Rectangle(10,10,780,580),BackColor=Color.Pink};
         bg.Show();
         f=new MainForm();f.Show();Pump();Print();
+        bool notices=false;
+        using(var timer=new System.Windows.Forms.Timer{Interval=100}) {
+            timer.Tick+=(sender,args)=>{
+                var dialog=Application.OpenForms.Cast<Form>().FirstOrDefault(x=>x.Text=="关于 ApexMovement 与许可");
+                if(dialog==null)return;
+                timer.Stop();
+                var tabs=dialog.Controls.OfType<TabControl>().Single();
+                var documents=tabs.TabPages.Cast<TabPage>().Select(x=>x.Controls[0].Text).ToArray();
+                notices=documents.Length==3 && documents[0].Contains("GNU GENERAL PUBLIC LICENSE") &&
+                    documents[1].Contains("Eric") && documents[2].Contains("Clipper");
+                dialog.Close();
+            };
+            timer.Start();
+            Menu("mnuAbout");
+        }
+        Check(notices,"license, attribution and third-party notices");
         var r=Client(); var b=f.Bounds;
         Check(r.Size==new Size(450,237) && f.TransparencyKey.IsEmpty && f.FormBorderStyle==FormBorderStyle.FixedSingle,"legacy layout");
         var blank=new Point(r.X+3,r.Y+4);var key=new Point(r.X+61,r.Y+21);

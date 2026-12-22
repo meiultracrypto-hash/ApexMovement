@@ -1,60 +1,62 @@
-# NohBoard
+# ApexMovement
 
-NohBoard is a keyboard visualization program. I know certain applications already exist that do just this, display your keyboard on-screen. And even more probably. However, so far I have found none that were both free and easy to use. That's where this program came in, I made it to be free and easy to use, without any fancy graphics, and easily capturable (possibly with chroma key). Furthermore, it's very customizable.
+**Windows 键鼠身法复盘与训练工具。** 录制一段 Apex Legends 对局，在时间线上找出哪一步换向偏了、哪次滚轮输入与 W 重叠，再从复盘跳到对应训练。
 
-## Rewrite
+> 本项目衍生自 **Eric “ThoNohT” Bataille** 及贡献者开发的 [NohBoard](https://github.com/ThoNohT/NohBoard)，基于 [v1.3.0](https://github.com/ThoNohT/NohBoard/tree/v1.3.0)。由 [meiultracrypto-hash](https://github.com/meiultracrypto-hash) 独立开发和维护，属非官方衍生发行。与 NohBoard 官方、EA、Respawn 和 apexmovement.tech 无隶属或背书关系。
 
-An initial version was made in C++, this originated from the desire to make something with graphics, and what I knew was [OBS](http://github.com/jp9000/OBS), now replaced by [OBS Studio](http://github.com/jp9000/obs-studio). That's why I started in the same spirit, using C++, and rendering with DirectX. However, having spent most of my time on C# during at least the last decade or so, I decided that I would be much more able to create awesome things in this language. That's when I re-started. Rather than using DirectX, I switched to GDI+, as we're Windows only (I'm sorry, but I just really don't use any other OS, and so far it is still the go-to OS for gaming). No really fancy graphics are required, no 3D is required. This also makes it easier to capture, as a simple window capture in OBS will do the trick now, rather than having to fiddle with game capture which might not work due to a game typically being run at the same time as NohBoard.
+[快速开始](#快速开始) · [构建与测试](docs/BUILD.md) · [数据与隐私](docs/PRIVACY.md) · [贡献者](AUTHORS.md) · [GPL v2](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-## Contributors
+![左手训练示例，右向左前旋时点按 S，保留 A 并配合滚轮前进](docs/images/front.png)
 
-**Maintainer / original author**
-- Eric "ThoNohT" Bataille (e.c.p.bataille@gmail.com) - Original author
+*本页截图由合成输入生成。上图以 0.5× 速度练习右→左前旋。*
 
-**Contributors**
-- Marius "Buttercak3" Becker - Various bugfixes
-- Ivan "YaLTeR" Molodetskikh - Added the scroll counter *(NohBoard classic)*
-- Michal Mitter - Added button outline *(NohBoard classic)*
+## 从复盘到训练
 
-**Keyboard layouts**
-- BaronBargy
-- Burning Fish
-- Cloudwolf
-- Daigtas
-- Floatingthru
-- HAJohnny
-- Helixia
-- joao7yt
-- kernel1337
-- Krazy
-- layarion
-- MCCrafterTV
-- MtB1980
-- TicTacFoe
-- ToxicMirror
-- WayZHC
-- wingsltd
-- zolia
-- SirDifferential
-- flyingmongoose
-- JapanYoshi
-- dchitra
+下图中，起跳前已按住 D。起跳后 41 ms 按下 W，82 ms 按下 A，114 ms 释放 D，135 ms 释放 W，163 ms 点按 S 并上滚。时间线把每次按下、松开和滚轮脉冲分开显示，方向图则显示它们合成的方向。点击 **跟练这一跳** 可打开对应预设。
 
-If you want to contribute, either with code, with keyboard definitions or keyboard styles, feel free to fork this repository and provide your changes via a pull request, or other means of submitting your changes back to me.
+![合成复盘示例，动作序列、方向轨迹、按键持续时间与逐次输入说明](docs/images/review.png)
 
-## Changelog
+| 想知道什么 | 去哪里看 |
+|---|---|
+| 换向为什么容易丢速度 | Lurch 轨迹和逐键夹角。90° 标黄，大于 90° 标红。可按问题类型定位动作 |
+| 是哪一段节奏偏慢 | 对照满强度、衰减与 Air Strafe 区间，区分单次动作和连续序列 |
+| 滚轮前进有多少次受到 W 干扰 | 全场 Tap Strafe 冲突占比，含 Lurch。最后一次重叠后仍有至少两次有效前进脉冲可免计 |
+| 有多少次 Lurch 同时开火 | 每次有效 Lurch 最多记一次，按有开火的动作数除以有效动作数 |
+| 跳蹲间隔是否稳定 | Superglide 的最常见间隔、中间 80% 区间和按指定 FPS 推算的概率。两键相隔超过 33 ms 时排除 |
+| 怎样练习 | 左手训练支持四种左右前后旋、准备时间、0.1× 至 1× 慢放和示范。自由训练可检查角度与 W 冲突。另有 Superglide 训练 |
 
-For the changelog, see the [Releases](https://github.com/ThoNohT/NohBoard/releases) page.
+程序根据键鼠输入推断动作。图中的方向、疑似 Deadslide、收枪状态和成功率均有误差，无法确认游戏内速度、实际离地时刻、碰撞或攀爬结束帧。
 
-## Full Documentation
+## 快速开始
 
-See the [Wiki](https://github.com/ThoNohT/NohBoard/wiki) for full documentation.
+当前源码基线为 2.3.2。公开发行前仍有[来源与授权项目](THIRD_PARTY_NOTICES.md)待核实。可在 Windows 上从仓库根目录执行以下命令。
 
-## Donations
+```powershell
+pwsh -NoProfile -File .\build.ps1
+pwsh -NoProfile -File .\tests\run.ps1
+```
 
-Donations are neither required nor requested. They are, however, always appreciated, and due to some demand, there now is the possibility to [donate](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=FFB9XFRWE5EK2).
-Note that donations are to be made purely for appreciation of performed work, and not as a means of prioritizing or requesting future work. They will not in any way impact the speed or order in which features are implemented.
+1. 在可写目录中保留完整的 `artifacts\bin` 文件夹，运行 `ApexMovement.exe`。首次打开若没有布局，右键选择 **Load Keyboard**，例如 `joao7yt / fps` 和 `clean-black_clean-white`。
+2. 在 **录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。Superglide 单独设置，默认空格和左 Ctrl、144 FPS。
+3. 右键选择 **启动录制**，切回游戏。黄点表示等待游戏，蓝点表示游戏在后台，红点表示正在记录游戏前台输入。
+4. 选择 **关闭录制**，浏览器将打开本地 HTML。也可以使用 **查看最近复盘** 或 **打开录制目录**。
+5. 不开游戏时可直接进入 **训练场**。Enter 开始，Esc 停止或退出，长按 R 清空训练统计。首次从浏览器跳转可能需要确认打开本地应用。
 
-## License
+**数据保留**　每 5 分钟一个切片，按录制经过时间划分。每满 4 片保留有效 Lurch 最多的 3 片，同次数优先较早的片段。停止时保留不足 4 片的尾组。全场统计可能包含明细中已舍弃的切片。分享 HTML 前请阅读[隐私说明](docs/PRIVACY.md)。
 
-NohBoard is licensed under the GPL version 2. The license agreement is attached in this repository and can be found [here](https://github.com/ThoNohT/NohBoard/blob/master/LICENSE).
+## 项目来源与结构
+
+| 来源 | 内容 | 主要位置 |
+|---|---|---|
+| NohBoard 上游 | 输入显示、布局、样式、编辑器和 WinForms 窗口基础 | [Hooking](Hooking)、[NohBoard](NohBoard)、[keyboards](keyboards) |
+| 本地早期改造 | 透明背景、点击恢复边框和标题栏、鼠标图像边缘处理 | [显示控制](NohBoard/Forms/MainForm.Display.cs)、[图像缓存](NohBoard/Extra/ImageCache.cs) |
+| ApexMovement 独立开发 | 前台录制、绑定、动作识别、统计、复盘、训练和本地跳转 | [Movement](NohBoard/Movement) |
+| 构建与验证 | 版本、资源生成、合成对局与回归测试 | [build.ps1](build.ps1)、[tools](tools)、[tests](tests) |
+
+完整保留截至 v1.3.0 的 302 条上游提交。之后两次本地导入分别对应显示增强版和 ApexMovement 源码快照。详见[作者与贡献](AUTHORS.md)及[上游 README 原件](docs/NohBoard-v1.3.0-README.md)。原件中的支持、捐赠和发布链接均属于上游。
+
+## 许可与参与
+
+整体衍生程序按 [GNU GPL 第 2 版](LICENSE) 条件提供，不附带担保。保留原文件允许选择后续版本的声明和第三方的独立许可。程序内可在 **关于与许可** 查阅全文。提交问题时请提供版本、键位和最小复现步骤，优先用合成样本代替个人复盘。
+
+[变更记录](CHANGELOG.md) · [发行核对表](docs/RELEASE.md)

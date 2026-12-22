@@ -58,6 +58,7 @@
         private string Route(int a,int b){return Drill.Title(a,(a+2*b+8)%8==0);}
         public Trainer(Practice mode=Practice.Turn,int origin=2,int sign=-1)
         {
+            Icon = Icon.ExtractAssociatedIcon(typeof(Trainer).Assembly.Location);
             Text="ApexMovement   /   训练场";StartPosition=FormStartPosition.CenterScreen;
             AutoScaleMode=AutoScaleMode.None;BackColor=Color.FromArgb(12,18,27);
             DoubleBuffered=true;MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedSingle;
