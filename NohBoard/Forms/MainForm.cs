@@ -70,6 +70,7 @@ namespace ThoNohT.NohBoard.Forms
         public MainForm()
         {
             this.InitializeComponent();
+            this.InitializeDisplayMenu();
             this.SetStyle(ControlStyles.ResizeRedraw, true);
         }
 
@@ -132,11 +133,6 @@ namespace ThoNohT.NohBoard.Forms
 
                 return new List<SerializableFont>();
             }
-            // Enable the mouse hook only if there are mouse keys on the screen.
-            if (GlobalSettings.CurrentDefinition.Elements.Any(x => !(x is KeyboardKeyDefinition)))
-                HookManager.EnableMouseHook();
-            else
-                HookManager.DisableMouseHook();
 
             // Enable the keyboard hook only if there are keyboard keys on the screen.
             if (GlobalSettings.CurrentDefinition.Elements.Any(x => x is KeyboardKeyDefinition))
@@ -161,6 +157,7 @@ namespace ThoNohT.NohBoard.Forms
             this.selectedDefinition = null;
 
             this.ClientSize = new Size(GlobalSettings.CurrentDefinition.Width, GlobalSettings.CurrentDefinition.Height);
+            this.ApplyDisplayOptions();
 
             this.ResetBackBrushes();
 
@@ -228,7 +225,7 @@ namespace ThoNohT.NohBoard.Forms
 
                     // Render the background image if set.
                     var cs = GlobalSettings.CurrentStyle;
-                    if (cs.BackgroundImageFileName != null && FileHelper.StyleImageExists(cs.BackgroundImageFileName))
+                    if (!this.TransparentCanvas && cs.BackgroundImageFileName != null && FileHelper.StyleImageExists(cs.BackgroundImageFileName))
                     {
                         g.DrawImage(ImageCache.Get(cs.BackgroundImageFileName), this.ClientRectangle);
                     }
@@ -402,14 +399,6 @@ namespace ThoNohT.NohBoard.Forms
                         $"Failed to load style {GlobalSettings.Settings.LoadedStyle}, loading default style.",
                         "Error loading style.");
                 }
-
-                // Enable the mouse hook only if there are mouse keys on the screen.
-                if (GlobalSettings.CurrentDefinition.Elements.Any(x => !(x is KeyboardKeyDefinition)))
-                    HookManager.EnableMouseHook();
-
-                // Enable the keyboard hook only if there are keyboard keys on the screen.
-                if (GlobalSettings.CurrentDefinition.Elements.Any(x => x is KeyboardKeyDefinition))
-                    HookManager.EnableKeyboardHook();
             }
 
             this.UpdateTimer.Interval = GlobalSettings.Settings.UpdateInterval;
@@ -427,8 +416,9 @@ namespace ThoNohT.NohBoard.Forms
         {
             if (GlobalSettings.Settings != null && this.WindowState == FormWindowState.Normal)
             {
-                GlobalSettings.Settings.X = this.Location.X;
-                GlobalSettings.Settings.Y = this.Location.Y;
+                var origin = this.FramedBounds.Location;
+                GlobalSettings.Settings.X = origin.X;
+                GlobalSettings.Settings.Y = origin.Y;
             }
         }
 
@@ -452,6 +442,7 @@ namespace ThoNohT.NohBoard.Forms
                 }
             }
 
+            HookManager.FilterLeftDown = null;
             HookManager.DisableMouseHook();
             HookManager.DisableKeyboardHook();
 
@@ -588,7 +579,7 @@ namespace ThoNohT.NohBoard.Forms
         /// </summary>
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.Clear(GlobalSettings.CurrentStyle.BackgroundColor);
+            e.Graphics.Clear(this.TransparentCanvas ? CanvasKey : (Color)GlobalSettings.CurrentStyle.BackgroundColor);
 
             if (GlobalSettings.CurrentDefinition == null || !this.backBrushes.Any())
                 return;

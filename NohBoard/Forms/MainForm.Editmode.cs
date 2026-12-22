@@ -107,8 +107,8 @@ namespace ThoNohT.NohBoard.Forms
             this.menuOpen = false;
 
             this.mnuToggleEditMode.Text = this.mnuToggleEditMode.Checked ? "Stop Editing" : "Start Editing";
-            this.FormBorderStyle =
-                this.mnuToggleEditMode.Checked ? FormBorderStyle.Sizable : FormBorderStyle.FixedSingle;
+            this.ApplyDisplayOptions();
+            this.ResetBackBrushes();
 
             if (!this.mnuToggleEditMode.Checked)
             {

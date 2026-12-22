@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace ThoNohT.NohBoard.Extra
 {
+    using System;
     using System.Collections.Generic;
     using System.Drawing;
 
@@ -42,7 +43,48 @@ namespace ThoNohT.NohBoard.Extra
             if (!Buffer.ContainsKey(specificPath))
                 Buffer.Add(specificPath, Image.FromFile(specificPath));
 
-            return Buffer[specificPath];
+            var original = Buffer[specificPath];
+            if (!TransparentCanvas || GlobalSettings.Settings.LoadedGlobalStyle ||
+                !string.Equals(GlobalSettings.Settings.LoadedCategory, "joao7yt", StringComparison.OrdinalIgnoreCase) ||
+                original.Height != 219 ||
+                !(original.Width == 63 && filename.StartsWith("left", StringComparison.OrdinalIgnoreCase) ||
+                  original.Width == 62 && filename.StartsWith("right", StringComparison.OrdinalIgnoreCase)))
+                return original;
+
+            // Keep the unmodified brush available for opaque mode and the editor.
+            var key = specificPath + "|transparent";
+            if (!Buffer.ContainsKey(key))
+                Buffer.Add(key, RemoveMouseMatte(original));
+            return Buffer[key];
+        }
+
+        internal static bool TransparentCanvas { get; set; }
+
+        // The bundled mouse halves have lime mixed into the antialiased outline.
+        // Remove the matte before texture scaling. A color-key window only supports
+        // binary coverage, so retain pixels with at least half foreground coverage.
+        private static Bitmap RemoveMouseMatte(Image original)
+        {
+            var bitmap = new Bitmap(original);
+            for (var y = 0; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                var green = c.G - Math.Max(c.R, c.B);
+                if (green <= 0 || c.A == 0) continue;
+
+                var coverage = 255 - green;
+                if (c.A * coverage < 128 * 255)
+                {
+                    bitmap.SetPixel(x, y, Color.Transparent);
+                    continue;
+                }
+
+                var red = c.R * 255 / coverage;
+                var blue = c.B * 255 / coverage;
+                bitmap.SetPixel(x, y, Color.FromArgb(red, (red + blue) / 2, blue));
+            }
+            return bitmap;
         }
     }
 }

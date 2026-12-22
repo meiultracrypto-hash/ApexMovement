@@ -82,6 +82,7 @@ namespace ThoNohT.NohBoard.Hooking.Interop
         /// Stores the handle to the mouse hook procedure.
         /// </summary>
         private static int mouseHookHandle;
+        private static bool consumeLeftUp;
 
         /// <summary>
         /// A callback function which will be called every Time a mouse activity detected.
@@ -119,10 +120,17 @@ namespace ThoNohT.NohBoard.Hooking.Interop
             {
                 case WM_LBUTTONDOWN:
                     MouseState.AddPressedElement(MouseKeyCode.LeftButton);
+                    consumeLeftUp = FilterLeftDown?.Invoke(new System.Drawing.Point(info.Point.X, info.Point.Y)) == true;
+                    if (consumeLeftUp) return 1;
 
                     break;
                 case WM_LBUTTONUP:
                     MouseState.RemovePressedElement(MouseKeyCode.LeftButton, PressHold);
+                    if (consumeLeftUp)
+                    {
+                        consumeLeftUp = false;
+                        return 1;
+                    }
 
                     break;
                 case WM_RBUTTONDOWN:

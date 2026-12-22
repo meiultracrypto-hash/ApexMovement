@@ -81,6 +81,12 @@ namespace ThoNohT.NohBoard.Extra
         [DataMember]
         public string WindowTitle { get; set; } = "";
 
+        [DataMember]
+        public bool TransparentBackground { get; set; }
+
+        [DataMember]
+        public bool AutoHideFrame { get; set; }
+
         #endregion General
 
         #region Input

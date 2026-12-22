@@ -48,6 +48,9 @@ namespace ThoNohT.NohBoard.Hooking.Interop
         /// </summary>
         public static Func<int, bool> KeyboardInsert = null;
 
+        // Return true to consume this click, including the matching button-up.
+        public static Func<System.Drawing.Point, bool> FilterLeftDown { get; set; }
+
         /// <summary>
         /// The keycode that toggles the mouse and or keyboard traps. Default is Scroll Lock.
         /// </summary>
@@ -93,6 +96,7 @@ namespace ThoNohT.NohBoard.Hooking.Interop
             var result = UnhookWindowsHookEx(mouseHookHandle);
             mouseHookHandle = 0;
             mouseDelegate = null;
+            consumeLeftUp = false;
 
             if (result != 0) return;
 
