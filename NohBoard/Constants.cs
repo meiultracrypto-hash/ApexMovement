@@ -64,7 +64,7 @@ namespace ThoNohT.NohBoard
         /// <summary>
         /// The filename of the settings file.
         /// </summary>
-        public static string SettingsFilename => "NohBoard.json";
+        public static string SettingsFilename => System.IO.Path.Combine(ExePath,"ApexMovement.json");
 
         /// <summary>
         /// Returns the path this executable is running in.

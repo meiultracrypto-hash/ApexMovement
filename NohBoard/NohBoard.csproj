@@ -8,7 +8,7 @@
     <OutputType>WinExe</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>ThoNohT.NohBoard</RootNamespace>
-    <AssemblyName>NohBoard</AssemblyName>
+    <AssemblyName>ApexMovement</AssemblyName>
     <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -193,6 +193,22 @@
     <Compile Include="Legacy\LegacyKbFileParser.cs" />
     <Compile Include="Legacy\LegacyCharacterMapping.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="Movement\Analysis.cs" />
+    <Compile Include="Movement\Trainer.cs" />
+    <Compile Include="Movement\Trainer.Guide.cs" />
+    <EmbeddedResource Include="Movement\Guide.png">
+      <LogicalName>Movement.Guide.png</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="Movement\GlideStats.cs" />
+    <Compile Include="Movement\Trainer.Glide.cs" />
+    <Compile Include="Movement\Drill.cs" />
+    <Compile Include="Movement\GameInput.cs" />
+    <Compile Include="Movement\Bindings.cs" />
+    <Compile Include="Movement\Report.cs" />
+    <Compile Include="Movement\MainForm.Recording.cs" />
+    <EmbeddedResource Include="Movement\Review.html">
+      <LogicalName>Movement.Review.html</LogicalName>
+    </EmbeddedResource>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Forms\SettingsForm.cs">
       <SubType>Form</SubType>

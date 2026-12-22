@@ -1,0 +1,698 @@
+﻿namespace ThoNohT.NohBoard.Movement
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+
+    public sealed class Stroke
+    {
+        public int t, n;
+        public string key, action, state = "context", note = "", dir = "", issue = "";
+        public bool valid, reveal, counter;
+        public int degrees;
+        public string physical; public bool toggled;
+        public string combo, fromDir;
+    }
+    public sealed class DirectionPoint
+    {
+        public int index;
+        public double angle, strength;
+    }
+    public sealed class Maneuver
+    {
+        public long at, gap=-1;
+        public string name, detail;
+        public bool risk;
+    }
+    public sealed class Attempt
+    {
+        public long at;
+        public int last, end, hits, stacks;
+        public bool combatTracked, holstered;
+        public string combat;
+        public int firingMs;
+        public Maneuver move;
+        public string kind, setup, swap, origin, finish, route, spin;
+        public int link;
+        public string endedBy, priorKey;
+        public long priorGap;
+        public List<int> forwardRuns;
+        public List<DirectionPoint> path;
+        public int turn, pulse;
+        public bool matched, wheelBridge;
+        public List<Stroke> events = new List<Stroke>();
+    }
+    public sealed class Slice
+    {
+        public int id;
+        public long duration;
+        public List<Maneuver> moves=new List<Maneuver>();
+        public List<Attempt> attempts = new List<Attempt>();
+        public int Count { get { return attempts.Count(a => a.matched); } }
+    }
+    public sealed class Session
+    {
+        public string started;
+        public long duration;
+        public bool gameSeen, finished;
+        public string detectedGame;
+        public long activeMs;
+        public int movementInputs, jumpInputs;
+        public string[] primaryKeys;
+        public bool hasCombat;
+        public bool hasTapStats;
+        public int tapAttempts, tapConflicts;
+        public int[] sgCounts;
+        public int sgFps;
+        public string sgJump,sgCrouch;
+        public int lurchCount, firingLurchCount;
+        public List<Slice> slices = new List<Slice>();
+    }
+
+    // All calls run on the WinForms thread. Keep only a small lead-in and at most
+    // one pending jump, then retain just qualifying movement sequences.
+    public sealed class Analyzer
+    {
+        public const int Period = 300000;
+        private const int Lead = 260, Trail = 740, JumpSpan = 180;
+        private readonly Dictionary<string,long> held = new Dictionary<string,long>();
+        private readonly List<Tuple<long,Stroke>> lead = new List<Tuple<long,Stroke>>();
+        private readonly List<Slice> group = new List<Slice>();
+        private Attempt pending;
+        public const int ChainMs=800;
+        private long? previousMatch;
+        private long now;
+        private string lastJumpKey;
+        private long? lastJump, lastDuckRelease, weaponTime;
+        private string weapon;
+        private readonly Dictionary<string,string> sources=new Dictionary<string,string>();
+        private int completed;
+        // These are input proxies for slide entry, not measured movement.
+        private const int BoostCooldown=2000, MinHopGap=250, MinSoloHold=100;
+        private long? groundCrouch, priorSlide, lastMotionKey;
+        private bool Duck {get{return held.ContainsKey("Ctrl")||held.ContainsKey("C");}}
+        private bool Moving {get{return held.ContainsKey("W")!=held.ContainsKey("S")||held.ContainsKey("A")!=held.ContainsKey("D");}}
+        private Maneuver Slide(long at,long entry,string name,string detail)
+        {
+            var m=new Maneuver{at=at,name=name,detail=detail};
+            if(priorSlide.HasValue){
+                m.gap=entry-priorSlide.Value;
+                m.risk=m.gap>=0 && m.gap<BoostCooldown;
+                m.detail+=" · 预计起滑间隔 "+m.gap+" ms";
+                m.detail+=m.risk?" · 疑似 Deadslide，距加速恢复还差 "+(BoostCooldown-m.gap)+" ms":" · 加速冷却已满足（估算）";
+            }else m.detail+=" · 无前次起滑基准";
+            priorSlide=entry;
+            return m;
+        }
+
+        private void FinishGround()
+        {
+            if(!groundCrouch.HasValue)return;
+            long at=groundCrouch.Value;groundCrouch=null;
+            if(now-at<MinSoloHold)return;
+            GetSlice((int)(at/Period)).moves.Add(Slide(at,at,"滑铲","移动后按蹲，持续至少 "+(now-at)+" ms"));
+        }
+
+        private void LaunchMove(Attempt a)
+        {
+            if(groundCrouch.HasValue){
+                long entry=groundCrouch.Value;groundCrouch=null;
+                long age=a.at-entry;
+                a.move=Slide(a.at,entry,"Slidejump","蹲后 "+age+" ms 起跳"+(age<240?" · 未满 240 ms，能否加速取决于滑速":""));
+            }else if(a.priorGap>=MinHopGap && a.priorGap<=ChainMs){
+                a.move=new Maneuver{at=a.at,name=Duck?"Slidehop":"Bhop",detail="相邻起跳 "+a.priorGap+" ms · "+(Duck?"按蹲再跳":"未按蹲再跳")};
+                if(Duck)priorSlide=a.at;
+            }
+        }
+        private void LandingMove(Attempt a)
+        {
+            // A held crouch before an estimated landing is not a slide entry in mid-air.
+            if(a.move!=null || a.end<Trail || a.endedBy=="↓" || a.endedBy=="Space")return;
+            bool duck=false, moving=false;
+            int after=-1;
+            foreach(var e in a.events){
+                if(e.t>Trail)break;
+                if(e.key=="Ctrl" || e.key=="C"){
+                    duck=e.action!="up";
+                    if(duck && e.action=="down" && e.t>=0)after=e.t;
+                }
+                if("WASD".Contains(e.key)&&e.action!="up")moving=true;
+            }
+            if(duck&&moving&&after>=0)a.move=Slide(a.at,a.at+Trail,"Jumpslide","跳后 "+after+" ms 按蹲并保持 · 平地落地按 +740 ms 估算");
+        }
+        public readonly Session Data = new Session { hasCombat=true, hasTapStats=true, started = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
+        public int Completed { get { return completed; } }
+        public int Total { get { return Data.slices.Sum(s => s.Count) + group.Sum(s => s.Count); } }
+
+        public void Tick(long ms)
+        {
+            now = Math.Max(now,ms);
+            if (pending != null && now > pending.at + pending.last + Trail) Seal(pending.at + pending.last + Trail,"timeout");
+            if(groundCrouch.HasValue && now-groundCrouch.Value>Trail)FinishGround();
+            // Let late events finish before ranking a group whose last jump straddled the cut.
+            while (now >= (completed + 4L) * Period + JumpSpan + Trail + 1) Commit(4, (completed + 4L) * Period);
+        }
+
+        public void ResetFocus(long ms)
+        {
+            Tick(ms);
+            Seal(now,"stop");
+            FinishGround();
+            priorSlide=lastMotionKey=groundCrouch=null;
+            lastJump=lastDuckRelease=weaponTime=previousMatch=null;
+            lastJumpKey=null;
+            held.Clear(); sources.Clear();
+            lead.Clear();
+        }
+
+        public void Finish(long ms)
+        {
+            ResetFocus(ms);
+            var remaining = (int)((now + Period - 1) / Period) - completed;
+            while (remaining > 0)
+            {
+                int size = Math.Min(remaining,4);
+                Commit(size,now);
+                remaining -= size;
+            }
+            Data.duration = now;
+            Data.finished = true;
+        }
+
+        private Slice GetSlice(int id)
+        {
+            var s = group.FirstOrDefault(x => x.id == id);
+            if (s == null) { s = new Slice { id = id }; group.Add(s); }
+            return s;
+        }
+
+        private void Commit(int size, long until)
+        {
+            var candidates = Enumerable.Range(completed, size).Select(GetSlice).ToList();
+            foreach (var s in candidates) s.duration = Math.Min(Period,until - (long)s.id*Period);
+            var kept = candidates.OrderByDescending(s => s.Count).ThenBy(s => s.id).Take(3).OrderBy(s => s.id);
+            Data.slices.AddRange(kept);
+            foreach (var s in candidates) group.Remove(s);
+            completed += size;
+            Data.duration = Math.Min(until, (long)completed*Period);
+        }
+
+        private string Setup()
+        {
+            var lines=new List<string>();
+            if(held.ContainsKey("Ctrl") || held.ContainsKey("C"))
+            {
+                long age=now-held.Where(x=>x.Key=="Ctrl" || x.Key=="C").Min(x=>x.Value);
+                lines.Add("起跳前已按蹲 "+age+" ms"+(age<240 ?
+                    "，若为滑跳，还需滑速低于 350 hu/s 或实际滑行满 240 ms" : "，实际滑行起点未知"));
+            }
+            else if(lastDuckRelease.HasValue && now-lastDuckRelease.Value<=120)
+                lines.Add("跳前 "+(now-lastDuckRelease.Value)+" ms 松蹲，若仍在起身动画中，滑跳可能损失高度");
+            if(weaponTime.HasValue && now-weaponTime.Value<=3000)
+                lines.Add("跳前 "+(now-weaponTime.Value)+" ms 输入"+(weapon=="3"?"收枪":"切枪")+"，无法确认动作是否完成");
+            return string.Join("。",lines);
+        }
+
+        public void Input(long ms, string key, string action, int delta=0,string physical=null,bool toggled=false)
+        {
+            Tick(ms);
+            if (action=="down" && held.ContainsKey(key) || action=="up" && !held.ContainsKey(key)) return;
+            lead.RemoveAll(v => v.Item1 < now-Lead);
+            bool jump = key=="↓" || key=="Space" && action=="down";
+            if ((action=="down" || action=="wheel") && key!="Fire" && key!="ADS") Data.movementInputs++;
+            if (jump)
+            {
+                Data.jumpInputs++;
+                if (pending != null && key=="↓" && pending.events.Any(e => e.key=="↓" && e.t>=0)
+                    && now-pending.at-pending.last <= 75 && now-pending.at <= JumpSpan
+                    && !pending.events.Any(e => e.t>=0 && e.key=="↑"))
+                    pending.last=(int)(now-pending.at);
+                else
+                {
+                    Seal(now,key);
+                    // Snapshot every jump group before filtering. A later jump cannot
+                    // change this classification, even when it ends this attempt.
+                    long gap=lastJump.HasValue ? now-lastJump.Value : -1;
+                    pending = new Attempt {
+                        at=now, combatTracked=true, holstered=weapon=="3", setup=Setup(), priorGap=gap, priorKey=lastJumpKey
+                    };
+                    LaunchMove(pending);
+                    lastJump=now; lastJumpKey=key;
+                    // Include holds that began before the lead-in, including ones
+                    // released in the lead-in. Never carry over the previous jump.
+                    var initial = new HashSet<string>(held.Keys.Where(k=>k!="Space"));
+                    foreach (var pair in lead.AsEnumerable().Reverse())
+                    {
+                        if (pair.Item2.action=="down") initial.Remove(pair.Item2.key);
+                        if (pair.Item2.action=="up") initial.Add(pair.Item2.key);
+                    }
+                    foreach(var k in initial.OrderBy(k=>k))
+                        pending.events.Add(new Stroke {key=k, t=-Lead, action="held", physical=lead.Where(v=>v.Item2.key==k).Select(v=>v.Item2.physical).FirstOrDefault() ?? (sources.ContainsKey(k)?sources[k]:null)});
+                    foreach(var pair in lead)
+                        pending.events.Add(new Stroke { t=(int)(pair.Item1-now),key=pair.Item2.key,action=pair.Item2.action,physical=pair.Item2.physical,toggled=pair.Item2.toggled });
+                }
+            }
+            if(key=="Ctrl"||key=="C"){
+                if(action=="down"&&!Duck&&(!lastJump.HasValue||now-lastJump.Value>Trail)
+                    && (Moving || lastMotionKey.HasValue && now-lastMotionKey.Value<=Lead))groundCrouch=now;
+                if(action=="up"){lastDuckRelease=now;FinishGround();}
+            }
+            if(key.Length==1&&"WASD".Contains(key))lastMotionKey=now;
+            if(action=="down" && (key=="1" || key=="2" || key=="3")) {weaponTime=now;weapon=key;}
+            if(action=="down" && key=="Fire"){weaponTime=null;weapon=null;}
+            if(action=="down"){held[key]=now;sources[key]=physical;}
+            if(action=="up")sources.Remove(key);
+            if(action=="up") held.Remove(key);
+            var stroke = new Stroke {key=key, action=action, n=delta,physical=physical,toggled=toggled};
+            if (pending!=null) {stroke.t=(int)(now-pending.at); pending.events.Add(stroke);}
+            if(action!="wheel" && key!="Space") lead.Add(Tuple.Create(now,stroke));
+        }
+
+        private void Seal(long until,string endedBy)
+        {
+            var a=pending;
+            pending=null;
+            if(a==null) return;
+            a.end=(int)(until-a.at);
+            a.endedBy=endedBy;
+            // Same-timestamp preparation is already in the next jump's lead-in.
+            if((endedBy=="↓" || endedBy=="Space") && a.end>0)
+                a.events.RemoveAll(e=>e.t>=a.end);
+            LandingMove(a);
+            bool keep=Grade(a,Data);
+            if(!keep && a.move!=null)GetSlice((int)(a.at/Period)).moves.Add(a.move);
+            if(keep && a.matched)
+            {
+                // Count each matched jump once, before the three-of-four slice cut.
+                // Also count a down/up pair with identical millisecond timestamps.
+                Data.lurchCount++;
+                int limit=Math.Min(400,a.end);
+                if(a.firingMs>0 || a.events.Any(e=>e.key=="Fire" && e.action=="down" && e.t>=0 && e.t<limit))
+                    Data.firingLurchCount++;
+            }
+            // Store links on the newer attempt only. The previous slice may already be serializing.
+            a.link=keep && a.matched && previousMatch.HasValue && a.at-previousMatch.Value<=ChainMs ? 1 : -1;
+            previousMatch=keep && a.matched ? (long?)a.at : null;
+            if(keep) GetSlice((int)(a.at/Period)).attempts.Add(a);
+        }
+
+        private static string Arrow(int x,int y)
+        {
+            return "↙↓↘←·→↖↑↗"[(y+1)*3+x+1].ToString();
+        }
+
+        // Track the physical keyboard axes separately from the instantaneous wheel vector.
+        // A neutral gap (or short overlap) preserves the last nonzero direction.
+        private static void TrackAxis(Attempt a,Stroke e,int axis,ref int previous,string negative,string positive)
+        {
+            if(axis==0) return;
+            if(previous*axis<0 && a.turn<0)
+            {
+                a.turn=e.t;
+                a.swap=previous<0 ? negative+"→"+positive : positive+"→"+negative;
+                if(e.t>=400) e.issue=e.t-a.last>=400 ? "lateTurn" : "edgeTurn";
+            }
+            previous=axis;
+        }
+
+        public static bool Evaluate(Attempt a)
+        {
+            return Grade(a,null);
+        }
+
+        internal const int RecoveryCount=2;
+
+        // All jump groups reach this point. Count a burst once, independent of
+        // Lurch eligibility, route grading, and the later three-of-four slice cut.
+        private static void CountTap(Session session,Attempt a)
+        {
+            int validAfter=0;
+            bool seen=false;
+            for(int i=a.events.Count-1;i>=0;i--){
+                var e=a.events[i];
+                if(e.key!="↑" || e.t<0 || e.t>=400)continue;
+                seen=true;
+                if(e.issue=="blocked"){
+                    if(validAfter<RecoveryCount)session.tapConflicts++;
+                    break;
+                }
+                if(e.valid)validAfter++;
+            }
+            if(seen)session.tapAttempts++;
+        }
+
+        private static bool Grade(Attempt a,Session session)
+        {
+            a.hits=a.stacks=0;
+            a.pulse=a.turn=-1;
+            a.swap=a.kind=a.origin=a.finish=a.route=a.spin="";
+            a.path=new List<DirectionPoint>();
+            a.forwardRuns=new List<int>();
+            a.matched=a.wheelBridge=false;
+            var keys = new HashSet<string>();
+            int wheel=0, run=0, prevX=0, prevY=0, jumpTicks=0, horizontal=0, vertical=0;
+            bool started=false;
+
+            
+            // Treat simultaneous S and wheel-forward (same input timestamp) as
+            // one combined direction. Keep the raw messages and ordering intact.
+            var shared=new HashSet<int>(a.events.Where(e=>e.key=="↑").Select(e=>e.t));
+            shared.IntersectWith(a.events.Where(e=>e.key=="S" && e.action=="down").Select(e=>e.t));
+            foreach(var e in a.events)
+            {
+                e.combo=e.fromDir="";e.degrees=-1;e.reveal=e.counter=false;
+                bool separated=e.action=="up" && ((e.key=="D"&&keys.Contains("A")) ||
+                    (e.key=="A"&&keys.Contains("D")) || (e.key=="S"&&keys.Contains("W")) ||
+                    (e.key=="W"&&keys.Contains("S")));
+                e.state="context"; e.note=e.dir=e.issue=""; e.valid=false;
+                if(e.action=="up") keys.Remove(e.key);
+                if(e.action=="held" || e.action=="down") keys.Add(e.key);
+                bool jump=e.key=="↓" || e.key=="Space" && e.action=="down";
+                if(jump) started=true;
+                if(!started) continue;
+                int x=(keys.Contains("D")?1:0)-(keys.Contains("A")?1:0);
+                int keyboardY=(keys.Contains("W")?1:0)-(keys.Contains("S")?1:0);
+                bool combined=shared.Contains(e.t) && !keys.Contains("W") &&
+                    (e.key=="↑" || e.key=="S" && e.action=="down");
+                bool front=keys.Contains("W") || e.key=="↑" || combined;
+                bool back=keys.Contains("S") || combined;
+                e.combo=(front?"W":"")+(keys.Contains("D")?"D":"")+(keys.Contains("A")?"A":"")+(back?"S":"");
+                if(e.key=="↑" || combined)e.combo=(keys.Contains("A")?"A":"")+(keys.Contains("D")?"D":"")+(back?"S":"")+"W";
+                e.counter=e.key=="↑" && back && !keys.Contains("W") && x!=0;
+                TrackAxis(a,e,x,ref horizontal,"A","D");
+                TrackAxis(a,e,keyboardY,ref vertical,"S","W");
+                if(jump)
+                {
+                    if(jumpTicks==0)
+                    {
+                        a.origin=KeyName(x,keyboardY);
+                        e.dir=Arrow(x,keyboardY);
+                    }
+                    e.note=jumpTicks++==0 ? "起跳输入基准，实际离地时刻未知" : "同一组滚轮跳，不单独计次";
+                    continue;
+                }
+                if(e.action=="up")
+                {
+                    if(e.issue!="") DescribeTiming(a,e,x);
+                    bool toSide=(e.key=="W" || e.key=="S") && x!=0 && keyboardY==0;
+                    if((separated || toSide) && e.t<400 && (x!=0 || keyboardY!=0))
+                    {
+                        e.reveal=true;e.dir=Arrow(x,keyboardY);
+                        e.note="松开方向键，当前合方向 "+e.dir+"，不触发新 Lurch";
+                    }
+                    continue;
+                }
+                if(e.key!="↑" && e.key!="W" && e.key!="S" && e.key!="A" && e.key!="D") continue;
+                bool scroll=e.key=="↑";
+                if(scroll) wheel++;
+                int y=(front?1:0)-(back?1:0);
+                e.dir=Arrow(x,y);
+                int earliest=Math.Max(0,e.t-a.last);
+                if(e.t>=400)
+                {
+                    if(e.issue=="") e.issue=(earliest<400?"edge":"late")+(scroll?"":"Key");
+                    DescribeTiming(a,e,x);
+                    if(scroll && keys.Contains("W")) e.note+="。此时 W 仍按住，上滚没有新的前进按下";
+                    continue;
+                }
+                if(scroll && keys.Contains("W"))
+                {
+                    e.state="bad"; e.note="W 仍按住，滚轮前进无法产生新的前进按下"; e.issue="blocked";
+                    continue;
+                }
+                if(x==0 && y==0)
+                {
+                    if(scroll) e.issue="null";
+                    e.state="warn";e.note="合方向抵消，未提供新方向，也可能是有意的 Null Lurch";
+                    run=0; continue;
+                }
+                if(e.t<a.last)
+                {
+                    e.state="warn";
+                    e.note="起跳滚轮还未结束，若游戏采用后续跳跃脉冲，这次按键可能过早";
+                }
+                e.valid=true;
+                if(scroll && a.pulse<0) a.pulse=e.t;
+                a.hits++;
+
+                run=x==prevX && y==prevY ? run+1 : 1;
+                if(run==2) a.stacks++;
+                prevX=x;prevY=y;
+                if(e.t>=a.last) e.state=e.t<=200 ? "good":"warn";
+                if(e.t>=a.last) e.note=e.t<=200 ? "满强度窗口" : earliest<=200 ? "跨 200 ms 满强度结束点，按首格 +"+e.t+" ms 为衰减，按末格 +"+earliest+" ms 仍为满强度" :
+                    "衰减区，按第一跳估算强度 "+((400-e.t)/2.0)+"%";
+                if(run>1) e.note+=" · 同向第 "+run+" 次";
+                if(combined || scroll && back) e.note+=" · S 与上滚抵消前后分量";
+            }
+
+            if(session!=null && wheel!=0)CountTap(session,a);
+            if(wheel==0 || a.turn<0 || a.origin=="") return false;
+            int first=a.events.FindIndex(e=>e.key=="↓" || e.key=="Space" && e.action=="down");
+            if(!RecognizeRoute(a,first)) return false;
+            a.matched=a.turn<400 && a.pulse>=0;
+            ReadContext(a,first);
+            Project(a,first);
+            CheckRecovery(a);
+            ReadCombat(a,first);
+            if(a.move!=null && a.move.risk){
+                var marker=a.events.FirstOrDefault(e=>(e.key=="Ctrl"||e.key=="C") && e.action!="up" && (a.move.name=="Jumpslide"?e.t>=0:e.t<=0)) ?? a.events[first];
+                marker.issue="deadslide";marker.state="warn";marker.note=a.move.detail;
+            }
+            return true;
+        }
+
+        // Resolve after grading so a rescued overlap never erases a turn warning.
+        private static void CheckRecovery(Attempt a)
+        {
+            int pulses=0;
+            Stroke blocked=null;
+            for(int i=a.events.Count-1;i>=0;i--)
+            {
+                var e=a.events[i];
+                if(e.key=="↑" && e.valid && e.t<400)pulses++;
+                if(e.issue=="blocked")
+                {
+                    if(pulses>=RecoveryCount){e.issue=e.note="";e.state="context";}
+                    else blocked=e;
+                }
+                if(e.key=="W" && e.action!="up" && blocked!=null)
+                {
+                    e.state="bad";
+                    e.note="+"+blocked.t+" ms 前进键与滚轮前进重叠"+(e.issue==""?"":" · "+e.note);
+                    blocked=null;
+                }
+            }
+        }
+
+        private static void ReadCombat(Attempt a,int first)
+        {
+            if(!a.combatTracked){a.combat="旧版未采集";return;}
+            bool ads=false,fire=false,empty=a.holstered;
+            int limit=Math.Min(400,Math.Max(0,a.end));
+            int prev=0;
+            a.firingMs=0;
+            var states=new List<string>();
+            for(int i=0;i<=a.events.Count;i++)
+            {
+                var e=i<a.events.Count?a.events[i]:null;
+                int t=e==null?limit:Math.Min(limit,Math.Max(0,e.t));
+                if(t>prev){
+                    if(fire)a.firingMs+=t-prev;
+                    string state=fire && ads?"开镜开火":fire?"开火":ads?"开镜":empty?"空手（推定）":"";
+                    if(state!="" && !states.Contains(state))states.Add(state);
+                    prev=t;
+                }
+                if(e==null||t==limit)break;
+                if(e.key=="ADS")ads=e.action!="up";
+                if(e.key=="Fire")fire=e.action!="up";
+                if(i>first && e.action=="down"){
+                    if(e.key=="3")empty=true;
+                    if(e.key=="1"||e.key=="2"||e.key=="Fire")empty=false;
+                }
+            }
+            a.combat=states.Count==0?"未开火/未开镜":string.Join(" → ",states);
+        }
+
+        private static void DescribeTiming(Attempt a,Stroke e,int x)
+        {
+            bool edge=e.t-a.last<400;
+            string what=e.issue.EndsWith("Turn")?"首次换向":e.key=="↑"?"上滚":"方向按下";
+            e.state=edge?"warn":"context";
+            string range="按首格 +"+e.t+" ms"+(a.last>0?"，按末格 +"+(e.t-a.last)+" ms":"");
+            e.note=what+(edge?"跨 400 ms Lurch 结束点，":"已到 400 ms Lurch 窗口外，")+range;
+            e.note+=edge?"。首格已到 Air Strafe 段，末格仍可能在衰减段":" · Air Strafe";
+            if(e.action=="up") e.note+="。松键不触发 Lurch";
+        }
+
+        private static void ReadContext(Attempt a,int first)
+        {
+            // These are input patterns only. No landing, fatigue, view angle or
+            // actual redirect can be observed from raw keyboard/mouse messages.
+            var keys=new HashSet<string>();
+            int from=-1,last=-1,count=0;
+            for(int i=0;i<a.events.Count;i++)
+            {
+                var e=a.events[i];
+                if(e.action=="up") keys.Remove(e.key);
+                if(e.action=="down" || e.action=="held") keys.Add(e.key);
+                if(i<=first) continue;
+                if(e.key!="↑" && !(e.action=="down" && "WASD".Contains(e.key))) continue;
+                if(e.key!="↑" || keys.Contains("W") || keys.Contains("S") || e.counter)
+                {
+                    if(e.key=="↑" || last>=0 && e.dir!=a.events[last].dir) count=0;
+                    continue;
+                }
+                if(count==0 || e.t-a.events[last].t>75 || e.dir!=a.events[last].dir)
+                {
+                    from=i; count=0;
+                }
+                last=i;
+                if(++count==2) a.forwardRuns.Add(from);
+            }
+        }
+
+        private static readonly string[] Compass={"W","WD","D","SD","S","SA","A","WA"};
+        private static string KeyName(int x,int y)
+        {
+            return (y>0?"W":y<0?"S":"")+(x>0?"D":x<0?"A":"");
+        }
+
+        private static bool RecognizeRoute(Attempt a,int first)
+        {
+            // The order of two keys already held at takeoff is unknown. Try both
+            // orientations, then consume every subsequent press, without skipping detours.
+            string ring="WASD";
+            // Count physical launch keys and subsequent distinct presses before
+            // expanding the route. A forward wheel pulse cannot supply a third key.
+            int cutoff=Math.Max(399,a.turn);
+            var physical=new HashSet<char>(a.origin);
+            for(int i=first+1;i<a.events.Count && physical.Count<3;i++)
+            {
+                var e=a.events[i];
+                if(e.t>cutoff) break;
+                if(e.action=="down" && ring.Contains(e.key)) physical.Add(e.key[0]);
+            }
+            if(physical.Count<3) return false;
+            // D-A-W-S can pass through a neutral D+A overlap before W.
+            if(a.origin=="D")
+            {
+                string physicalOrder="D";
+                for(int i=first+1;i<a.events.Count;i++){
+                    var e=a.events[i];
+                    if(e.t>cutoff) break;
+                    if(e.action=="down" && ring.Contains(e.key) && e.key[0]!=physicalOrder.Last())
+                        physicalOrder+=e.key;
+                }
+                if(physicalOrder=="DAWS"){a.route=physicalOrder; return true;}
+            }
+            foreach(int step in new[]{1,-1})
+            {
+                string route=a.origin;
+                if(route.Length==2 && (ring.IndexOf(route[0])+step+4)%4!=ring.IndexOf(route[1]))
+                    route=new string(route.Reverse().ToArray());
+                bool wheelW=false,sidePulse=false,ok=true,bridge=false;
+                for(int i=first+1;i<a.events.Count;i++)
+                {
+                    var e=a.events[i];
+                    if(e.key=="↑" && e.valid)
+                    {
+                        wheelW=e.dir=="↑" || e.dir=="↖" || e.dir=="↗" || wheelW;
+                        if(e.dir!="↑") sidePulse=true;
+                    }
+                    if(e.t>cutoff || e.action!="down" || !ring.Contains(e.key)) continue;
+                    char k=e.key[0], old=route[route.Length-1];
+                    if(k==old) continue;
+                    char expected=ring[(ring.IndexOf(old)+step+4)%4];
+                    if(k!=expected)
+                    {
+                        if(expected!='W' || !wheelW || k!=ring[(ring.IndexOf('W')+step+4)%4]){ok=false;break;}
+                        route+="W"; bridge=true;
+                    }
+                    route+=k;
+                    wheelW=false;
+                }
+                if(!ok || route.Length<3) continue;
+                if((route=="ASD" || route=="DSA") && !sidePulse) continue;
+                a.route=route; a.wheelBridge=bridge;
+                return true;
+            }
+            return false;
+        }
+
+        private static string DirectionName(string code)
+        {
+            return new[]{"前","右前","右","右后","后","左后","左","左前"}[Array.IndexOf(Compass,code)];
+        }
+
+        private static void Project(Attempt a,int first)
+        {
+            // Compare the raw eight-way inputs, independent of the decay-weighted
+            // trajectory. Include the launch heading in the first comparison.
+            int previous=Array.IndexOf(Compass,a.origin);
+            double angle=previous*45.0;
+            a.path.Add(new DirectionPoint{index=first,angle=angle,strength=1});
+            bool upper=false,lower=false,compensated=false;
+            int farSide=a.origin=="A"?2:a.origin=="D"?6:-1;
+            bool upperAtSide=false,lowerAtSide=false,tail=false;
+            int excursion=-1;
+            bool clockwise=("WDSAW").Contains(a.route.Substring(0,2));
+            for(int i=first+1;i<a.events.Count;i++)
+            {
+                var e=a.events[i];
+                if(!e.valid && !e.reveal) continue;
+                int target="↑↗→↘↓↙←↖".IndexOf(e.dir);
+                if(target<0) continue;
+                int steps=Math.Abs(target-previous);
+                int degrees=45*Math.Min(steps,8-steps);
+                if(e.reveal && degrees!=45){ e.reveal=false; continue; }
+                e.fromDir=Compass[previous];
+                e.degrees=degrees;
+                if(e.valid && degrees>=90)
+                {
+                    e.issue=degrees==90?"angle90":"angleHigh";
+                    e.state=degrees==90?"warn":"bad";
+                    e.note=e.fromDir+" → "+Compass[target]+" · "+degrees+"°"+
+                        (degrees==90?" 转角警告":" 大角度，掉速风险高")+" · "+e.note;
+                }
+                previous=target;
+                compensated|=e.valid && e.counter;
+                double strength=Math.Min(1,(400-e.t)/200.0);
+                double delta=(target*45.0-angle)%360;
+                if(delta>180)delta-=360;
+                if(delta< -180)delta+=360;
+                if(Math.Abs(delta)==180)delta=clockwise?180:-180;
+                double next=angle+strength*delta;
+                // Track the full sweep, including any excursion across the axis.
+                double lo=Math.Min(angle,next),hi=Math.Max(angle,next);
+                while(lo<hi)
+                {
+                    double end=Math.Min(hi,90+180*(Math.Floor((lo-90)/180)+1));
+                    if(end<=lo)end=hi;
+                    if(Math.Cos((lo+end)*Math.PI/360)>0)upper=true;
+                    else lower=true;
+                    lo=end;
+                }
+                // Once the main arc reaches the opposite side, allow a single
+                // adjacent octant and a return. Keep the excursion in the plot.
+                if(target==farSide && !tail && upper!=lower)
+                {
+                    upperAtSide=upper;lowerAtSide=lower;
+                    excursion=farSide+(upper?(farSide==2?1:-1):(farSide==2?-1:1));
+                    tail=true;
+                }
+                else if(tail && target!=farSide && target!=excursion) tail=false;
+                angle=next;
+                a.path.Add(new DirectionPoint{index=i,angle=Math.Round(angle,3),strength=strength});
+            }
+            a.finish=Compass[((int)Math.Floor(angle/45+0.5)%8+8)%8];
+            bool forward=a.origin=="A" && a.route=="AWDS" ||
+                a.origin=="D" && (a.route=="DWAS" || a.route=="DAWS");
+            bool backward=a.origin=="A" && a.route=="ASD" || a.origin=="D" && a.route=="DSA";
+            bool returned=tail && previous==farSide;
+            a.spin=a.matched && forward && (upper && !lower || returned && upperAtSide) ? "前旋" :
+                a.matched && backward && compensated && (lower && !upper || returned && lowerAtSide) ? "后旋" :
+                "";
+            a.kind=DirectionName(a.origin)+" → "+DirectionName(a.finish)+(a.spin==""?"":" · "+a.spin);
+        }
+    }
+}

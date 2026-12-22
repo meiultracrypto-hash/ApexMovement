@@ -71,6 +71,7 @@ namespace ThoNohT.NohBoard.Forms
         {
             this.InitializeComponent();
             this.InitializeDisplayMenu();
+            this.InitializeRecording();
             this.SetStyle(ControlStyles.ResizeRedraw, true);
         }
 
@@ -359,9 +360,9 @@ namespace ThoNohT.NohBoard.Forms
             this.Location = new Point(GlobalSettings.Settings.X, GlobalSettings.Settings.Y);
             var title = GlobalSettings.Settings.WindowTitle;
 
-            this.Text = string.IsNullOrWhiteSpace(title) ? $"NohBoard {Version.Get}" : title;
+            this.Text = string.IsNullOrWhiteSpace(title) ? "Apex Movement" : title;
 
-            this.GetLatestVersion().Start();
+
 
             // Load a definition if possible.
             if (GlobalSettings.Settings.LoadedKeyboard != null && GlobalSettings.Settings.LoadedCategory != null)
@@ -442,6 +443,7 @@ namespace ThoNohT.NohBoard.Forms
                 }
             }
 
+            if (!this.EndRecording(false)) { e.Cancel = true; return; }
             HookManager.FilterLeftDown = null;
             HookManager.DisableMouseHook();
             HookManager.DisableKeyboardHook();
@@ -461,7 +463,7 @@ namespace ThoNohT.NohBoard.Forms
             HookManager.PressHold = GlobalSettings.Settings.PressHold;
 
             var title = GlobalSettings.Settings.WindowTitle;
-            this.Text = string.IsNullOrWhiteSpace(title) ? $"NohBoard {Version.Get}" : title;
+            this.Text = string.IsNullOrWhiteSpace(title) ? "Apex Movement" : title;
 
             this.LoadKeyboard();
         }
@@ -582,7 +584,10 @@ namespace ThoNohT.NohBoard.Forms
             e.Graphics.Clear(this.TransparentCanvas ? CanvasKey : (Color)GlobalSettings.CurrentStyle.BackgroundColor);
 
             if (GlobalSettings.CurrentDefinition == null || !this.backBrushes.Any())
+            {
+                this.DrawRecording(e.Graphics);
                 return;
+            }
 
             // Fill the appropriate back brush.
             e.Graphics.FillRectangle(
@@ -620,6 +625,7 @@ namespace ThoNohT.NohBoard.Forms
                 this.currentlyManipulating.Value.definition.RenderEditing(e.Graphics);
             }
 
+            this.DrawRecording(e.Graphics);
             base.OnPaint(e);
         }
 

@@ -1,0 +1,582 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Apex Movement · Lurch 复盘</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1116;--paper:#171c24;--line:#2a323c;--text:#eef2f6;--muted:#a0adbc;--good:#56e1ad;--bad:#ff7278;--warn:#f6bc62;--ice:#90bcff;--context:#a5b4cb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft Yahei UI",sans-serif}main{max-width:1510px;margin:auto;padding:22px 3vw 60px}header,.row,.controls,.stat,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,header{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.4px}h2{font-size:19px}small,.sub{font-size:12px;color:var(--muted)}b{font-weight:600}.mono,time,.badge,.stats{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.brand{width:34px;height:32px}
+button,select{background:#202731;color:var(--text);font:inherit;border:1px solid #343e4a;border-radius:7px;cursor:pointer;padding:6px 11px}button:hover,select:hover{border-color:var(--ice)}button:disabled{opacity:.38;cursor:default}button:focus-visible,select:focus-visible{outline:2px solid var(--ice)}.selected{border-color:var(--ice);background:#203047;color:#d5e6ff}
+#slices{display:flex;gap:10px;overflow:auto;padding:15px 0 20px}.slice{min-width:183px;text-align:left;padding:11px 15px;background:var(--paper);border-radius:10px}.slice.selected{background:#1c2c42;border-color:var(--ice)}.slice strong{font:600 23px Consolas;color:white}.slice span{color:var(--muted);font-size:12px}.slice i{display:block;height:3px;background:#34404e;margin:10px 0 4px;border-radius:3px}.slice i b{display:block;background:var(--ice);height:100%;border-radius:3px}
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);gap:18px;align-items:start}aside,section{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}aside{position:sticky;top:10px}aside>div:first-child{padding:15px 14px;border-bottom:1px solid var(--line)}aside select{width:100%;margin-top:10px;font-size:13px}#attempts{max-height:65vh;overflow:auto;padding:7px}.attempt{width:100%;text-align:left;background:none;margin:2px 0;border-color:transparent;padding:10px}.attempt.selected{background:#26364a;border-color:#41628b}.attempt small{display:block;margin-top:5px}.attempt time{font-size:13px}.stats{font-size:14px}
+section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good)}.bad{--c:var(--bad)}.warn{--c:var(--warn)}.context{--c:var(--context)}.legend span,.color{color:var(--c)}.legend span:before{content:"●";margin-right:5px;font-size:10px}.controls{margin:14px 0 12px;justify-content:space-between}.controls button{font:13px Consolas}.controls .row{gap:5px}
+#rail{overflow:auto;border-radius:8px;border:1px solid #313d49;background:#10151c}.plot{position:relative;min-width:100%;isolation:isolate}.band{position:absolute;top:0;bottom:0;text-align:center;font-size:12px;padding-top:6px;pointer-events:none;border-left:1px solid #455368;background:#26324636}.band.good,.band.warn{color:var(--c);background:color-mix(in srgb,var(--c) 6%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.tick{position:absolute;top:30px;bottom:0;font:11px Consolas;color:#9facbe;border-left:1px dashed #6c7c913d;padding-left:4px;pointer-events:none}.track{position:relative;height:37px;border-top:1px solid #46536352}.track:first-child{margin-top:0}.label{position:sticky;left:0;width:84px;z-index:4;background:#1c232d;height:100%;display:flex;align-items:center;justify-content:center;color:#d6dfeb;border-right:1px solid #394352;font-weight:600;font-size:12px}
+.pulse{position:absolute;top:7px;min-width:6px;height:22px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 24%,#10151c);border-radius:4px;padding:0;overflow:hidden;font:12px Consolas;color:var(--c)}.pulse.wheel{width:9px;transform:translateX(-4px);background:var(--c);border:1px solid #10151c}.pulse.hot,.pulse:hover{outline:2px solid white;z-index:2}
+.table{overflow:auto;max-height:465px;margin-top:14px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}td,th{padding:9px 10px;border-bottom:1px solid var(--line)}th{font-weight:500;position:sticky;top:0;background:#222a35;color:#bdc9da}tr[data-i]{cursor:pointer}tr[data-i]:hover,tr.hot{background:#293545}td:last-child{white-space:normal;min-width:210px;color:#c6d1de}td:first-child,td:nth-child(2){font:13px Consolas}td:nth-child(3){font-weight:bold;color:var(--c)}.empty{color:var(--muted);text-align:center;padding:45px 16px}a{color:var(--ice)}#type{font-size:13px}.demo{color:var(--warn)}.rule{font-size:12px;color:var(--muted);margin-top:14px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static}#attempts{display:flex;overflow:auto}.attempt{min-width:208px}section{padding:13px}aside>div:first-child{display:flex;align-items:center;gap:12px}aside select{width:auto;margin:0}main{padding:14px}}
+
+.overview{display:grid;grid-template-columns:1.14fr 1fr;gap:16px;margin-top:14px}
+.overview section{margin:0;padding:16px 20px;min-width:0}
+.overview h2{font-size:16px}.overview select,#scope{font-size:12px;padding:5px 8px}
+#ranks{margin:9px 0}.cause{display:grid;grid-template-columns:22px minmax(125px,auto) minmax(28px,1fr) 54px 64px;gap:7px;align-items:center;font-size:13px;background:none;border-color:transparent;padding:3px 4px;width:100%;text-align:left}
+.cause:hover,.cause.selected{background:#202b3b;border-color:#436289}.cause i{background:#2c3644;height:5px;border-radius:4px}.cause i b{display:block;background:var(--c);height:100%;border-radius:4px}
+.cause strong,.cause small{text-align:right;font-variant-numeric:tabular-nums}.cause strong{color:var(--c)}
+#tip,#denom,#edge{font-size:12px;color:var(--muted);line-height:1.7}
+.split{display:flex;justify-content:space-between;gap:10px;margin:14px 0 10px}.split>div:last-child{text-align:right}.split strong{font:600 29px/1.25 Consolas,monospace;display:block;color:var(--c)}
+.meter{border-radius:5px;display:flex;overflow:hidden;height:10px;background:#2c3644;margin-bottom:11px}.meter b{background:var(--c)}
+#scopeBar{margin-top:12px}#scopeBar .rule{margin:0}#jumpLink{color:var(--ice);font-size:12px}
+@media(max-width:980px){.overview{grid-template-columns:minmax(0,1fr)}.overview section{padding:14px}.cause{grid-template-columns:18px minmax(115px,auto) 1fr 44px 48px;gap:3px}}
+
+#routeView{display:grid;grid-template-columns:minmax(225px,265px) minmax(0,1fr);align-items:center;gap:24px;margin:16px 0 20px;border-block:1px solid var(--line);padding:16px 0}
+#diagram svg{display:block;width:100%;height:auto;border-radius:9px}
+#diagram text{font:600 13px Consolas,monospace}
+#diagram [data-i]{cursor:pointer}#diagram circle.hot{stroke:white;stroke-width:2.5px;r:6px}
+#course{font-weight:600;font-size:18px}#course span{color:var(--muted);font-weight:400;margin:0 8px}
+#routeKey{font:600 16px Consolas,monospace;letter-spacing:2px;color:var(--ice);overflow-wrap:anywhere}
+#sequence:empty,#seriesStats:empty{display:none}
+#sequence,#seriesStats{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#c2adff;font-size:13px;margin-top:10px}
+#sequence button,#seriesStats button{font-size:12px;padding:4px 9px}
+.attempt[data-chain],#sequence [data-chain],#seriesStats [data-chain]{
+ background:var(--chain-bg);color:#f3f6fc;border-color:transparent;
+}
+.attempt[data-chain]{box-shadow:inset 3px 0 var(--chain-ink);padding-left:13px}
+.attempt[data-chain] small{color:#c2cbd8}
+.attempt[data-chain] .chainTag,#sequence [data-chain],#seriesStats [data-chain]{color:var(--chain-ink)}
+.attempt[data-chain] .actionTag{color:#a5ddf7}
+.attempt[data-chain]:hover,#sequence [data-chain]:hover,#seriesStats [data-chain]:hover{border-color:var(--chain-ink)}
+.attempt[data-chain].selected,#sequence [data-chain].selected,#seriesStats [data-chain].selected{
+ border-color:var(--chain-ink);outline:1px solid var(--chain-ink);outline-offset:-2px;color:white;
+}
+.attempt[data-chain].selected{box-shadow:inset 4px 0 var(--chain-ink)}
+#sequence b[data-chain]{color:var(--chain-ink)}
+.attempt[data-chain]:focus-visible{outline:2px solid white;outline-offset:1px}
+#vectorSteps{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;max-height:105px;overflow:auto}
+#vectorSteps button{font-size:12px;padding:4px 7px;line-height:1.45;font-variant-numeric:tabular-nums;color:var(--c)}
+#vectorSteps .hot{border-color:var(--c);background:#2b384a}
+#routeView .sub{line-height:1.75}
+#routeHead{margin:5px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#routeHead b{color:#c8deff;font-size:13px}
+.rhythm{--c:var(--ice)}.attempt .chainTag{color:#c2adff}.attempt .flow{font-size:14px;font-weight:600;display:block;margin-top:4px}
+@media(max-width:1050px) and (min-width:901px),(max-width:690px){#routeView{grid-template-columns:1fr;gap:12px}#diagram{width:min(285px,100%);margin:auto}}
+.dirFilter{display:grid;grid-template-columns:1fr 1fr;gap:5px}.dirFilter select{min-width:0;padding-inline:5px;width:100%;margin-top:7px}
+@media(max-width:900px){aside>div:first-child{flex-wrap:wrap}.dirFilter{flex:1;min-width:195px}.dirFilter select{margin:0}}
+
+#timingSummary{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px}
+#timingSummary:not(:empty){margin-top:12px;color:var(--muted)}
+#timingSummary button{color:#bcdafa;font-size:12px;padding:4px 9px}
+#timingSummary button.selected{border-color:var(--ice)}
+.uncertain{position:absolute;top:27px;bottom:0;background:repeating-linear-gradient(135deg,#98baff14 0 3px,transparent 3px 8px);border-right:1px dashed #90bcff85;pointer-events:none}
+.band.airTail{color:#9edadf;background:#469fb71b;border-color:#66b4c4}
+
+#angleList{display:flex;gap:6px;flex-wrap:wrap;max-height:100px;overflow:auto}
+#angleList button,.turnAngle{color:var(--c);font:600 13px Consolas,"Microsoft YaHei UI",sans-serif}
+#angleList button{border-color:color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 7%,#131b25)}
+#angleList button.hot,#angleList button:hover{border-color:var(--c)}
+#vectorSteps .bad,#vectorSteps .warn{border-color:var(--c)}
+#vectorSteps .bad{background:#462834}#vectorSteps .warn{background:#3d3321}
+#vectorSteps .hot{outline:1px solid var(--c);outline-offset:-3px}
+.decay{--c:#b4ccf5}.turnAngle{font-size:14px}
+#vectorSteps{max-height:150px}#vectorSteps button{font-size:13px}
+
+#fireShare{--accent:var(--good);margin-top:14px}
+#fireShare section{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 18px;margin:0;background:linear-gradient(105deg,#192d31,#171c24 65%)}
+#fireShare h2{font-size:16px;margin:0}
+#fireShare .sub{margin:4px 0 0;line-height:1.5}
+#fireShare .ratio{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#fireShare .ratio b{color:var(--text);font-size:20px;margin-left:6px}
+#fireShare .ratio:first-of-type{margin-left:auto}
+#fireShare .ratio:first-of-type b{color:var(--good)}
+#fireShare .ring{background:conic-gradient(var(--accent) var(--part),#303b4a 0);padding:6px;flex:none;border-radius:50%}
+#fireShare .ring b{display:grid;place-items:center;width:65px;height:65px;border-radius:50%;background:#141c26;color:var(--accent);font:600 16px Consolas,monospace}
+@media(max-width:800px){#fireShare .ratio:first-of-type{margin-left:0}#fireShare .meaning{flex:1;min-width:180px}}
+.cause,.rankHead{display:grid;grid-template-columns:20px minmax(100px,1fr) 50px 46px minmax(88px,1fr) minmax(85px,1fr);gap:6px;padding:6px 4px;align-items:center}
+.rankHead{font-size:12px;text-align:center;color:var(--muted);border-bottom:1px solid var(--line)}
+.rankHead span:nth-child(2){text-align:left}.cause strong,.cause small{text-align:center}
+.prop{display:flex;align-items:center;justify-content:center;gap:7px;font:600 14px Consolas,monospace;font-variant-numeric:tabular-nums}
+.prop:before{content:'';border-radius:50%;width:28px;height:28px;flex:none;background:conic-gradient(var(--ink) var(--part),#354050 0)}
+.prop em{font-style:normal;min-width:49px;text-align:right}
+#combat,.actionTag{color:#8fd8ef}#combat{font-size:13px;background:#10252e;border:1px solid #285064;padding:3px 9px;border-radius:6px}
+.label{overflow-wrap:anywhere;line-height:1.15;text-align:center}
+@media(max-width:1100px){.overview{grid-template-columns:1fr}}
+@media(max-width:840px){.overview section:first-child{overflow-x:auto}#ranks{min-width:440px}}
+#moves:not(:empty){border:1px solid var(--line);border-radius:10px;margin-top:12px;padding:12px 18px;background:var(--paper)}
+#moves .row{gap:7px}#moves .row b{margin-right:10px}
+#moves button{font-size:13px;padding:5px 9px}#moves .chipCount{font:600 14px Consolas;color:var(--ice);margin-left:8px}
+#moveTag:not(:empty){margin-top:8px;font-size:13px}
+#moveItems{max-height:180px;overflow:auto}#moveItems:not(:empty){margin-top:9px}
+#moveItems button{display:grid;grid-template-columns:98px 105px 1fr;width:100%;text-align:left;margin:2px 0;align-items:center}
+#moves .sub{margin-top:6px}#moves .risk,#moveTag.risk{color:var(--warn)}
+#moves .risk.selected{border-color:var(--warn)}.actionTag{white-space:normal}
+.drillLink{color:var(--ice);background:#192b42;display:inline-block;font-size:12px;font-weight:600;padding:5px 9px;text-decoration:none;border-radius:5px;white-space:nowrap}
+.drillLink:hover{background:#27476b;color:white}
+.drillRow{display:grid;grid-template-columns:minmax(0,1fr) 108px;align-items:center;gap:6px}
+.drillRow .drillLink{text-align:center}
+#ranks{min-width:542px}.overview section:first-child{overflow-x:auto}
+#tapStats:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#141c27;font-size:13px}
+#tapStats strong{font-size:18px;font-variant-numeric:tabular-nums}
+#tapStats .tapBar{height:6px;background:#344155;border-radius:4px;flex:1;min-width:80px;max-width:200px;overflow:hidden}
+#tapStats .tapBar i{display:block;height:100%;background:var(--bad)}
+#tapStats .sub{margin:0}
+#sgReview{margin-top:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+#sgReview summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;list-style:none;cursor:pointer;padding:11px 16px;color:var(--muted);font-size:13px}
+#sgReview summary::-webkit-details-marker{display:none}
+#sgReview summary strong{color:var(--text);font-size:14px}
+#sgReview summary b{color:var(--text);margin-left:6px;font-size:15px;font-variant-numeric:tabular-nums}
+#sgReview summary #sgChance{color:var(--good);font-size:18px}
+#sgReview summary::after{content:"间隔分布  ▾";margin-left:auto;color:var(--ice)}
+#sgReview[open] summary::after{content:"收起  ▴"}
+#sgTools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+#sgTools a{margin-left:auto}#sgHz{width:76px;background:#101620;color:var(--text);padding:5px;border-radius:5px;border:1px solid var(--line);font:inherit}
+#sgGrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(260px,31%);padding:0 16px 12px}
+#sgChart{width:100%;display:block;background:#111925;border-radius:7px;min-height:125px;max-height:260px}
+#sgMetrics{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-content:center;font-size:12px;color:var(--muted)}
+#sgMetrics b{display:block;color:var(--text);font-size:16px;margin-top:4px}
+#sgMetrics div:first-child{grid-column:1/-1}#sgMetrics div:first-child b{color:var(--ice);font-size:19px}
+#sgNote{font-size:12px;color:var(--muted);margin:0 16px 14px}
+@media(max-width:860px){#sgGrid{grid-template-columns:1fr}#sgReview summary{gap:6px 14px}#sgMetrics div:first-child{grid-column:1/-1}}
+
+.trainMain,.drillLink{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;border-radius:7px;white-space:nowrap;line-height:1.4;font-weight:700}
+.trainMain{padding:10px 17px;background:#52ebc1;color:#08221e;font-size:15px;border:1px solid #75ffda}
+.trainMain:hover{background:#95ffe1}
+.drillLink{font-size:14px;padding:8px 13px;border:1px solid #659ce4;background:#1c3957;color:#c4e2ff}
+.drillLink:hover{background:#214f7f;color:white}
+.trainMain:focus-visible,.drillLink:focus-visible{outline:3px solid white;outline-offset:3px}
+header nav{display:flex;flex-wrap:wrap;gap:10px}
+header nav .drillLink{padding:10px 16px}
+#followDrill{font-size:14px;padding:8px 13px}
+</style>
+<main>
+<header><div class="row"><svg class="brand" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M2 26L15 5h7L9 26H2Z" fill="#90bcff"/><path d="M14 26L24 10l10 16h-7l-3-5-3 5Z" fill="#56e1ad"/></svg><div><h1>Apex Movement <span style="color:#8296ad;font-weight:400"> / </span> Lurch 复盘</h1><div id="session" class="sub"></div></div></div><nav aria-label="训练场"><a class="trainMain" href="apexmovement://train/turn/2/ccw" title="首次使用请先启动 ApexMovement">▶ 进入左手训练</a><a class="drillLink" href="apexmovement://train/free/2/ccw">自由训练 ↗</a></nav><div class="stat" id="total"></div></header>
+<div id="fireShare"></div>
+<div id="tapStats" hidden title="按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。">
+<b>Tapstrafe · W 冲突率</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
+<span class="sub" id="tapCounts"></span><span class="sub">全场 · 含 Lurch · 空格或滚轮跳后 400 ms 内上滚</span>
+</div>
+<details id="sgReview" hidden>
+<summary><strong>Superglide · 全场</strong><span>SG 候选<b id="sgCount"></b></span><span>预期成功率<b id="sgChance"></b></span><span>最常见间隔<b id="sgPeak"></b></span><span>中间 80%<b id="sgRange"></b></span></summary>
+<div id="sgTools"><b id="sgKeys"></b><label>游戏 FPS　<input id="sgHz" type="number" min="30" max="1000" step="1"></label>
+<span id="sgFrame"></span><span>蹲下 − 跳跃　·　每格 1 ms</span><a class="drillLink" href="apexmovement://train/sg/2/ccw">SG 训练 ↗</a></div>
+<div id="sgGrid"><svg id="sgChart" viewBox="0 0 780 186" role="img" aria-label="SG 两键间隔分布，绿色为峰值，黄色虚线为一帧目标"></svg>
+<div id="sgMetrics"><div>相对一帧的误差范围 · P10 – P90<b id="sgError"></b></div><div>中位间隔<b id="sgMedian"></b></div><div>中位偏差<b id="sgBias"></b></div><div>先蹲<b id="sgEarly"></b></div><div>同毫秒<b id="sgSame"></b></div></div></div>
+<p id="sgNote">仅统计 Apex 前台两键间隔 ≤ 33 ms 的配对，含未保留片段。负数表示先蹲。预期成功率只估算两键时序，普通跳蹲也可能入选，无法确认攀爬或实际成功。</p>
+</details>
+<div class="row between" id="scopeBar"><div class="rule" id="rule"></div>
+<select id="scope" aria-label="统计范围"><option value="all">全部保留片段</option><option value="slice">当前片段</option></select></div>
+<div class="overview">
+<section><div class="row between"><h2>窗口内输入问题</h2><select id="group" aria-label="排行范围"><option value="all">全部动作</option><option value="miss">仅窗口外或受阻</option></select></div>
+<div class="sub" id="rankNote"></div><div id="ranks"></div><div id="tip"></div></section>
+<section><div class="row between"><h2>强度窗口占比</h2><select id="basis" aria-label="窗口统计口径"><option value="turn">每次动作的首次换向</option><option value="pulse">每次动作的首次有效上滚</option><option value="wheel">逐次有效上滚</option><option value="valid">全部有效方向输入</option></select></div>
+<div id="windows"></div><div id="denom"></div><div id="edge"></div></section>
+</div><div id="moves"></div><div id="timingSummary"></div><div id="seriesStats"></div><div id="slices"></div>
+<div class="layout"><aside><div><div class="row between"><b>动作列表</b><small id="size"></small></div>
+<select id="filter" aria-label="筛选动作"><option value="all">全部尝试</option><option value="bad">红色警告</option><option value="warn">有黄色提示</option><option value="hit">仅命中</option><option value="deadslide">疑似 Deadslide</option><option value="angle90">转角 90°</option><option value="angleHigh">转角大于 90°</option><option value="borders">400 ms 边界输入</option><option value="outside">400 ms 窗口外输入</option><option value="double">两段及以上上滚</option><option value="series">Lurch 序列</option><option value="front">前旋</option><option value="back">后旋</option><option value="miss">窗口外或受阻</option></select><div class="dirFilter"><select id="fromDir" aria-label="起跳方向"></select><select id="toDir" aria-label="结束方向"></select></div></div><div id="attempts" style="position:relative"></div></aside>
+<div><section id="empty" class="empty" hidden></section><div id="view">
+<section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">▶ 跟练这一跳</a><button id="prev">← 上一次</button><button id="next">下一次 →</button></div></div>
+<div id="sequence"></div>
+<div id="routeView">
+<div id="diagram"></div>
+<div><div class="row"><div id="course"></div><span id="combat"></span></div><div id="routeHead"><span id="routeKey"></span><b id="rotation"></b></div>
+<div id="moveTag"></div><div id="vectorSteps"></div>
+<div id="angleList"></div></div></div>
+<div class="controls"><div class="legend"><span class="good">满强度候选</span><span class="warn">90° / 衰减</span><span class="bad">&gt;90° / W 占用</span><span class="context">上下文</span></div>
+<div class="row" id="zoom"><button data-z="1" class="selected">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div></div>
+<div id="rail"></div></section>
+<section><div class="row between"><h2>输入序列</h2><select id="type" aria-label="筛选输入"><option value="keys">按键与滚轮</option><option value="issues">只看红黄提示</option></select></div>
+<div class="table"><table><thead><tr><th>相对起跳</th><th>间隔</th><th>输入</th><th>合方向</th><th>夹角</th><th>说明</th></tr></thead><tbody id="entries"></tbody></table></div></section></div>
+</div></div></main>
+<script id="data" type="application/json">__SESSION_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent), slices=data.slices;
+const pad=(v,d=2)=>String(v).padStart(d,'0'),clock=(ms,frac=false)=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)+(frac?'.'+pad(ms%1000,3):'');
+const signed=n=>(n>0?'+':'')+n, count=s=>s.attempts.filter(a=>a.matched).length, bad=(a,v)=>a.events.some(e=>e.state===v);
+const role=k=>({'↓':'滚轮↓','↑':'滚轮↑',Space:'空格',Fire:'开火',ADS:'开镜','3':'收枪','2':'武器 2','1':'武器 1'}[k]||k);
+const keyText=k=>String(k||'').replace(/[<>&"']/g,'');
+const label=e=>e.physical&&e.physical!==role(e.key)?keyText(e.physical)+' · '+({'↓':'跳跃脉冲','↑':'前进脉冲',Space:'跳跃',Ctrl:'蹲下',W:'前',A:'左',S:'后',D:'右'}[e.key]||role(e.key)):role(e.key);
+const defaults=Object.fromEntries((data.primaryKeys||[]).map(entry=>entry.split('=')));
+function track(a,k){
+ if(k==='ADS'||k==='Fire')return role(k);
+ const physical=[...new Set(a.events.filter(e=>e.key===k&&e.physical).map(e=>keyText(e.physical)))];
+ return physical.length?physical.join(' / '):keyText(defaults[k]||role(k));
+}
+const action=e=>e.toggled?(e.action==='down'?'切换开启':'切换关闭'):({up:'松开',down:'按下',held:'已按住',wheel:e.n?'滚动 '+signed(e.n):'触发'}[e.action]);
+const why=e=>e.note||({held:'进入预览前已按住',up:'松开不会触发 Lurch'}[e.action]||'动作上下文');
+let si=0,ai=0,list=[],zoom=1,selected=-1;
+$('session').textContent=data.started+'   ·   时长 '+clock(data.duration,true)+(data.finished?'':'   ·   上次分组存档');
+if(data.started.includes('模拟'))$('session').className='demo';
+else $('session').textContent+='   ·   '+(data.detectedGame||'未检测到 Apex 进程')+'   ·   前台 '+clock(data.activeMs,true)+'   ·   身法输入 '+data.movementInputs+'   ·   跳跃输入 '+data.jumpInputs;
+let best=Math.max(1,...slices.map(count)), all=slices.flatMap(s=>s.attempts);
+$('total').innerHTML='<b>'+slices.length+' 个保留片段</b> <b style="color:var(--good)">'+all.filter(a=>a.matched).length+' 次候选</b> <span class="bad color">'+all.filter(a=>bad(a,'bad')).length+' 次有红色警告</span>';
+$('rule').textContent='至少 3 个不同的实体方向键，按序换向并上滚。每 5 分钟一片，每组 4 留 3，尾组全留。';
+const names={W:'前',WD:'右前',D:'右',SD:'右后',S:'后',SA:'左后',A:'左',WA:'左前'};
+const compass=Object.keys(names);
+for(const id of ['fromDir','toDir']){
+ $(id).innerHTML='<option value="">'+(id==='fromDir'?'全部起点':'全部终点')+'</option>'+compass.map(k=>'<option value="'+k+'">'+k+' '+names[k]+'</option>').join('');
+ $(id).onchange=load;
+}
+function clearFilters(){$('filter').value='all';$('fromDir').value=$('toDir').value=''}
+function pathName(a){return a.origin.length===2&&a.route.length>=4?a.route.slice(1):a.route}
+const series=[],membership=new Map();
+for(let j=1;j<all.length;j++){
+ const a=all[j],b=all[j-1];
+ if(a.link!==1||!a.matched||!b.matched||a.at-b.at>800)continue;
+ if(!membership.has(b)){series.push([b]);membership.set(b,series.length-1)}
+ const n=membership.get(b);series[n].push(a);membership.set(a,n);
+}
+// Assign once per recording so clipping a sequence to a slice or filter cannot recolor it.
+const chainStyles=series.map((_,n)=>{
+ const hue=(264+n*222.492236)%360;
+ const light=18+((n*3)%5);
+ return ' data-chain="'+n+'" style="--chain-bg:hsl('+hue+' 38% '+light+'%);--chain-ink:hsl('+hue+' 85% 80%)"';
+});
+function seriesTag(a){
+ if(!membership.has(a))return '';
+ const n=membership.get(a),seq=series[n];
+ return 'Lurch 序列 '+pad(n+1)+' · '+(seq.indexOf(a)+1)+' / '+seq.length;
+}
+function openJump(a){
+ rankKey='';si=slices.findIndex(s=>s.attempts.includes(a));clearFilters();load();choose(list.indexOf(a));
+ document.querySelector('.slice.selected').scrollIntoView({block:'nearest',inline:'nearest'});
+ $('title').scrollIntoView({block:'start'});
+}
+function seriesNav(a){
+ const n=membership.get(a);
+ document.querySelectorAll('[data-series]').forEach(b=>b.classList.toggle('selected',+b.dataset.series===n));
+ $('sequence').innerHTML=n==null?'':'<b'+chainStyles[n]+'>'+seriesTag(a)+'</b>'+series[n].map((q,j)=>
+ (j?'<small>+'+(q.at-series[n][j-1].at)+' ms</small>':'')+'<button'+chainStyles[n]+' data-step="'+j+'" class="'+(a===q?'selected':'')+'">'+(j+1)+'　'+q.kind+'</button>').join('');
+}
+$('sequence').onclick=ev=>{const b=ev.target.closest('[data-step]');if(b)openJump(series[membership.get(list[ai])][+b.dataset.step])};
+$('seriesStats').onclick=ev=>{const b=ev.target.closest('[data-series]');if(b)openJump(series[+b.dataset.series][0])};
+function drawPath(a){
+ seriesNav(a);
+ $('moveTag').textContent=a.move?'推测 '+a.move.name+'　'+a.move.detail:'';
+ $('moveTag').className=a.move?.risk?'risk':'';
+ $('combat').textContent=a.combatTracked?a.combat+'　·　开火 '+a.firingMs+' ms':'旧版未采集战斗状态';
+ $('course').innerHTML=names[a.origin]+' '+a.origin+'<span>→</span>'+names[a.finish]+' '+a.finish;
+ $('rotation').textContent=a.spin+(a.wheelBridge?' · 上滚补 W':'');
+ $('routeKey').textContent=pathName(a).split('').join(' › ');
+ $('routeKey').title='含起跳组合的轮换顺序 '+a.route;
+ const pos=(deg,r)=>{const t=deg*Math.PI/180;return [(150+r*Math.sin(t)).toFixed(2),(150-r*Math.cos(t)).toFixed(2)]};
+ let svg='<svg viewBox="0 0 300 300" role="img" aria-label="'+a.kind+' 的输入方向估算"><defs><marker id="tipArrow" orient="auto" markerWidth="4" markerHeight="4" refX="3" refY="2"><path d="M0 0L4 2L0 4L1 2Z" fill="#bcdeff"/></marker></defs>';
+ svg+='<rect x="1" y="1" width="298" height="298" rx="10" fill="#101722" stroke="#344356"/>';
+ for(const r of [62,102])svg+='<circle cx="150" cy="150" r="'+r+'" fill="none" stroke="#293951" stroke-dasharray="3 5"/>';
+ for(const [j,k] of compass.entries()){
+  const [x,y]=pos(j*45,j%2?150:117),[u,v]=pos(j*45,j%2?177:133);
+  svg+='<path d="M150 150 L'+x+' '+y+'" stroke="#5074a1" stroke-width="1.5"/><text x="'+u+'" y="'+v+'" text-anchor="middle" dominant-baseline="central" fill="'+(k===a.origin?'#74e6cd':k===a.finish?'#ffa793':'#aec6e6')+'">'+k+'</text>';
+ }
+ svg+='<circle cx="150" cy="150" r="3" fill="#88addc"/>';
+ const points=a.path.map((q,j)=>({...q,r:105-39*(0.55*a.events[q.index].t/400+0.45*j/Math.max(1,a.path.length-1))}));
+ const lines=[],dots=[];
+ let lastTurn=0;
+ for(let j=1;j<points.length;j++)if(Math.abs(points[j].angle-points[j-1].angle)>1)lastTurn=j;
+ $('vectorSteps').innerHTML=points.map((q,j)=>{
+  const e=a.events[q.index],pct=Math.round(q.strength*100),[x,y]=pos(q.angle,q.r);
+  if(j){
+   const prev=points[j-1],delta=q.angle-prev.angle,steps=Math.max(1,Math.ceil(Math.abs(delta)/4));
+   let d='M'+pos(prev.angle,prev.r).join(' ');
+   for(let m=1;m<=steps;m++)d+='L'+pos(prev.angle+delta*m/steps,prev.r+(q.r-prev.r)*m/steps).join(' ');
+   lines.push('<path d="'+d+'" fill="none" stroke="'+(e.degrees>90?'#ff495c':e.degrees===90?'#ffbe51':'#8ac8ff')+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+(0.72+q.strength*0.28)+'" stroke-width="3.6"'+(j===lastTurn?' marker-end="url(#tipArrow)"':'')+'/>');
+  }
+  const severity=e.degrees>90?'bad':e.degrees===90?'warn':'';
+  const color=severity||(e.reveal?'context':q.strength===1?'good':'decay');
+  const txt=j?(e.combo||label(e))+' '+e.dir+(e.degrees>=0?' · '+e.degrees+'°':'')+(e.reveal?'':' · '+pct+'%'):'起跳 '+a.origin;
+  const tip='+'+e.t+' ms · '+label(e)+' · '+why(e);
+  dots.push('<circle cx="'+x+'" cy="'+y+'" r="'+(j===0?5:j===lastTurn?2:3.3)+'" data-i="'+q.index+'" fill="'+(j===0?'#101722':color==='bad'?'#ff495c':color==='warn'?'#f6bc62':color==='good'?'#56e1ad':'#aec6e6')+'" stroke="'+(j===0?'#56e1ad':'#101722')+'" stroke-width="1.8"><title>'+tip+'</title></circle>');
+  return '<button data-i="'+q.index+'" title="'+tip+'" class="'+color+'">'+txt+'</button>';
+ }).join('');
+ $('angleList').innerHTML=points.filter(q=>a.events[q.index].degrees>=90).map(q=>{
+  const e=a.events[q.index];
+  return '<button class="'+(e.degrees===90?'warn':'bad')+'" data-i="'+q.index+'">+'+e.t+' ms　'+e.fromDir+' → '+compass['↑↗→↘↓↙←↖'.indexOf(e.dir)]+'　'+e.degrees+'° '+(e.degrees===90?'警告':'高风险')+'</button>';
+ }).join('');
+ $('diagram').innerHTML=svg+lines.join('')+dots.join('')+'</svg>';
+}
+function timingIndex(a,type){
+ const turn=a.events.findIndex(e=>e.issue===type+'Turn');
+ return turn>=0?turn:a.events.findIndex(e=>e.issue.startsWith(type));
+}
+const timingGroups={
+ borders:['跨 400 ms · 基准差异',a=>timingIndex(a,'edge')],
+ outside:['400 ms 窗口外输入',a=>timingIndex(a,'late')],
+
+ double:['两段及以上上滚',a=>a.forwardRuns[1]??-1]
+};
+let timingKey='',timingCursor=0,timingList={};
+function timingSummary(scope){
+ timingList={};
+ const buttons=Object.entries(timingGroups).map(([key,[txt,find]])=>{
+  const hits=scope.map(a=>({a,i:find(a)})).filter(x=>x.i>=0);timingList[key]=hits;
+  return hits.length?'<button data-time="'+key+'" class="'+(key===timingKey?'selected':'')+'">'+txt+'　'+(key===timingKey?(timingCursor+1)+' / ':'')+hits.length+'</button>':'';
+ }).join('');
+ $('timingSummary').innerHTML=buttons?'<b>时序观察 · 不计为错误</b>'+buttons+'<span>按动作计数，点击逐条查看</span>':'';
+}
+$('timingSummary').onclick=ev=>{
+ const key=ev.target.closest('[data-time]')?.dataset.time;if(!key)return;
+ const hits=timingList[key];
+ timingCursor=timingKey===key?(timingCursor+1)%hits.length:0;timingKey=key;
+ const {a,i}=hits[timingCursor];$('type').value='keys';
+ openJump(a);focusEvent(i);$('rail').scrollIntoView({block:'nearest'});
+};
+// Cadence is measured start-to-start, separately from the Lurch clock.
+function wheelRhythm(a){
+ return a.priorKey==='↓' && a.priorGap>=350 && a.priorGap<=450 &&
+        a.events.find(e=>e.key==='↓'||(e.key==='Space'&&e.action==='down'))?.key==='↓';
+}
+function attemptBadge(a){
+ const peak=a.events.reduce((v,e)=>Math.max(v,e.degrees||0),0);
+ if(peak>90)return ['bad',peak+'°'];
+ if(bad(a,'bad'))return ['bad','冲突'];
+ if(peak===90)return ['warn','90°'];
+ if(wheelRhythm(a))return ['rhythm','连跳'];
+ if(!a.matched)return ['context',''];
+ return a.turn>200?['warn','衰减']:['good','满强度'];
+}
+const causes={
+ deadslide:['疑似 Deadslide','两次预计起滑相隔不足 2,000 ms，后一次可能没有滑铲加速。仅凭按键无法确认速度和落地。','warn'],
+ angleHigh:['转角 > 90°','检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。','bad'],
+ angle90:['转角 90°','检查前后两次合方向是否缺少中间的 45° 方向。','warn'],
+ blocked:['W 未松开','最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。','bad'],
+ null:['上滚方向抵消','上滚与 S 抵消且没有净侧向。若计划做 Null Lurch，可忽略。','warn'],
+};
+function percentage(n,d){return d>0?(100*n/d).toFixed(1)+'%':'—'}
+function share(n,d,ink,caption){
+ const title=caption+' · '+n+' / '+d+' 个动作';
+ return '<span class="prop" aria-label="'+title+'" title="'+title+'" style="--part:'+(d?100*n/d:0)+'%;--ink:'+ink+'"><em>'+percentage(n,d)+'</em></span>';
+}
+function involvement(){
+ const panel=$('fireShare');
+ if(!data.hasCombat){panel.hidden=true;return}
+ const full=Number.isInteger(data.lurchCount)&&Number.isInteger(data.firingLurchCount);
+ let total=data.lurchCount,fired=data.firingLurchCount;
+ if(!full){
+  const tracked=slices.flatMap(s=>s.attempts).filter(a=>a.matched&&a.combatTracked);
+  total=tracked.length;
+  fired=tracked.filter(a=>a.firingMs>0||a.events.some(e=>e.key==='Fire'&&e.action==='down'&&e.t>=0&&e.t<Math.min(400,a.end))).length;
+ }
+ const complete=full||data.finished&&slices.length===Math.ceil(data.duration/300000)&&slices.every((s,i)=>s.id===i);
+ const source=complete?'全场':'仅保留片段';
+ const pct=percentage(fired,total);
+ panel.innerHTML='<section><div class="ring" style="--part:'+(total?100*fired/total:0)+'%"><b>'+pct+'</b></div>'+
+  '<div class="meaning"><h2>Lurch 时的开火参与度</h2><div class="sub">'+source+' · '+(total?'每次有效 Lurch 最多计一次开火':'暂无有效 Lurch')+'</div></div>'+
+  '<span class="ratio">有开火<b>'+fired+'</b> 次</span><span class="ratio">有效 Lurch<b>'+total+'</b> 次</span></section>';
+ panel.title='有开火的有效 Lurch 次数 ÷ 有效 Lurch 总次数。起跳后 400 ms 内按下或持续按住开火键即计入，遇新跳、失焦或停止提前截断。'+(complete?'':'旧录制缺少全场计数，仅统计保留片段。');
+}
+involvement();
+if(data.hasTapStats){
+ const n=data.tapConflicts,total=data.tapAttempts;
+ $('tapStats').hidden=false;
+ $('tapPct').textContent=percentage(n,total);
+ $('tapPct').style.color=n?'var(--bad)':total?'var(--good)':'var(--muted)';
+ $('tapFill').style.width=(total?100*n/total:0)+'%';
+ $('tapCounts').textContent=total?n+' 次冲突 / '+total+' 次尝试':'暂无尝试';
+}
+function setupSG(){
+ const hist=data.sgCounts;
+ if(!Array.isArray(hist)||hist.length!==67)return;
+ $('sgReview').hidden=false;
+ const n=hist.reduce((a,b)=>a+b,0),peak=Math.max(...hist),modes=hist.flatMap((v,i)=>v===peak&&v?[i-33]:[]);
+ const q=p=>{let rank=Math.ceil(p*n);return hist.findIndex(v=>(rank-=v)<=0)-33};
+ const lo=q(.1),hi=q(.9),mid=q(.5);
+ $('sgKeys').textContent=data.sgJump+' + '+data.sgCrouch;
+ $('sgCount').textContent=n+' 次';
+ $('sgPeak').textContent=!n?'—':modes.length>2?'多峰并列':modes.join(' / ')+' ms';
+ $('sgPeak').title=n?modes.join('、')+' ms，各 '+peak+' 次':'';
+ $('sgRange').textContent=n?lo+' 至 '+hi+' ms':'—';
+ $('sgMedian').textContent=n?mid+' ms':'—';
+ $('sgEarly').textContent=percentage(hist.slice(0,33).reduce((a,b)=>a+b,0),n);
+ $('sgSame').textContent=percentage(hist[33],n);
+ const hz=$('sgHz');hz.value=data.sgFps;
+ const signed=x=>(x>0?'+':'')+x.toFixed(2);
+ function draw(){
+   const fps=hz.valueAsNumber;if(!Number.isInteger(fps)||fps<30||fps>1000)return;
+   const frame=1000/fps;
+   const sum=hist.reduce((s,v,i)=>s+v*Math.max(0,Math.min(.99,1-Math.abs((i-33)*fps/1000-1))),0);
+   $('sgFrame').textContent='一帧目标 '+frame.toFixed(2)+' ms';
+   $('sgChance').textContent=percentage(sum,n);
+   $('sgError').textContent=n?signed(lo-frame)+' 至 '+signed(hi-frame)+' ms':'—';
+   $('sgBias').textContent=n?signed(mid-frame)+' ms':'—';
+   const X=t=>390+t*11;
+   const label=(x,y,txt,color='#9aacbf')=>'<text fill="'+color+'" x="'+x+'" y="'+y+'" text-anchor="middle" font-size="12">'+txt+'</text>';
+   let svg='';
+   for(let i=0;i<4;i++)svg+='<path stroke="#293749" d="M20 '+(151-36*i)+'h740"/>';
+   for(let i=-30;i<=30;i+=5)svg+=label(X(i),173,i);
+   for(let i=0;i<hist.length;i++){
+     if(!hist[i])continue;
+     const h=Math.max(2,112*hist[i]/peak);
+     svg+='<rect x="'+(X(i-33)-4.5)+'" y="'+(151-h)+'" width="9" height="'+h+'" fill="'+(hist[i]===peak?'#56e1ad':'#75a5e7')+'"><title>'+(i-33)+' ms · '+hist[i]+' 次 · '+percentage(hist[i],n)+'</title></rect>';
+   }
+   if(n)svg+='<path stroke="#f6bc62" stroke-width="2" stroke-dasharray="5 4" d="M'+X(frame)+' 26V152"/>'+label(Math.min(730,X(frame)),17,'目标 '+frame.toFixed(2),'#f6bc62');
+   else svg+=label(390,95,'本场没有符合条件的配对');
+   $('sgChart').innerHTML=svg;
+ }
+ hz.oninput=draw;hz.onchange=()=>{if(!hz.validity.valid||!hz.value)hz.value=data.sgFps;draw()};draw();
+}
+setupSG();
+function drillLink(key,hits){
+ if(key==='deadslide')return '<span></span>';
+ const a=(hits[rankKey===key?cursor:0]||hits[0]).a;
+ const origin=compass.indexOf(a.origin),start=origin<0?2:origin;
+ const first=(a.route||'').match(/DW|WA|AS|SD|DS|SA|AW|WD/);
+ const cw=a.route==='DAWS'?false:first?['DS','SA','AW','WD'].includes(first[0]):start===6;
+ const hand=key==='blocked'||key==='null';
+ return '<a class="drillLink" href="apexmovement://train/'+(hand?'free':'turn')+'/'+start+'/'+(cw?'cw':'ccw')+'" title="首次使用请先启动新版 ApexMovement">'+(hand?'自由训练':'左手训练')+' ↗</a>';
+}
+let rankData=[],rankKey='',cursor=0;
+let moveFilter='',picked=null,moveRows=[];
+const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','滑铲'];
+function drawMoves(){
+ const subset=$('scope').value==='slice'?slices.slice(si,si+1):slices;
+ moveRows=subset.flatMap(s=>[...(s.moves||[]).map(m=>({m})),...s.attempts.filter(a=>a.move).map(a=>({a,m:a.move}))]).sort((x,y)=>x.m.at-y.m.at);
+ const tabs=motionTypes.concat('疑似 Deadslide');
+ const check=(m,k)=>k==='疑似 Deadslide'?m.risk:m.name===k;
+ if(!data.hasCombat||!moveRows.length){$('moves').innerHTML='';return}
+ const buttons=tabs.map(k=>'<button data-move="'+k+'" class="'+(k===moveFilter?'selected ':'')+(k===tabs[5]?'risk':'')+'">'+k+'<span class="chipCount">'+moveRows.filter(q=>check(q.m,k)).length+'</span></button>').join('');
+ const items=moveRows.map(({m,a},i)=>check(m,moveFilter)?'<button class="'+(m===picked?'selected ':'')+(m.risk?'risk':'')+'" data-motion="'+i+'"><time>'+clock(m.at,true)+'</time><b>'+m.name+'</b><span>'+m.detail+(a?' · '+a.kind+' ↗':'')+'</span></button>':'').join('');
+ $('moves').innerHTML='<div class="row"><b>移动方式 · 推测</b>'+buttons+'</div><div class="sub">仅按输入推测，点击类别查看时间。滑铲加速冷却 2 秒，起滑速度与实际落地未知。</div><div id="moveItems">'+(items||(moveFilter?'<small>该范围内没有此类动作。</small>':''))+'</div>';
+}
+$('moves').onclick=ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.move){moveFilter=moveFilter===b.dataset.move?'':b.dataset.move;picked=null;drawMoves();return}
+ const {a,m}=moveRows[+b.dataset.motion];picked=m;if(a)openJump(a);else drawMoves();
+};
+function dashboard(){
+ const scope=$('scope').value==='slice'?(slices[si]?.attempts||[]):all;
+ const good=scope.filter(a=>a.matched), misses=scope.length-good.length, strict=$('group').value==='miss';
+ timingSummary(scope);
+ drawMoves();
+ const standalone=moveRows.filter(q=>!q.a).map(({m})=>({move:m,at:m.at,solo:true,events:m.risk?[{issue:'deadslide'}]:[]}));
+ const pool=strict?scope.filter(a=>!a.matched):scope.concat(standalone).sort((a,b)=>a.at-b.at);
+ const problems=pool.filter(a=>a.events.some(e=>Object.hasOwn(causes,e.issue))).length;
+ $('rankNote').textContent=pool.length+' 次尝试'+(!strict&&standalone.length?'（含 '+standalone.length+' 个独立移动动作）':'')+' · '+problems+' 个有问题　按动作去重，问题可重叠';
+ document.querySelector('.overview h2').textContent='输入问题排行';
+ rankData=Object.keys(causes).map(key=>{
+  const hits=[],actions=new Set();
+  pool.forEach(a=>a.events.forEach((e,i)=>{if(e.issue===key){hits.push({a,i});actions.add(a)}}));
+  return {key,hits,n:actions.size};
+ }).filter(r=>r.hits.length).sort((a,b)=>b.hits.length-a.hits.length||b.n-a.n);
+ const head='<div class="drillRow"><div class="rankHead"><span></span><span>问题</span><span>触发</span><span>动作</span><span>问题动作中</span><span>全部动作中</span></div><small style="text-align:center">针对训练</small></div>';
+ $('ranks').innerHTML=rankData.length?head+rankData.map(({key,hits,n},i)=>
+ '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="点击逐条定位"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
+ share(n,problems,'var(--c)','问题动作中')+share(n,pool.length,'var(--ice)','全部统计动作中')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">当前范围暂无可排名的问题。</div>';
+ const active=rankData.find(r=>r.key===rankKey)||rankData[0];
+ $('tip').textContent=active?causes[active.key][1]+(rankKey?'':' 点击原因可定位。'):'400 ms 边界和窗口外输入单独查看。';
+ if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">第 '+(cursor+1)+' / '+active.hits.length+' 处 · 再点查看下一处</span>';
+ const basis=$('basis').value;
+ let full=0,decay=0,edge=0;
+ for(const a of good){
+  const times=['turn','pulse'].includes(basis)?[a[basis]]:a.events.filter(e=>e.valid&&(basis==='valid'||e.key==='↑')).map(e=>e.t);
+  for(const t of times){if(t<=200)full++;else decay++;if(t<a.last||t>200&&t-a.last<=200)edge++}
+ }
+ const total=full+decay, pct=n=>total?(100*n/total).toFixed(1)+'%':'—';
+ const stat=(cls,name,n)=>'<div class="'+cls+'"><span>'+name+'</span><strong>'+pct(n)+'</strong><small>'+n+' / '+total+' 次</small></div>';
+ $('windows').innerHTML='<div class="split">'+stat('good','满强度 · 0–200 ms',full)+stat('warn','衰减 · 201–399 ms',decay)+'</div><div class="meter">'+(total?'<b class="good" style="width:'+pct(full)+'"></b><b class="warn" style="flex:1"></b>':'')+'</div>';
+ $('denom').textContent='仅计 '+good.length+' 次候选，'+(['turn','pulse'].includes(basis)?'每次动作计一次。':'每条有效输入计一次。')+'排除 '+misses+' 次窗口外或受阻的尝试。';
+ $('edge').textContent='以首跳为 0 ms。'+(edge?'其中 '+edge+' 次可能因连续下滚改变窗口归属或早于离地。':'窗口按输入时间估算，无法确认实际离地时刻。');
+}
+for(const id of ['basis','group','scope'])$(id).onchange=()=>{timingKey='';rankKey='';dashboard()};
+$('ranks').onclick=ev=>{
+ const key=ev.target.closest('[data-cause]')?.dataset.cause;if(!key)return;
+ const r=rankData.find(r=>r.key===key);
+ cursor=key===rankKey?(cursor+1)%r.hits.length:0;rankKey=key;
+ const {a,i}=r.hits[cursor];
+ if(a.solo){
+  moveFilter='疑似 Deadslide';picked=a.move;si=slices.findIndex(s=>(s.moves||[]).includes(picked));load();
+  document.querySelector('#moveItems .selected')?.scrollIntoView({block:'nearest'});return;
+ }
+ si=slices.findIndex(s=>s.attempts.includes(a));
+ clearFilters();$('type').value='keys';load();choose(list.indexOf(a));focusEvent(i);
+ document.querySelector('.slice.selected').scrollIntoView({block:'nearest',inline:'nearest'});
+ const row=document.querySelector('#entries .hot');if(row){
+  const table=row.closest('.table');
+  table.scrollTop+=row.getBoundingClientRect().top-table.getBoundingClientRect().top-90;
+ }
+ $('rail').scrollIntoView({block:'nearest'});
+};
+$('seriesStats').innerHTML=!series.length?'':'<b>Lurch 序列 · '+series.length+' 组</b>'+series.map((seq,n)=>'<button'+chainStyles[n]+' data-series="'+n+'">'+pad(n+1)+'　'+clock(seq[0].at,true)+'　'+seq.length+' 连</button>').join('');
+function cards(){
+ const scroll=$('slices').scrollLeft; $('slices').innerHTML=slices.map((s,i)=>'<button class="slice '+(i===si?'selected':'')+'" data-s="'+i+'"><span>第 '+(1+Math.floor(s.id/4))+' 组　/　片段 '+pad(s.id+1)+'</span><div class="row between"><strong>'+count(s)+' <small>次</small></strong><small>'+s.attempts.length+' 尝试</small></div><i><b style="width:'+100*count(s)/best+'%"></b></i><time>'+clock(s.id*300000)+' – '+clock(s.id*300000+s.duration)+'</time></button>').join('');
+ $('slices').scrollLeft=scroll;
+}
+function load(){
+ cards();dashboard();ai=0;
+ let filter=$('filter').value;
+ list=(slices[si]?.attempts||[]).filter(a=>(!$('fromDir').value||a.origin===$('fromDir').value)&&(!$('toDir').value||a.finish===$('toDir').value)).filter(a=>filter==='all'||a.events.some(e=>e.issue===filter)||(timingGroups[filter]?timingGroups[filter][1](a)>=0:filter==='series'?membership.has(a):filter==='hit'?a.matched:filter==='miss'?!a.matched:['front','back'].includes(filter)?a.matched&&a.spin===({front:'前旋',back:'后旋'})[filter]:bad(a,filter)));
+ $('size').textContent=list.length+' 条';
+ $('attempts').innerHTML=list.map((a,i)=>{const [color,status]=attemptBadge(a);return '<button class="attempt"'+(chainStyles[membership.get(a)]||'')+' data-a="'+i+'"><div class="row between"><time>'+clock(a.at,true)+'</time><b class="color '+color+'">'+status+'</b></div><span class="flow">'+a.kind+'</span>'+(a.combatTracked?'<small class="actionTag">'+a.combat+'</small>':'')+'<small>' +pathName(a)+'　·　'+a.hits+' 次输入'+(a.move?' · '+a.move.name:'')+(wheelRhythm(a)?' · '+a.priorGap+' ms':'')+'</small>'+(membership.has(a)?'<small class="chainTag">'+seriesTag(a)+'</small>':'')+'</button>'}).join('');
+ $('empty').hidden=!!list.length;$('view').hidden=!list.length;
+ $('empty').textContent=!data.gameSeen&&!all.length?(data.detectedGame?'已检测到 Apex，但录制期间游戏没有获得前台焦点。切回游戏后，蓝点会变红。':'录制期间未检测到 Apex 进程。游戏启动后会自动重新检测。'):data.gameSeen&&!all.length&&!data.movementInputs?'游戏已在前台，本次未收到指定的身法输入。':data.gameSeen&&!all.length&&!data.jumpInputs?'已收到身法输入，但没有收到起跳输入。':filter!=='all'||$('fromDir').value||$('toDir').value?'本片段中没有符合筛选的动作。':'本片段没有符合识别条件的 Lurch 尝试。普通移动未保存。';
+ if(list.length) choose(0);
+ else document.querySelectorAll('[data-series].selected').forEach(b=>b.classList.remove('selected'));
+}
+function choose(i){
+ if(i<0||i>=list.length)return;
+ ai=i;let a=list[i];
+ const side=a.origin==='A'?6:2;
+ const front=a.spin==='前旋';
+ const guided=(front||a.spin==='后旋')&&(a.origin==='A'||a.origin==='D');
+ $('followDrill').href=guided?'apexmovement://train/turn/'+side+'/'+((side===6)===front?'cw':'ccw'):'apexmovement://train/free/2/ccw';
+ $('followDrill').textContent=guided?'▶ 跟练这一跳':'▶ 进入自由训练';
+ document.querySelectorAll('.attempt').forEach((b,j)=>b.classList.toggle('selected',j===i));
+ let btn=$('attempts').children[i];if(btn.offsetTop+btn.offsetHeight>$('attempts').scrollTop+$('attempts').clientHeight||btn.offsetTop<$('attempts').scrollTop)$('attempts').scrollTop=btn.offsetTop-90;
+ $('prev').disabled=!i;$('next').disabled=i===list.length-1;
+ $('title').textContent=a.kind+'　'+clock(a.at,true);
+ selected=a.events.findIndex(e=>e.issue==='angleHigh');
+ if(selected<0)selected=a.events.findIndex(e=>e.state==='bad'||e.issue==='angle90');
+ if(selected<0)selected=a.path[0].index;
+ drawPath(a);plot();rows();focusEvent(selected);
+}
+function plot(){
+ let a=list[ai];if(!a)return;
+ let start=-260,end=Math.max(600,420+a.last,a.end+20),W=Math.max(680,$('rail').clientWidth)*zoom,p=v=>84+(v-start)/(end-start)*(W-112);
+ let el='<div class="plot" style="width:'+W+'px">';
+ const after=[400,end,'airTail','Air Strafe'];
+ for(const [lo,hi,kind,txt] of [[start,0,'','起跳前'],[0,200,'good','满强度'],[200,400,'warn','衰减'],after])
+ el+='<div class="band '+kind+'" style="left:'+p(lo)+'px;width:'+(p(hi)-p(lo))+'px">'+txt+'</div>';
+ if(a.end<end-20)el+='<div style="position:absolute;top:26px;bottom:0;background:#0e111695;border-left:1px dashed #a0adbc;left:'+p(a.end)+'px;right:0" title="本次记录止于 +'+a.end+' ms"></div>';
+ if(a.last)for(const cut of [200,400])el+='<div class="uncertain" style="left:'+p(cut)+'px;width:'+(p(cut+a.last)-p(cut))+'px"></div>';
+ for(let t=-200;t<end-12;t+=zoom===1?100:50)el+='<div class="tick" style="left:'+p(t)+'px">'+t+'</div>';
+ el+='<div style="height:51px"><div class="label mono">ms</div></div>';
+ for(const k of ['↓','Space','↑','W','A','S','D','Ctrl','C','Fire','ADS','1','2','3']){
+ if(!a.events.some(e=>e.key===k)&&!['↓','W','A','S','D'].includes(k))continue;
+ el+='<div class="track"><div class="label" title="'+role(k)+'">'+track(a,k)+'</div>';
+ a.events.forEach((e,i)=>{
+ if(e.key!==k||e.action==='up'&&!e.issue&&!e.reveal)return;
+ const title=signed(e.t)+' ms · '+label(e)+' '+action(e)+' · '+why(e);
+ let stop=a.events.slice(i+1).find(x=>x.key===k&&x.action==='up')?.t??a.end;
+ let w=p(stop)-p(e.t),wheel=e.action==='wheel'||e.action==='up'||k==='↓';
+ el+='<button data-i="'+i+'" aria-label="'+title+'" title="'+title+'" class="pulse '+e.state+(wheel?' wheel':'')+'" style="left:'+p(e.t)+'px;'+(wheel?'':'width:'+w+'px')+'">'+(!wheel&&w>43?stop-e.t+' ms':'')+'</button>';
+ });
+ el+='</div>';
+ }
+ $('rail').innerHTML=el+'</div>';
+}
+function rows(){
+ let a=list[ai];if(!a)return;
+ let last=null,mode=$('type').value;
+ $('entries').innerHTML=a.events.map((e,i)=>{
+ if(mode==='issues'&&!['warn','bad'].includes(e.state))return '';
+ let gap=last===null||e.action==='held'?'—':e.t-last+' ms';if(e.action!=='held')last=e.t;
+ return '<tr class="'+e.state+'" data-i="'+i+'"><td>'+(e.action==='held'?'≤ ':'')+signed(e.t)+' ms</td><td>'+gap+'</td><td>'+label(e)+' '+action(e)+'</td><td>'+(e.dir||'—')+'</td><td class="turnAngle">'+(e.degrees>=0?e.degrees+'°':'—')+'</td><td>'+why(e)+'</td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">没有符合此筛选的输入。</td></tr>';
+ $('entries').closest('.table').scrollTop=0;
+}
+function focusEvent(i){
+ let e=list[ai]?.events[i];if(!e)return;selected=i;
+ document.querySelectorAll('[data-i]').forEach(el=>el.classList.toggle('hot',Number(el.dataset.i)===i));
+ const chip=$('vectorSteps').querySelector('.hot');
+ if(chip)$('vectorSteps').scrollTop=chip.offsetTop-$('vectorSteps').firstElementChild.offsetTop;
+ let bar=document.querySelector('#rail [data-i="'+i+'"]');if(bar&&$('rail').scrollWidth>$('rail').clientWidth)$('rail').scrollLeft=bar.offsetLeft-$('rail').clientWidth/2;
+}
+document.addEventListener('click',ev=>{
+ let el=ev.target.closest('[data-s],[data-a],[data-z],[data-i]');if(!el)return;
+ let d=el.dataset;
+ if('s'in d){timingKey='';rankKey='';si=+d.s;load()}
+ if('a'in d)choose(+d.a);
+ if('i'in d){focusEvent(+d.i)}
+ if('z'in d){zoom=+d.z;document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('selected',el===b));plot();focusEvent(selected)}
+});
+$('filter').onchange=load;$('type').onchange=()=>{rows();focusEvent(selected)};
+$('prev').onclick=()=>choose(ai-1);$('next').onclick=()=>choose(ai+1);
+document.addEventListener('keydown',e=>{if(e.target.matches('select,input'))return;if(e.key==='ArrowLeft')choose(ai-1);if(e.key==='ArrowRight')choose(ai+1)});
+window.onresize=()=>{plot();focusEvent(selected)};
+si=Math.max(0,slices.findIndex(s=>s.attempts.length));load();
+</script></html>

@@ -27,7 +27,7 @@ namespace ThoNohT.NohBoard
         /// The main entry point for the application.
         /// </summary>
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             CrashHandler.Protect(() =>
             {
@@ -37,6 +37,23 @@ namespace ThoNohT.NohBoard
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                if(args.Length!=0){
+                    if(args.Length!=1)return;
+                    using(var practice=Movement.Trainer.FromLink(args[0])){
+                        if(practice!=null)Application.Run(practice);
+                    }
+                    return;
+                }
+                var linkError=Movement.Trainer.RegisterLink();
+                if(linkError!="")MessageBox.Show("复盘跳转不可用，仍可从右键菜单打开训练场。\n"+linkError,"ApexMovement");
+                // A copied executable can still provide training without the overlay data files.
+                var root=AppDomain.CurrentDomain.BaseDirectory;
+                if(!System.IO.File.Exists(System.IO.Path.Combine(root,"NohBoard.Hooking.dll")) ||
+                   !System.IO.File.Exists(System.IO.Path.Combine(root,"clipper_library.dll")) ||
+                   !System.IO.Directory.Exists(System.IO.Path.Combine(root,"keyboards"))){
+                    using(var trainer=new Movement.Trainer())Application.Run(trainer);
+                    return;
+                }
                 Application.Run(new MainForm());
             });
         }
