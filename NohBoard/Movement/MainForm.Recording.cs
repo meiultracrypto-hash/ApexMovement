@@ -20,6 +20,7 @@
         private string recStatus="";
         private bool pendingSave;
         private readonly ToolStripMenuItem autoRecordItem=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem fireStatsItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem languageItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem englishItem=new ToolStripMenuItem("English");
         private readonly ToolStripMenuItem chineseItem=new ToolStripMenuItem("简体中文");
@@ -52,10 +53,15 @@
             });
             MainMenu.Items.Insert(2,train);
             MainMenu.Items.Insert(1,autoRecordItem);
-            MainMenu.Items.Insert(6,languageItem);
+            MainMenu.Items.Insert(2,fireStatsItem);
+            MainMenu.Items.Insert(7,languageItem);
             languageItem.DropDownItems.AddRange(new ToolStripItem[]{englishItem,chineseItem});
             Action apply=()=>{
                 autoRecordItem.Checked=Ui.Current.AutoRecord;
+                fireStatsItem.Checked=Ui.Current.TrackFireKeys;
+                fireStatsItem.Text=Ui.T("Track secondary fire key share","统计副开火键按下占比");
+                fireStatsItem.ToolTipText=Ui.T("Secondary presses divided by all fire key presses while Apex has focus.",
+                    "全场 Apex 前台的副键按下次数 ÷ 主副开火键总按下次数。");
                 autoRecordItem.Text=Ui.T("Auto-record when Apex starts","检测到 Apex 时自动录制");
                 languageItem.Text=Ui.T("Language","语言");
                 englishItem.Checked=!Ui.Chinese;
@@ -67,18 +73,21 @@
                 if(input==null && !pendingSave)recordItem.Text=Ui.T("Start recording","启动录制");
                 LocalizeMenu();
             };
-            Action<bool,bool> change=(auto,zh)=>{
+            Action<bool,bool,bool> change=(auto,zh,track)=>{
                 menuOpen=false;
-                try{Ui.Save(auto,zh);}
+                try{Ui.Save(auto,zh,track);}
                 catch(Exception ex){MessageBox.Show(this,ex.Message,Ui.T("Cannot save preferences","无法保存偏好设置"));return;}
                 apply();
                 MonitorGame();
             };
-            englishItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,false);
-            chineseItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,true);
+            englishItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,false,Ui.Current.TrackFireKeys);
+            chineseItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,true,Ui.Current.TrackFireKeys);
+            fireStatsItem.Click+=(s,e)=>{
+                if(input==null && !pendingSave)change(Ui.Current.AutoRecord,Ui.Chinese,!Ui.Current.TrackFireKeys);
+            };
             autoRecordItem.Click+=(s,e)=>{
                 if(!Ui.Current.AutoRecord)stoppedId=0;
-                change(!Ui.Current.AutoRecord,Ui.Chinese);
+                change(!Ui.Current.AutoRecord,Ui.Chinese,Ui.Current.TrackFireKeys);
             };
             apply();
             bindingItem.Click+=(s,e)=>{
@@ -90,7 +99,7 @@
                 Directory.EnumerateFiles(Report.Folder,"Apex-*.html").Any();
             MainMenu.Opening+=(s,e)=>
             {
-                train.Enabled=bindingItem.Enabled=languageItem.Enabled=input==null && !pendingSave;
+                train.Enabled=bindingItem.Enabled=fireStatsItem.Enabled=languageItem.Enabled=input==null && !pendingSave;
                 if(input!=null) UpdateRecording();
                 else if(!pendingSave)
                 {
@@ -178,14 +187,14 @@
                 // An automatic launch has already seen this game. If the process
                 // exits during setup, do not leave a recorder waiting indefinitely.
                 if(automatic)input.ExpectGame();
-                languageItem.Enabled=bindingItem.Enabled=false;
+                fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=false;
                 recordingTick.Interval=250;
                 recordingTick.Start();
                 UpdateRecording();
             }
             catch(Exception ex)
             {
-                input?.Dispose();input=null;Unwatch();languageItem.Enabled=bindingItem.Enabled=true;
+                input?.Dispose();input=null;Unwatch();fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord;
                 MessageBox.Show(this,ex.Message,Ui.T("Cannot start recording","无法启动录制"));
             }
@@ -240,7 +249,7 @@
             {
                 report.Save(analysis.Data,true);
                 pendingSave=false;
-                languageItem.Enabled=bindingItem.Enabled=true;
+                fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord && !closing;
                 recordItem.Text=Ui.T("Start recording","启动录制");
                 analysis=null;

@@ -66,6 +66,8 @@
         public int sgFps;
         public string sgJump,sgCrouch;
         public int lurchCount, firingLurchCount;
+        // Null primary means disabled. Null secondary with a primary count means unbound.
+        public int? primaryFirePresses, secondaryFirePresses;
         public List<Slice> slices = new List<Slice>();
     }
 

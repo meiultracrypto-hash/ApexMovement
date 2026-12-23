@@ -35,6 +35,7 @@ class Demo
     static void Main(string[] args){
         bool english=args.Length!=0;
         a.Data.sgJump=english?"Space":"空格";a.Data.sgCrouch=english?"Left Ctrl":"左 Ctrl";a.Data.sgFps=144;
+        if(english){a.Data.primaryFirePresses=0;a.Data.secondaryFirePresses=0;}
         a.Data.sgCounts=new int[67];
         foreach(int delay in new[]{-5,0,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,8,9,16})a.Data.sgCounts[33+delay]++;
         a.Data.started=english?"Demo · Synthetic data":"模拟演示 · 非实战数据";a.Data.gameSeen=true;

@@ -112,11 +112,12 @@ section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good
 .drillRow{display:grid;grid-template-columns:minmax(0,1fr) 108px;align-items:center;gap:6px}
 .drillRow .drillLink{text-align:center}
 #ranks{min-width:542px}.overview section:first-child{overflow-x:auto}
-#tapStats:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#141c27;font-size:13px}
-#tapStats strong{font-size:18px;font-variant-numeric:tabular-nums}
-#tapStats .tapBar{height:6px;background:#344155;border-radius:4px;flex:1;min-width:80px;max-width:200px;overflow:hidden}
-#tapStats .tapBar i{display:block;height:100%;background:var(--bad)}
-#tapStats .sub{margin:0}
+.sessionMetric:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#141c27;font-size:13px}
+.sessionMetric strong{font-size:18px;font-variant-numeric:tabular-nums}
+.sessionMetric .tapBar{height:6px;background:#344155;border-radius:4px;flex:1;min-width:80px;max-width:200px;overflow:hidden}
+.sessionMetric .tapBar i{display:block;height:100%;background:var(--bad)}
+.sessionMetric .sub{margin:0}
+#fireKeys .tapBar i{background:var(--good)}
 #sgReview{margin-top:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
 #sgReview summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;list-style:none;cursor:pointer;padding:11px 16px;color:var(--muted);font-size:13px}
 #sgReview summary::-webkit-details-marker{display:none}
@@ -148,7 +149,11 @@ header nav .drillLink{padding:10px 16px}
 <main>
 <header><div class="row"><svg class="brand" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M2 26L15 5h7L9 26H2Z" fill="#90bcff"/><path d="M14 26L24 10l10 16h-7l-3-5-3 5Z" fill="#56e1ad"/></svg><div><h1>Apex Movement <span style="color:#8296ad;font-weight:400"> / </span>⟦ Lurch Review| Lurch 复盘⟧</h1><div id="session" class="sub"></div></div></div><nav aria-label="⟦Training|训练场⟧"><a class="trainMain" href="apexmovement://train/turn/2/ccw" title="⟦Launch ApexMovement before first use|首次使用请先启动 ApexMovement⟧">⟦▶ Left-hand training|▶ 进入左手训练⟧</a><a class="drillLink" href="apexmovement://train/free/2/ccw">⟦Free practice ↗|自由训练 ↗⟧</a></nav><div class="stat" id="total"></div></header>
 <div id="fireShare"></div>
-<div id="tapStats" hidden title="⟦One attempt per jump with a forward pulse in the first 400 ms, including discarded clips. Two valid pulses after the final W overlap clear the conflict.|按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。⟧">
+<div id="fireKeys" class="sessionMetric" hidden>
+<b>⟦Secondary fire key share|副开火键按下占比⟧</b><strong id="fireKeyPct"></strong>
+<span class="tapBar"><i id="fireKeyFill"></i></span><span class="sub" id="fireKeyNote"></span>
+</div>
+<div id="tapStats" class="sessionMetric" hidden title="⟦One attempt per jump with a forward pulse in the first 400 ms, including discarded clips. Two valid pulses after the final W overlap clear the conflict.|按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。⟧">
 <b>⟦Tap Strafe · W conflicts|Tapstrafe · W 冲突率⟧</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
 <span class="sub" id="tapCounts"></span><span class="sub">⟦Full session including Lurch · Wheel up within 400 ms of a jump|全场 · 含 Lurch · 空格或滚轮跳后 400 ms 内上滚⟧</span>
 </div>
@@ -362,6 +367,16 @@ function involvement(){
  panel.title='⟦Valid Lurches with firing divided by all valid Lurches. A press or hold within 400 ms of takeoff counts. A new jump, focus loss or recording stop ends the window.|有开火的有效 Lurch 次数 ÷ 有效 Lurch 总次数。起跳后 400 ms 内按下或持续按住开火键即计入，遇新跳、失焦或停止提前截断。⟧'+(complete?'':'⟦Legacy data covers saved clips only.|旧录制缺少全场计数，仅统计保留片段。⟧');
 }
 involvement();
+if(Number.isInteger(data.primaryFirePresses)){
+ const secondary=data.secondaryFirePresses, bound=Number.isInteger(secondary);
+ const total=bound?data.primaryFirePresses+secondary:0;
+ $('fireKeys').hidden=false;
+ $('fireKeyPct').textContent=percentage(secondary,total);
+ $('fireKeyFill').style.width=(total?100*secondary/total:0)+'%';
+ $('fireKeyNote').textContent=!bound?'⟦Set a secondary Fire binding in Recording keybinds|请在录制键位设置中绑定开火副键⟧':
+  !total?'⟦No fire key presses while Apex was in focus|全场未检测到开火键按下⟧':
+  '⟦Full session · Secondary presses ÷ all fire key presses|全场 · 副键按下次数 ÷ 主副开火键总按下次数⟧';
+}
 if(data.hasTapStats){
  const n=data.tapConflicts,total=data.tapAttempts;
  $('tapStats').hidden=false;

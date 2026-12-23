@@ -27,6 +27,7 @@
                                      sgCounts=data.sgCounts==null?null:data.sgCounts.ToArray(),sgFps=data.sgFps,
                                      sgJump=data.sgJump,sgCrouch=data.sgCrouch,
                                      primaryKeys=data.primaryKeys,hasCombat=data.hasCombat,
+                                     primaryFirePresses=data.primaryFirePresses,secondaryFirePresses=data.secondaryFirePresses,
                                      lurchCount=data.lurchCount,firingLurchCount=data.firingLurchCount,
                                      jumpInputs=data.jumpInputs, slices=data.slices.ToList()};
             var previous=writing;

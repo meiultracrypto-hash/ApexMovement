@@ -59,6 +59,12 @@
         {
             analyzer=target;bindings=Bindings.Load();
             analyzer.Data.primaryKeys=bindings.PrimaryLabels();
+            if(Ui.Current.TrackFireKeys)
+            {
+                analyzer.Data.primaryFirePresses=0;
+                if(bindings.codes[Array.IndexOf(Bindings.Roles,"Fire")*2+1]!=0)
+                    analyzer.Data.secondaryFirePresses=0;
+            }
             analyzer.Data.sgCounts=glides.Counts;
             analyzer.Data.sgFps=bindings.sgFps;
             analyzer.Data.sgJump=Bindings.Display(bindings.sgJump);
@@ -169,6 +175,12 @@
                 if(!on)toggled.Remove(role);
                 analyzer.Input(t,role,on?"down":"up",0,Bindings.Display(code),true);
                 return;
+            }
+            // Count physical presses after repeat filtering, before merging held bindings.
+            if(down && role=="Fire" && analyzer.Data.primaryFirePresses.HasValue)
+            {
+                if(pos%2==0)analyzer.Data.primaryFirePresses++;
+                else analyzer.Data.secondaryFirePresses++;
             }
             // Both bindings may be held. Releasing just one must not lift the action.
             if(pressed.Contains(bindings.codes[pos^1]))return;

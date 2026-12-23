@@ -272,6 +272,27 @@ class Test {
         Check(analyzer.Data.movementInputs==6 && analyzer.Data.jumpInputs==1,"count accepted movement inputs only");
         Check(analyzer.Total==1 && analyzer.Data.slices[0].attempts[0].events.Count==9,"binary packet parsing and key allowlist");
         Check(typeof(MainForm).GetField("input",priv).GetValue(f)==null,"manual stop unsubscribes");
+        Check(analyzer.Data.primaryFirePresses==null && analyzer.Data.secondaryFirePresses==null,"fire key share off by default");
+        Menu("fireStatsItem");
+        var option=(ToolStripMenuItem)typeof(MainForm).GetField("fireStatsItem",priv).GetValue(f);
+        Check(option.Checked,"opt in to fire key share");
+        saved.Save();
+        Menu("recordItem");
+        raw=typeof(MainForm).GetField("input",priv).GetValue(f);
+        analyzer=(Analyzer)typeof(MainForm).GetField("analysis",priv).GetValue(f);
+        Check(!option.Enabled && analyzer.Data.secondaryFirePresses==0,"no presses yet, option locked during capture");
+        change(1,1,true);
+        // Left button and Mouse 5 down together. Ignore held repeats, count
+        // the second physical press even while the other binding stays down.
+        packet(10,0,0,257,0);packet(15,0,0,256,0);
+        packet(20,0,0,512,0);packet(30,0,0,256,0);
+        change(40,2,false);change(50,1,true);
+        packet(60,0,0,256,0);packet(61,0,0,512,0);
+        analyzer.Tick(1201000);
+        typeof(MainForm).GetMethod("EndRecording",priv).Invoke(f,new object[]{false});
+        Check(analyzer.Data.primaryFirePresses==1 && analyzer.Data.secondaryFirePresses==3 &&
+              analyzer.Data.firingLurchCount==0,"fire counts across overlap, repeats, focus changes and discarded clips");
+        Check(option.Enabled,"fire share editable after stop");
         saved.adsToggle=saved.crouchToggle=true;
         saved.codes[0]=257;saved.codes[2]=256;saved.codes[7]=75;saved.Save();
         Menu("recordItem");
@@ -289,6 +310,8 @@ class Test {
         var item=analyzer.Data.slices[0].attempts.Single();
         Check(item.matched&&item.origin=="W"&&item.events.Single(z=>z.key=="↓").physical=="滚轮↑"&&item.events.Single(z=>z.key=="↑").physical=="滚轮↓","swapped wheels and secondary direction");
         Check(item.combat.Contains("开镜开火")&&item.events.Count(z=>z.key=="Ctrl"&&z.toggled)==2&&item.events.Count(z=>z.key=="ADS"&&z.toggled)==2,"toggle ADS, crouch and secondary mouse fire");
+        Check(analyzer.Data.primaryFirePresses==0 && analyzer.Data.secondaryFirePresses==1,
+              "fire share resets across recordings and counts secondary only");
         new Bindings{sgJump=74,sgCrouch=75,sgFps=240}.Save();
         Menu("recordItem");
         raw=typeof(MainForm).GetField("input",priv).GetValue(f);
@@ -296,6 +319,7 @@ class Test {
         change(20,1,true);
         packet(30,1,74,0,0);change(31,2,false);change(32,1,true);
         packet(34,1,75,0,0);packet(36,1,75,1,0);
+        Check(analyzer.Data.primaryFirePresses==0 && analyzer.Data.secondaryFirePresses==null,"missing secondary binding distinguished from zero");
         Check(analyzer.Data.sgCounts.Sum()==0,"SG focus barrier");
         foreach(int ms in new[]{-34,-33,-1,0,4,33,34}){
             int t=1000+100*(ms+34);

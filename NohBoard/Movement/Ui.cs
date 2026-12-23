@@ -11,6 +11,7 @@ namespace ThoNohT.NohBoard
     internal sealed class Ui
     {
         [DataMember] internal bool AutoRecord;
+        [DataMember] internal bool TrackFireKeys;
         [DataMember] internal string Language = "en";
         private static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ApexMovement.preferences.json");
         internal static Ui Current { get; private set; } = Load();
@@ -30,9 +31,9 @@ namespace ThoNohT.NohBoard
             return new Ui();
         }
 
-        internal static void Save(bool autoRecord,bool chinese)
+        internal static void Save(bool autoRecord,bool chinese,bool trackFireKeys)
         {
-            var next=new Ui{AutoRecord=autoRecord,Language=chinese?"zh-CN":"en"};
+            var next=new Ui{AutoRecord=autoRecord,TrackFireKeys=trackFireKeys,Language=chinese?"zh-CN":"en"};
             var tmp=FileName+".tmp";
             using(var stream=File.Create(tmp))
                 new DataContractJsonSerializer(typeof(Ui)).WriteObject(stream,next);

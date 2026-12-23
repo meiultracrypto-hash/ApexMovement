@@ -8,6 +8,8 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'en');
+ assert.equal(await p.innerText('#fireKeyPct'),'—');
+ assert.match(await p.innerText('#fireKeyNote'),/No fire key presses/);
  assert.doesNotMatch(await p.content(),/[一-龥⟦⟧]/);
  assert.equal(await p.innerText('#sgPeak'),'6 ms');
  await p.selectOption('#filter','front');
@@ -18,6 +20,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  console.log('PASS English default, localized rotations and English report data');
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'zh-CN');
+ assert(await p.isHidden('#fireKeys'));
  assert.equal(await p.innerText('#tapPct'),'8.3%');
  assert.equal(await p.innerText('#sgCount'),'20 次');
  assert.equal(await p.innerText('#sgPeak'),'6 ms');
@@ -166,6 +169,17 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.innerText('#sgChance'),'32.0%');
  console.log('PASS SG recording, same-ms and inverted order, empty sets, FPS recalculation');
  assert.deepEqual(await p.locator('.ring').allTextContents(),['—']);
+ assert.equal(await p.innerText('#fireKeyPct'),'—');
+ assert.match(await p.innerText('#fireKeyNote'),/绑定开火副键/);
+ const dir=path.join(process.cwd(),'Recordings');
+ const fireFile=require('fs').readdirSync(dir).find(f=>f.endsWith('.html') &&
+    require('fs').readFileSync(path.join(dir,f),'utf8').includes('"secondaryFirePresses":3'));
+ assert(fireFile);
+ await p.goto(pathToFileURL(path.join(dir,fireFile)).href);
+ assert.equal(await p.innerText('#fireKeyPct'),'75.0%');
+ assert.equal(await p.evaluate(()=>$('fireKeyFill').style.width),'75%');
+ assert.equal(await p.innerText('#fireShare .ring'),'—');
+ console.log('PASS optional secondary fire share, no Lurch, unbound, disabled and no input');
  assert.equal(errors.length,0);console.log('PASS report navigation, zoom, filtering, empty recording');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
