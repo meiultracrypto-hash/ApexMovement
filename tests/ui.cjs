@@ -8,6 +8,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'en');
+ assert.equal(await p.innerText('[data-cause="null"] span'),'Direction cancellation');
  assert.equal(await p.innerText('#fireKeyPct'),'—');
  assert.match(await p.innerText('#fireKeyNote'),/No fire key presses/);
  assert.doesNotMatch(await p.content(),/[一-龥⟦⟧]|deadslide|slide boost|estimated slide gap/i);
@@ -142,6 +143,12 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  await p.click('[data-step="2"]');assert.match(await p.innerText('#sequence'),/3 \/ 3/);
  await p.selectOption('#filter','series');assert.equal(await p.locator('.attempt').count(),3);
  await p.click('#vectorSteps button:last-child');assert(await p.evaluate(()=>selected===list[ai].path.at(-1).index));
+ assert.equal(await p.innerText('[data-cause="null"] span'),'方向抵消');
+ await p.click('[data-cause="null"]');
+ assert.match(await p.innerText('#entries .hot'),/方向抵消 · S \+ 上滚 W/);
+ await p.selectOption('#filter','null');
+ assert(await p.evaluate(()=>list.length>0 && list.every(a=>a.events.some(e=>e.issue==='null'))));
+ console.log('PASS direction cancellation ranking, event navigation and filter');
  for(const key of ['angle90','angleHigh','blocked']){
   await p.click('[data-cause='+key+']');assert.equal(await p.evaluate(()=>list[ai].events[selected].issue),key);
  }

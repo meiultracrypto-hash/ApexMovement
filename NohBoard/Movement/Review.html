@@ -174,7 +174,7 @@ header nav .drillLink{padding:10px 16px}
 <div id="windows"></div><div id="denom"></div><div id="edge"></div></section>
 </div><div id="moves"></div><div id="timingSummary"></div><div id="seriesStats"></div><div id="slices"></div>
 <div class="layout"><aside><div><div class="row between"><b>⟦Actions|动作列表⟧</b><small id="size"></small></div>
-<select id="filter" aria-label="⟦Filter actions|筛选动作⟧"><option value="all">⟦All attempts|全部尝试⟧</option><option value="bad">⟦Red warnings|红色警告⟧</option><option value="warn">⟦Yellow warnings|有黄色提示⟧</option><option value="hit">⟦Matches only|仅命中⟧</option><option value="angle90">⟦90° turn|转角 90°⟧</option><option value="angleHigh">⟦Turn over 90°|转角大于 90°⟧</option><option value="borders">⟦400 ms boundary|400 ms 边界输入⟧</option><option value="outside">⟦Outside 400 ms|400 ms 窗口外输入⟧</option><option value="double">⟦Multiple wheel bursts|两段及以上上滚⟧</option><option value="series">⟦Lurch chains|Lurch 序列⟧</option><option value="front">⟦Front Rotation|前旋⟧</option><option value="back">⟦Back Rotation|后旋⟧</option><option value="miss">⟦Late or blocked|窗口外或受阻⟧</option></select><div class="dirFilter"><select id="fromDir" aria-label="⟦Start direction|起跳方向⟧"></select><select id="toDir" aria-label="⟦End direction|结束方向⟧"></select></div></div><div id="attempts" style="position:relative"></div></aside>
+<select id="filter" aria-label="⟦Filter actions|筛选动作⟧"><option value="all">⟦All attempts|全部尝试⟧</option><option value="bad">⟦Red warnings|红色警告⟧</option><option value="warn">⟦Yellow warnings|有黄色提示⟧</option><option value="hit">⟦Matches only|仅命中⟧</option><option value="null">⟦Direction cancellation|方向抵消⟧</option><option value="angle90">⟦90° turn|转角 90°⟧</option><option value="angleHigh">⟦Turn over 90°|转角大于 90°⟧</option><option value="borders">⟦400 ms boundary|400 ms 边界输入⟧</option><option value="outside">⟦Outside 400 ms|400 ms 窗口外输入⟧</option><option value="double">⟦Multiple wheel bursts|两段及以上上滚⟧</option><option value="series">⟦Lurch chains|Lurch 序列⟧</option><option value="front">⟦Front Rotation|前旋⟧</option><option value="back">⟦Back Rotation|后旋⟧</option><option value="miss">⟦Late or blocked|窗口外或受阻⟧</option></select><div class="dirFilter"><select id="fromDir" aria-label="⟦Start direction|起跳方向⟧"></select><select id="toDir" aria-label="⟦End direction|结束方向⟧"></select></div></div><div id="attempts" style="position:relative"></div></aside>
 <div><section id="empty" class="empty" hidden></section><div id="view">
 <section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">⟦▶ Practice this jump|▶ 跟练这一跳⟧</a><button id="prev">⟦← Previous|← 上一次⟧</button><button id="next">⟦Next →|下一次 →⟧</button></div></div>
 <div id="sequence"></div>
@@ -331,6 +331,7 @@ function attemptBadge(a){
  if(peak>90)return ['bad',peak+'°'];
  if(bad(a,'bad'))return ['bad','⟦Conflict|冲突⟧'];
  if(peak===90)return ['warn','90°'];
+ if(a.events.some(e=>e.issue==='null'))return ['warn','⟦Direction cancellation|方向抵消⟧'];
  if(wheelRhythm(a))return ['rhythm','⟦Chain|连跳⟧'];
  if(!a.matched)return ['context',''];
  return a.turn>200?['warn','⟦Decay|衰减⟧']:['good','⟦Full strength|满强度⟧'];
@@ -339,7 +340,7 @@ const causes={
  angleHigh:['⟦Turn |转角 ⟧> 90°','⟦Check for 135° or 180° turns. Overlap keys to add an intermediate direction.|检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。⟧','bad'],
  angle90:['⟦90° turn|转角 90°⟧','⟦Check for a missing 45° direction between the two inputs.|检查前后两次合方向是否缺少中间的 45° 方向。⟧','warn'],
  blocked:['⟦W held|W 未松开⟧','⟦Two valid forward pulses after the last overlap within the 400 ms window clear the conflict.|最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。⟧','bad'],
- null:['⟦Wheel canceled|上滚方向抵消⟧','⟦Wheel up cancels S with no net lateral input. Ignore for an intentional Null Lurch.|上滚与 S 抵消且没有净侧向。若计划做 Null Lurch，可忽略。⟧','warn'],
+ null:['⟦Direction cancellation|方向抵消⟧','⟦A + D, W + S or both pairs cancel all movement input. Wheel up counts as W for that pulse. Two pairs count once per input.|A + D、W + S 或两组同时抵消，且没有剩余方向时计入。上滚当次视为 W，两组同时抵消只计一次。⟧','warn'],
 };
 function percentage(n,d){return d>0?(100*n/d).toFixed(1)+'%':'—'}
 function share(n,d,ink,caption){
@@ -530,6 +531,7 @@ function choose(i){
  $('title').textContent=a.kind+'　'+clock(a.at,true);
  selected=a.events.findIndex(e=>e.issue==='angleHigh');
  if(selected<0)selected=a.events.findIndex(e=>e.state==='bad'||e.issue==='angle90');
+ if(selected<0)selected=a.events.findIndex(e=>e.issue==='null');
  if(selected<0)selected=a.path[0].index;
  drawPath(a);plot();rows();focusEvent(selected);
 }

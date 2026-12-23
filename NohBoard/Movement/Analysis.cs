@@ -327,6 +327,19 @@
             if(seen)session.tapAttempts++;
         }
 
+        // Opposing pairs count once per input, even if both axes cancel.
+        // Releasing the last direction leaves no pair and is not a warning.
+        private static void CheckCancellation(Stroke e,bool left,bool right,bool front,bool back)
+        {
+            if(left!=right || front!=back || (!left && !front))return;
+            string vertical=e.key=="↑"?Ui.T("S + wheel W","S + 上滚 W"):"W + S";
+            string pair=!left?vertical:!front?"A + D":"A + D"+Ui.T(", ","、")+vertical;
+            e.dir="·";
+            e.issue="null";
+            e.state="warn";
+            e.note=Ui.T("Direction cancellation · ","方向抵消 · ")+pair;
+        }
+
         private static bool Grade(Attempt a,Session session)
         {
             a.hits=a.stacks=0;
@@ -356,14 +369,15 @@
                 bool jump=e.key=="↓" || e.key=="Space" && e.action=="down";
                 if(jump) started=true;
                 if(!started) continue;
-                int x=(keys.Contains("D")?1:0)-(keys.Contains("A")?1:0);
+                bool left=keys.Contains("A"), right=keys.Contains("D");
+                int x=(right?1:0)-(left?1:0);
                 int keyboardY=(keys.Contains("W")?1:0)-(keys.Contains("S")?1:0);
                 bool combined=shared.Contains(e.t) && !keys.Contains("W") &&
                     (e.key=="↑" || e.key=="S" && e.action=="down");
                 bool front=keys.Contains("W") || e.key=="↑" || combined;
                 bool back=keys.Contains("S") || combined;
-                e.combo=(front?"W":"")+(keys.Contains("D")?"D":"")+(keys.Contains("A")?"A":"")+(back?"S":"");
-                if(e.key=="↑" || combined)e.combo=(keys.Contains("A")?"A":"")+(keys.Contains("D")?"D":"")+(back?"S":"")+"W";
+                e.combo=(front?"W":"")+(right?"D":"")+(left?"A":"")+(back?"S":"");
+                if(e.key=="↑" || combined)e.combo=(left?"A":"")+(right?"D":"")+(back?"S":"")+"W";
                 e.counter=e.key=="↑" && back && !keys.Contains("W") && x!=0;
                 TrackAxis(a,e,x,ref horizontal,"A","D");
                 TrackAxis(a,e,keyboardY,ref vertical,"S","W");
@@ -380,6 +394,8 @@
                 if(e.action=="up")
                 {
                     if(e.issue!="") DescribeTiming(a,e,x);
+                    if(e.t<400 && e.key.Length==1 && "WASD".Contains(e.key))
+                        CheckCancellation(e,left,right,front,back);
                     bool toSide=(e.key=="W" || e.key=="S") && x!=0 && keyboardY==0;
                     if((separated || toSide) && e.t<400 && (x!=0 || keyboardY!=0))
                     {
@@ -408,8 +424,9 @@
                 }
                 if(x==0 && y==0)
                 {
-                    if(scroll) e.issue="null";
-                    e.state="warn";e.note=Ui.T("Input canceled. May be an intentional Null Lurch","合方向抵消，未提供新方向，也可能是有意的 Null Lurch");
+                    // The wheel event owns a simultaneous S + wheel pair.
+                    if(!combined || scroll)CheckCancellation(e,left,right,front,back);
+                    if(e.issue=="")e.note=Ui.T("No net direction · ","合方向为零 · ")+e.combo;
                     run=0; continue;
                 }
                 if(e.t<a.last)

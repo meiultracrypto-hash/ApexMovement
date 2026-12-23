@@ -15,7 +15,9 @@ class Demo
         a.Input(t+104,"↑","wheel",120);
         a.Input(t+242,"S","down");a.Input(t+273,"↑","wheel",120);
         if(mode==1){ a.Input(t+288,"S","up");a.Input(t+300,"A","up");return; }
-        a.Input(t+288,"A","up");a.Input(t+291,"D","down");
+        a.Input(t+288,"A","up");
+        if(t==660000)a.Input(t+289,"↑","wheel",120);
+        a.Input(t+291,"D","down");
         a.Input(t+322,"S","up");a.Input(t+347,"↑","wheel",120);
         if(mode==2){
             a.Input(t+456,"↑","wheel",120);a.Input(t+474,"↑","wheel",120);

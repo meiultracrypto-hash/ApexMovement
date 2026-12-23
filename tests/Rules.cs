@@ -5,6 +5,55 @@ class Rules {
     static void Check(bool ok,string name){ if(!ok)throw new Exception(name); Console.WriteLine("PASS "+name); }
     static void Batch(Analyzer a,long t){a.Input(t,"A","down");a.Input(t,"↓","wheel");a.Input(t+5,"S","down");a.Input(t+10,"A","up");a.Input(t+20,"D","down");a.Input(t+25,"↑","wheel");a.Input(t+40,"↑","wheel");a.Input(t+50,"D","up");a.Input(t+52,"S","up");}
     static Attempt First(Analyzer a){return a.Data.slices.SelectMany(s=>s.attempts).First();}
+    static void CancellationRules(){
+        var a=new Analyzer();
+        a.Input(0,"A","down");a.Input(1000,"Space","down");a.Input(1154,"Space","up");
+        a.Input(1192,"S","down");a.Input(1214,"S","up");a.Input(1237,"S","down");
+        a.Input(1318,"↑","wheel");a.Input(1329,"↑","wheel");a.Input(1335,"D","down");
+        a.Input(1342,"↑","wheel");a.Input(1357,"↑","wheel");a.Input(1359,"D","up");
+        a.Input(1378,"↑","wheel");a.Input(1379,"D","down");a.Input(1410,"A","up");a.Finish(1900);
+        var x=First(a);
+        Check(x.origin=="A" && x.events.First().action=="held" && x.events.Where(e=>e.issue=="null").Select(e=>e.t).SequenceEqual(new[]{342,357}) &&
+            x.events.Count(e=>e.key=="↑" && e.dir=="←" && e.valid)==3 &&
+            x.events.Count(e=>e.key=="↑" && e.combo=="ADSW" && !e.valid && e.state=="warn" && e.note.Contains("A + D、S + 上滚 W"))==2 &&
+            x.events.Count(e=>e.issue=="angle90")==2,"held A across takeoff, ASW stays left, four-way input counts once per pulse");
+
+        foreach(var pair in new[]{"AD","DA","WS","SW"}){
+            string first=pair[0].ToString(),second=pair[1].ToString(),other="AD".Contains(first)?"W":"A";
+            var sample=new Attempt();
+            sample.events.Add(new Stroke{key=first,action="held",t=-260});
+            sample.events.Add(new Stroke{key="↓",action="wheel",t=0});
+            sample.events.Add(new Stroke{key=second,action="down",t=10});
+            sample.events.Add(new Stroke{key="Fire",action="down",t=20});
+            sample.events.Add(new Stroke{key="Fire",action="up",t=30});
+            sample.events.Add(new Stroke{key=other,action="down",t=40});
+            sample.events.Add(new Stroke{key=other,action="up",t=50});
+            sample.events.Add(new Stroke{key=second,action="up",t=55});
+            sample.events.Add(new Stroke{key=second,action="down",t=400});
+            Analyzer.Evaluate(sample);
+            Check(sample.events.Where(e=>e.issue=="null").Select(e=>e.t).SequenceEqual(new[]{10,50}) &&
+                sample.events[5].valid && sample.events[2].note.Contains("AD".Contains(first)?"A + D":"W + S"),
+                "keyboard pair on press and release, unrelated edges and 400 ms excluded "+pair);
+        }
+        var both=new Attempt();
+        both.events.Add(new Stroke{key="D",action="held",t=-260});
+        both.events.Add(new Stroke{key="↓",action="wheel",t=0});
+        both.events.Add(new Stroke{key="W",action="down",t=30});
+        both.events.Add(new Stroke{key="A",action="down",t=60});
+        both.events.Add(new Stroke{key="S",action="down",t=90});
+        Analyzer.Evaluate(both);
+        Check(both.events.Single(e=>e.issue=="null").note.Contains("A + D、W + S"),"both keyboard pairs count once");
+        foreach(bool wheelFirst in new[]{false,true}){
+            a=new Analyzer();
+            a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"W","up");
+            a.Input(21,"A","down");a.Input(25,"A","up");
+            if(wheelFirst)a.Input(30,"↑","wheel");
+            a.Input(30,"S","down");
+            if(!wheelFirst)a.Input(30,"↑","wheel");
+            a.Finish(800);
+            Check(First(a).events.Single(e=>e.issue=="null").key=="↑","same-ms S and wheel counted once, wheel first "+wheelFirst);
+        }
+    }
     static void TapRules(){
         var a=new Analyzer();
         a.Input(1,"↑","wheel");a.Input(10,"W","down");a.Input(50,"Space","down");
@@ -38,6 +87,7 @@ class Rules {
         Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.All(s=>s.id!=3),"tap includes Lurch and discarded slice exactly once");
     }
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
+        CancellationRules();
         TapRules();
         var a=new Analyzer();
         a.Input(0,"W","down");a.Input(10,"Space","down");a.Input(20,"W","up");a.Input(65,"A","down");a.Input(200,"A","down");a.Finish(600);
@@ -166,7 +216,7 @@ class Rules {
         a=new Analyzer();a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"A","down");a.Input(30,"W","up");a.Input(40,"A","up");a.Input(50,"S","down");a.Input(60,"S","up");a.Input(70,"↑","wheel");a.Finish(900);
         x=First(a);Check(x.events.Last().degrees==180&&x.events.Last().state=="bad" && x.events.Last().issue=="angleHigh","180 severe");
         a=new Analyzer();a.Input(0,"D","down");a.Input(10,"↓","wheel");a.Input(20,"A","down");a.Input(40,"W","down");a.Input(50,"D","up");a.Input(60,"W","up");a.Input(90,"↑","wheel");a.Input(90,"S","down");a.Finish(900);
-        Check(First(a).route=="DAWS"&&First(a).spin=="前旋","D AWS explicit overlap");
+        Check(First(a).route=="DAWS"&&First(a).spin=="前旋"&&First(a).events.Single(e=>e.issue=="null").key=="A","D AWS explicit keyboard cancellation");
         foreach(int n in new[]{0,1,2,3,4,5}){
             a=new Analyzer();a.Input(0,"W","down");a.Input(50,"↓","wheel");a.Input(60,"↑","wheel");a.Input(65,"↑","wheel");a.Input(70,"W","up");a.Input(80,"A","down");
             for(int i=0;i<n;i++)a.Input(100+15*i,"↑","wheel");
