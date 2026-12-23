@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -51,6 +52,16 @@ namespace ThoNohT.NohBoard.Controls
         public KeySubStylePanel()
         {
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.grpBackground.Text = "背景";
+                this.lblBackgroundImage.Text = "图片";
+                this.grpText.Text = "文字";
+                this.grpOutline.Text = "轮廓";
+                this.lblOutlineWidth.Text = "轮廓宽度";
+                this.chkShowOutline.Text = "显示轮廓";
+                this.lblTitle.Text = "子样式";
+            }
         }
 
         #endregion Constructors

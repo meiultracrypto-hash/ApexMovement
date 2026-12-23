@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -69,6 +70,16 @@ namespace ThoNohT.NohBoard.Forms.Style
             this.initialStyle = initialStyle ?? new KeyboardStyle();
             this.currentStyle = this.initialStyle.Clone();
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.KeyboardGroup.Text = "背景";
+                this.lblBackgroundImage.Text = "图片";
+                this.AcceptButton2.Text = "确定";
+                this.CancelButton2.Text = "取消";
+                this.lblKeyboard.Text = "键盘";
+                this.lblOutlineWarning.Text = "按下时的轮廓较细会露出下层轮廓。";
+                this.Text = "键盘样式";
+            }
         }
 
         #endregion Constructors

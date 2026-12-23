@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2017 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -70,6 +71,28 @@ namespace ThoNohT.NohBoard.Forms.Properties
             this.initialDefinition = initialDefinition;
             this.currentDefinition = (KeyboardKeyDefinition) initialDefinition.Clone();
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.btnBoundaryDown.Text = "下移";
+                this.btnBoundaryUp.Text = "上移";
+                this.btnRemoveBoundary.Text = "移除";
+                this.btnAddBoundary.Text = "添加";
+                this.CancelButton2.Text = "取消";
+                this.AcceptButton2.Text = "确定";
+                this.lblBoundaries.Text = "边界";
+                this.lblText.Text = "文字";
+                this.lblTextPosition.Text = "文字位置";
+                this.lblShiftText.Text = "Shift 文字";
+                this.btnRemoveKeyCode.Text = "移除";
+                this.btnAddKeyCode.Text = "添加";
+                this.lblKeyCodes.Text = "键码";
+                this.chkChangeOnCaps.Text = "根据 Caps Lock 切换大小写";
+                this.btnUpdateBoundary.Text = "更新";
+                this.btnCenterText.Text = "居中";
+                this.btnRectangle.Text = "矩形";
+                this.btnDetectKeyCode.Text = "检测";
+                this.Text = "键盘按键属性";
+            }
         }
 
         /// <summary>
@@ -286,7 +309,7 @@ namespace ThoNohT.NohBoard.Forms.Properties
 
             if (this.detectingKeyCode)
             {
-                this.btnDetectKeyCode.Text = "Detecting...";
+                this.btnDetectKeyCode.Text = Ui.T("Detecting...", "检测中…");
                 Hooking.Interop.HookManager.KeyboardInsert = code =>
                 {
                     this.udKeyCode.Value = code;
@@ -295,7 +318,7 @@ namespace ThoNohT.NohBoard.Forms.Properties
             }
             else
             {
-                this.btnDetectKeyCode.Text = "Detect";
+                this.btnDetectKeyCode.Text = Ui.T("Detect", "检测");
                 Hooking.Interop.HookManager.KeyboardInsert = null;
             }
         }
@@ -305,7 +328,7 @@ namespace ThoNohT.NohBoard.Forms.Properties
         /// </summary>
         private void KeyboardKeyPropertiesForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            this.btnDetectKeyCode.Text = "Detect";
+            this.btnDetectKeyCode.Text = Ui.T("Detect", "检测");
             Hooking.Interop.HookManager.KeyboardInsert = null;
         }
 

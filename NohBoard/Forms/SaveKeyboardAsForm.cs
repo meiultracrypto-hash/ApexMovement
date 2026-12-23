@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -44,6 +45,14 @@ namespace ThoNohT.NohBoard.Forms
         public SaveKeyboardAsForm()
         {
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.lblCategory.Text = "类别";
+                this.lblName.Text = "名称";
+                this.SaveButton.Text = "保存";
+                this.CancelButton2.Text = "取消";
+                this.Text = "保存键盘布局";
+            }
         }
 
         /// <summary>

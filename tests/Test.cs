@@ -69,6 +69,64 @@ class Test {
             bmp.Save("render-"+label+".png",System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    static void WaitFor(Func<bool> condition,string name){
+        for(int i=0;i<36 && !condition();i++)Pump();
+        Check(condition(),name);
+    }
+    static void TestLifecycle(){
+        var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        Func<string,object> get=k=>typeof(MainForm).GetField(k,flags).GetValue(f);
+        Func<bool> recording=()=>get("input")!=null;
+        var names=(System.Collections.Generic.HashSet<string>)typeof(MainForm).Assembly
+            .GetType("ThoNohT.NohBoard.Movement.ApexPresence").GetField("Names",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+        names.Clear();names.Add("GameFixture");
+        var auto=(ToolStripMenuItem)get("autoRecordItem");
+        Check(!auto.Checked && auto.Text.StartsWith("Auto-record") && Drill.Title(2,true)=="Right → Left · Front Rotation","English and manual recording by default");
+        using(var trainer=new Trainer()){
+            trainer.Show();Pump();
+            using(var shot=new Bitmap(trainer.Width,trainer.Height)){
+                trainer.DrawToBitmap(shot,new Rectangle(Point.Empty,trainer.Size));
+                shot.Save("trainer-en.png");
+            }
+            trainer.Close();
+        }
+        int opened=0;
+        typeof(MainForm).GetField("launchReview",flags).SetValue(f,(Action<string>)(path=>{
+            Check(!recording() && System.IO.File.ReadAllText(path).Contains("\"finished\":true"),"review finalized before opening");opened++;
+        }));
+        Func<System.Diagnostics.Process> start=()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("GameFixture.exe"){
+            UseShellExecute=false,RedirectStandardInput=true,CreateNoWindow=true});
+        Action<System.Diagnostics.Process> exit=p=>{p.StandardInput.Close();Check(p.WaitForExit(2000),"fixture stopped");};
+        Menu("recordItem");
+        Check(recording() && opened==0,"manual wait does not stop before game starts");
+        using(var game=start()){
+            WaitFor(()=>((ToolStripMenuItem)get("recordItem")).Text.Contains("Switch to Apex"),"background game detected");
+            exit(game);
+            WaitFor(()=>!recording() && opened==1,"game exit opens manual review once");
+        }
+        using(var game=start()){
+            Menu("autoRecordItem");
+            WaitFor(recording,"enable auto with existing game");
+            Menu("recordItem");
+            for(int i=0;i<9;i++)Pump();
+            Check(!recording() && opened==2,"manual stop stays stopped for this process");
+            exit(game);
+        }
+        using(var game=start()){
+            WaitFor(recording,"auto restart on new game");
+            for(int i=0;i<6;i++)Pump();
+            Check(recording() && opened==2,"background does not stop recording");
+            // Exercise the fallback used when Windows denies exit notifications.
+            var watcher=(System.Diagnostics.Process)get("watched");
+            if(watcher!=null)watcher.Dispose();
+            typeof(MainForm).GetField("watched",flags).SetValue(f,null);
+            exit(game);
+            WaitFor(()=>!recording() && opened==3,"auto stop opens one review");
+        }
+        Menu("autoRecordItem");
+        ((ToolStripMenuItem)get("chineseItem")).PerformClick();
+        Check(!auto.Checked && auto.Text.Contains("自动录制") && Drill.Title(2,true)=="右→左前旋","Simplified Chinese switch");
+    }
     static void Run(){
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -76,6 +134,7 @@ class Test {
         var bg=new Form{StartPosition=FormStartPosition.Manual, Bounds=new Rectangle(10,10,780,580),BackColor=Color.Pink};
         bg.Show();
         f=new MainForm();f.Show();Pump();Print();
+        TestLifecycle();
         bool notices=false;
         using(var timer=new System.Windows.Forms.Timer{Interval=100}) {
             timer.Tick+=(sender,args)=>{

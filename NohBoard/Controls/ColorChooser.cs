@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -45,7 +46,11 @@ namespace ThoNohT.NohBoard.Controls
         {
             this.Color = Color.Black;
             this.InitializeComponent();
-            this.DisplayLabel.Text = "Pick a color.";
+            if (Ui.Chinese)
+            {
+                this.DisplayLabel.Text = "选择颜色";
+            }
+            this.DisplayLabel.Text = Ui.T("Pick a color.", "选择颜色");
 
             this.DisplayLabel.Left = this.Height + 2;
             this.DisplayLabel.Width = this.Width - this.Height - 2;

@@ -31,17 +31,17 @@
 
 ## 快速开始
 
-当前源码版本为 2.3.3。公开发行前仍有[来源与授权项目](THIRD_PARTY_NOTICES.md)待核实。可在 Windows 上从仓库根目录执行以下命令。
+当前源码版本为 2.4.0。公开发行前仍有[来源与授权项目](THIRD_PARTY_NOTICES.md)待核实。可在 Windows 上从仓库根目录执行以下命令。
 
 ```powershell
 pwsh -NoProfile -File .\build.ps1
 pwsh -NoProfile -File .\tests\run.ps1
 ```
 
-1. 在可写目录中保留完整的 `artifacts\bin` 文件夹，运行 `ApexMovement.exe`。首次打开若没有布局，右键选择 **Load Keyboard**，例如 `joao7yt / fps` 和 `clean-black_clean-white`。
-2. 在 **录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。Superglide 单独设置，默认空格和左 Ctrl、144 FPS。
-3. 右键选择 **启动录制**，切回游戏。黄点表示等待游戏，蓝点表示游戏在后台，红点表示正在记录游戏前台输入。
-4. 选择 **关闭录制**，浏览器将打开本地 HTML。也可以使用 **查看最近复盘** 或 **打开录制目录**。
+1. 在可写目录中保留完整的 `artifacts\bin` 文件夹，运行 `ApexMovement.exe`。默认英文。未录制时可右键选择 **Language → 简体中文**，偏好会保存在程序目录。新复盘使用这次录制的语言，已有 HTML 不变。首次打开若没有布局，右键选择 **Load Keyboard**，例如 `joao7yt / fps` 和 `clean-black_clean-white`。
+2. 在 **Recording keybinds / 录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。Superglide 单独设置，默认空格和左 Ctrl、144 FPS。
+3. 右键选择 **Start recording / 启动录制**，或勾选 **Auto-record when Apex starts / 检测到 Apex 时自动录制**（默认关闭）。启用时若 Apex 已在运行会立即开始。黄点表示等待游戏，蓝点表示游戏在后台，红点表示正在记录游戏前台输入。
+4. 退出 Apex 或选择 **Stop recording / 关闭录制** 会保存并打开本地 HTML。切出游戏只暂停前台采集。手动停止后，本次游戏进程不会自动重录，仍可手动开始。也可以使用 **查看最近复盘** 或 **打开录制目录**。
 5. 不开游戏时可直接进入 **训练场**。Enter 开始，Esc 停止或退出，长按 R 清空训练统计。首次从浏览器跳转可能需要确认打开本地应用。
 
 **数据保留**　每 5 分钟一个切片，按录制经过时间划分。每满 4 片保留有效 Lurch 最多的 3 片，同次数优先较早的片段。停止时保留不足 4 片的尾组。全场统计可能包含明细中已舍弃的切片。分享 HTML 前请阅读[隐私说明](docs/PRIVACY.md)。

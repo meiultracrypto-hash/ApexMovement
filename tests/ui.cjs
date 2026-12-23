@@ -6,7 +6,18 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const p=await browser.newPage({viewport:{width:1380,height:910}});
  p.setDefaultTimeout(3500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
+ assert.equal(await p.getAttribute('html','lang'),'en');
+ assert.doesNotMatch(await p.content(),/[一-龥⟦⟧]/);
+ assert.equal(await p.innerText('#sgPeak'),'6 ms');
+ await p.selectOption('#filter','front');
+ assert.match(await p.innerText('#rotation'),/Front Rotation/);
+ await p.selectOption('#filter','back');
+ assert.match(await p.innerText('#rotation'),/Back Rotation/);
+ await p.screenshot({path:path.join(process.cwd(),'english.png'),fullPage:true});
+ console.log('PASS English default, localized rotations and English report data');
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo.html')).href);
+ assert.equal(await p.getAttribute('html','lang'),'zh-CN');
  assert.equal(await p.innerText('#tapPct'),'8.3%');
  assert.equal(await p.innerText('#sgCount'),'20 次');
  assert.equal(await p.innerText('#sgPeak'),'6 ms');

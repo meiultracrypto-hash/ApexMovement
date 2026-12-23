@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2017 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -67,6 +68,13 @@ namespace ThoNohT.NohBoard.Forms.Properties
             this.initialDefinition = initialDefinition ?? throw new ArgumentNullException(nameof(initialDefinition));
             this.currentDefinition = this.initialDefinition.Clone();
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.CancelButton2.Text = "取消";
+                this.AcceptButton2.Text = "确定";
+                this.lblSize.Text = "尺寸";
+                this.Text = "键盘属性";
+            }
         }
 
         /// <summary>

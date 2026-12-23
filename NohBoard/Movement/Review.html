@@ -1,6 +1,6 @@
-﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+﻿﻿﻿﻿<!doctype html><html lang="⟦en|zh-CN⟧"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Apex Movement · Lurch 复盘</title>
+<title>⟦Apex Movement · Lurch Review|Apex Movement · Lurch 复盘⟧</title>
 <style>
 :root{color-scheme:dark;--bg:#0e1116;--paper:#171c24;--line:#2a323c;--text:#eef2f6;--muted:#a0adbc;--good:#56e1ad;--bad:#ff7278;--warn:#f6bc62;--ice:#90bcff;--context:#a5b4cb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft Yahei UI",sans-serif}main{max-width:1510px;margin:auto;padding:22px 3vw 60px}header,.row,.controls,.stat,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,header{justify-content:space-between}
@@ -123,8 +123,8 @@ section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good
 #sgReview summary strong{color:var(--text);font-size:14px}
 #sgReview summary b{color:var(--text);margin-left:6px;font-size:15px;font-variant-numeric:tabular-nums}
 #sgReview summary #sgChance{color:var(--good);font-size:18px}
-#sgReview summary::after{content:"间隔分布  ▾";margin-left:auto;color:var(--ice)}
-#sgReview[open] summary::after{content:"收起  ▴"}
+#sgReview summary::after{content:"⟦Interval distribution  ▾|间隔分布  ▾⟧";margin-left:auto;color:var(--ice)}
+#sgReview[open] summary::after{content:"⟦Collapse  ▴|收起  ▴⟧"}
 #sgTools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #sgTools a{margin-left:auto}#sgHz{width:76px;background:#101620;color:var(--text);padding:5px;border-radius:5px;border:1px solid var(--line);font:inherit}
 #sgGrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(260px,31%);padding:0 16px 12px}
@@ -146,72 +146,73 @@ header nav .drillLink{padding:10px 16px}
 #followDrill{font-size:14px;padding:8px 13px}
 </style>
 <main>
-<header><div class="row"><svg class="brand" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M2 26L15 5h7L9 26H2Z" fill="#90bcff"/><path d="M14 26L24 10l10 16h-7l-3-5-3 5Z" fill="#56e1ad"/></svg><div><h1>Apex Movement <span style="color:#8296ad;font-weight:400"> / </span> Lurch 复盘</h1><div id="session" class="sub"></div></div></div><nav aria-label="训练场"><a class="trainMain" href="apexmovement://train/turn/2/ccw" title="首次使用请先启动 ApexMovement">▶ 进入左手训练</a><a class="drillLink" href="apexmovement://train/free/2/ccw">自由训练 ↗</a></nav><div class="stat" id="total"></div></header>
+<header><div class="row"><svg class="brand" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M2 26L15 5h7L9 26H2Z" fill="#90bcff"/><path d="M14 26L24 10l10 16h-7l-3-5-3 5Z" fill="#56e1ad"/></svg><div><h1>Apex Movement <span style="color:#8296ad;font-weight:400"> / </span>⟦ Lurch Review| Lurch 复盘⟧</h1><div id="session" class="sub"></div></div></div><nav aria-label="⟦Training|训练场⟧"><a class="trainMain" href="apexmovement://train/turn/2/ccw" title="⟦Launch ApexMovement before first use|首次使用请先启动 ApexMovement⟧">⟦▶ Left-hand training|▶ 进入左手训练⟧</a><a class="drillLink" href="apexmovement://train/free/2/ccw">⟦Free practice ↗|自由训练 ↗⟧</a></nav><div class="stat" id="total"></div></header>
 <div id="fireShare"></div>
-<div id="tapStats" hidden title="按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。">
-<b>Tapstrafe · W 冲突率</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
-<span class="sub" id="tapCounts"></span><span class="sub">全场 · 含 Lurch · 空格或滚轮跳后 400 ms 内上滚</span>
+<div id="tapStats" hidden title="⟦One attempt per jump with a forward pulse in the first 400 ms, including discarded clips. Two valid pulses after the final W overlap clear the conflict.|按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。⟧">
+<b>⟦Tap Strafe · W conflicts|Tapstrafe · W 冲突率⟧</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
+<span class="sub" id="tapCounts"></span><span class="sub">⟦Full session including Lurch · Wheel up within 400 ms of a jump|全场 · 含 Lurch · 空格或滚轮跳后 400 ms 内上滚⟧</span>
 </div>
 <details id="sgReview" hidden>
-<summary><strong>Superglide · 全场</strong><span>SG 候选<b id="sgCount"></b></span><span>预期成功率<b id="sgChance"></b></span><span>最常见间隔<b id="sgPeak"></b></span><span>中间 80%<b id="sgRange"></b></span></summary>
-<div id="sgTools"><b id="sgKeys"></b><label>游戏 FPS　<input id="sgHz" type="number" min="30" max="1000" step="1"></label>
-<span id="sgFrame"></span><span>蹲下 − 跳跃　·　每格 1 ms</span><a class="drillLink" href="apexmovement://train/sg/2/ccw">SG 训练 ↗</a></div>
-<div id="sgGrid"><svg id="sgChart" viewBox="0 0 780 186" role="img" aria-label="SG 两键间隔分布，绿色为峰值，黄色虚线为一帧目标"></svg>
-<div id="sgMetrics"><div>相对一帧的误差范围 · P10 – P90<b id="sgError"></b></div><div>中位间隔<b id="sgMedian"></b></div><div>中位偏差<b id="sgBias"></b></div><div>先蹲<b id="sgEarly"></b></div><div>同毫秒<b id="sgSame"></b></div></div></div>
-<p id="sgNote">按收到输入的时刻计时，每格 1 ms。统计全场 Apex 前台间隔 ≤ 33 ms 的配对，负数表示先蹲。同毫秒不代表同时按下。普通跳蹲也可能入选，预期成功率仅估算按键时序。</p>
+<summary><strong>⟦Superglide · Session|Superglide · 全场⟧</strong><span>⟦SG pairs|SG 候选⟧<b id="sgCount"></b></span><span>⟦Est. success|预期成功率⟧<b id="sgChance"></b></span><span>⟦Peak interval|最常见间隔⟧<b id="sgPeak"></b></span><span>⟦Middle 80%|中间 80%⟧<b id="sgRange"></b></span></summary>
+<div id="sgTools"><b id="sgKeys"></b><label>⟦Game FPS |游戏 FPS　⟧<input id="sgHz" type="number" min="30" max="1000" step="1"></label>
+<span id="sgFrame"></span><span>⟦Crouch − jump · 1 ms bins|蹲下 − 跳跃　·　每格 1 ms⟧</span><a class="drillLink" href="apexmovement://train/sg/2/ccw">⟦SG training ↗|SG 训练 ↗⟧</a></div>
+<div id="sgGrid"><svg id="sgChart" viewBox="0 0 780 186" role="img" aria-label="⟦SG intervals. Green indicates peaks. The dashed yellow line marks one frame|SG 两键间隔分布，绿色为峰值，黄色虚线为一帧目标⟧"></svg>
+<div id="sgMetrics"><div>⟦Error vs. one frame · P10 – P90|相对一帧的误差范围 · P10 – P90⟧<b id="sgError"></b></div><div>⟦Median interval|中位间隔⟧<b id="sgMedian"></b></div><div>⟦Median offset|中位偏差⟧<b id="sgBias"></b></div><div>⟦Crouch first|先蹲⟧<b id="sgEarly"></b></div><div>⟦Same ms|同毫秒⟧<b id="sgSame"></b></div></div></div>
+<p id="sgNote">⟦Inputs are timed on receipt in 1 ms bins. Includes pairs within 33 ms while Apex was in focus. Negative intervals mean crouch came first. Inputs in the same bin may not be simultaneous. Ordinary crouch jumps can count. The estimate measures key timing only.|按收到输入的时刻计时，每格 1 ms。统计全场 Apex 前台间隔 ≤ 33 ms 的配对，负数表示先蹲。同毫秒不代表同时按下。普通跳蹲也可能入选，预期成功率仅估算按键时序。⟧</p>
 </details>
 <div class="row between" id="scopeBar"><div class="rule" id="rule"></div>
-<select id="scope" aria-label="统计范围"><option value="all">全部保留片段</option><option value="slice">当前片段</option></select></div>
+<select id="scope" aria-label="⟦Scope|统计范围⟧"><option value="all">⟦All saved clips|全部保留片段⟧</option><option value="slice">⟦Current clip|当前片段⟧</option></select></div>
 <div class="overview">
-<section><div class="row between"><h2>窗口内输入问题</h2><select id="group" aria-label="排行范围"><option value="all">全部动作</option><option value="miss">仅窗口外或受阻</option></select></div>
+<section><div class="row between"><h2>⟦Input issues|窗口内输入问题⟧</h2><select id="group" aria-label="⟦Ranking scope|排行范围⟧"><option value="all">⟦All actions|全部动作⟧</option><option value="miss">⟦Late or blocked|仅窗口外或受阻⟧</option></select></div>
 <div class="sub" id="rankNote"></div><div id="ranks"></div><div id="tip"></div></section>
-<section><div class="row between"><h2>强度窗口占比</h2><select id="basis" aria-label="窗口统计口径"><option value="turn">每次动作的首次换向</option><option value="pulse">每次动作的首次有效上滚</option><option value="wheel">逐次有效上滚</option><option value="valid">全部有效方向输入</option></select></div>
+<section><div class="row between"><h2>⟦Lurch strength|强度窗口占比⟧</h2><select id="basis" aria-label="⟦Count by|窗口统计口径⟧"><option value="turn">⟦First turn per action|每次动作的首次换向⟧</option><option value="pulse">⟦First valid wheel up|每次动作的首次有效上滚⟧</option><option value="wheel">⟦Each valid wheel up|逐次有效上滚⟧</option><option value="valid">⟦All valid directions|全部有效方向输入⟧</option></select></div>
 <div id="windows"></div><div id="denom"></div><div id="edge"></div></section>
 </div><div id="moves"></div><div id="timingSummary"></div><div id="seriesStats"></div><div id="slices"></div>
-<div class="layout"><aside><div><div class="row between"><b>动作列表</b><small id="size"></small></div>
-<select id="filter" aria-label="筛选动作"><option value="all">全部尝试</option><option value="bad">红色警告</option><option value="warn">有黄色提示</option><option value="hit">仅命中</option><option value="deadslide">疑似 Deadslide</option><option value="angle90">转角 90°</option><option value="angleHigh">转角大于 90°</option><option value="borders">400 ms 边界输入</option><option value="outside">400 ms 窗口外输入</option><option value="double">两段及以上上滚</option><option value="series">Lurch 序列</option><option value="front">前旋</option><option value="back">后旋</option><option value="miss">窗口外或受阻</option></select><div class="dirFilter"><select id="fromDir" aria-label="起跳方向"></select><select id="toDir" aria-label="结束方向"></select></div></div><div id="attempts" style="position:relative"></div></aside>
+<div class="layout"><aside><div><div class="row between"><b>⟦Actions|动作列表⟧</b><small id="size"></small></div>
+<select id="filter" aria-label="⟦Filter actions|筛选动作⟧"><option value="all">⟦All attempts|全部尝试⟧</option><option value="bad">⟦Red warnings|红色警告⟧</option><option value="warn">⟦Yellow warnings|有黄色提示⟧</option><option value="hit">⟦Matches only|仅命中⟧</option><option value="deadslide">⟦Possible Deadslide|疑似 Deadslide⟧</option><option value="angle90">⟦90° turn|转角 90°⟧</option><option value="angleHigh">⟦Turn over 90°|转角大于 90°⟧</option><option value="borders">⟦400 ms boundary|400 ms 边界输入⟧</option><option value="outside">⟦Outside 400 ms|400 ms 窗口外输入⟧</option><option value="double">⟦Multiple wheel bursts|两段及以上上滚⟧</option><option value="series">⟦Lurch chains|Lurch 序列⟧</option><option value="front">⟦Front Rotation|前旋⟧</option><option value="back">⟦Back Rotation|后旋⟧</option><option value="miss">⟦Late or blocked|窗口外或受阻⟧</option></select><div class="dirFilter"><select id="fromDir" aria-label="⟦Start direction|起跳方向⟧"></select><select id="toDir" aria-label="⟦End direction|结束方向⟧"></select></div></div><div id="attempts" style="position:relative"></div></aside>
 <div><section id="empty" class="empty" hidden></section><div id="view">
-<section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">▶ 跟练这一跳</a><button id="prev">← 上一次</button><button id="next">下一次 →</button></div></div>
+<section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">⟦▶ Practice this jump|▶ 跟练这一跳⟧</a><button id="prev">⟦← Previous|← 上一次⟧</button><button id="next">⟦Next →|下一次 →⟧</button></div></div>
 <div id="sequence"></div>
 <div id="routeView">
 <div id="diagram"></div>
 <div><div class="row"><div id="course"></div><span id="combat"></span></div><div id="routeHead"><span id="routeKey"></span><b id="rotation"></b></div>
 <div id="moveTag"></div><div id="vectorSteps"></div>
 <div id="angleList"></div></div></div>
-<div class="controls"><div class="legend"><span class="good">满强度候选</span><span class="warn">90° / 衰减</span><span class="bad">&gt;90° / W 占用</span><span class="context">上下文</span></div>
+<div class="controls"><div class="legend"><span class="good">⟦Full strength|满强度候选⟧</span><span class="warn">⟦90° / Decay|90° / 衰减⟧</span><span class="bad">⟦&gt;90° / W held|&gt;90° / W 占用⟧</span><span class="context">⟦Context|上下文⟧</span></div>
 <div class="row" id="zoom"><button data-z="1" class="selected">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div></div>
 <div id="rail"></div></section>
-<section><div class="row between"><h2>输入序列</h2><select id="type" aria-label="筛选输入"><option value="keys">按键与滚轮</option><option value="issues">只看红黄提示</option></select></div>
-<div class="table"><table><thead><tr><th>相对起跳</th><th>间隔</th><th>输入</th><th>合方向</th><th>夹角</th><th>说明</th></tr></thead><tbody id="entries"></tbody></table></div></section></div>
+<section><div class="row between"><h2>⟦Input sequence|输入序列⟧</h2><select id="type" aria-label="⟦Filter inputs|筛选输入⟧"><option value="keys">⟦Keys and wheel|按键与滚轮⟧</option><option value="issues">⟦Warnings only|只看红黄提示⟧</option></select></div>
+<div class="table"><table><thead><tr><th>⟦From jump|相对起跳⟧</th><th>⟦Gap|间隔⟧</th><th>⟦Input|输入⟧</th><th>⟦Net direction|合方向⟧</th><th>⟦Angle|夹角⟧</th><th>⟦Notes|说明⟧</th></tr></thead><tbody id="entries"></tbody></table></div></section></div>
 </div></div></main>
 <script id="data" type="application/json">__SESSION_DATA__</script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent), slices=data.slices;
 const pad=(v,d=2)=>String(v).padStart(d,'0'),clock=(ms,frac=false)=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)+(frac?'.'+pad(ms%1000,3):'');
+const quantity=(n,unit,zh)=>n+(document.documentElement.lang==='en'?' '+unit+(n===1?'':'s'):zh);
 const signed=n=>(n>0?'+':'')+n, count=s=>s.attempts.filter(a=>a.matched).length, bad=(a,v)=>a.events.some(e=>e.state===v);
-const role=k=>({'↓':'滚轮↓','↑':'滚轮↑',Space:'空格',Fire:'开火',ADS:'开镜','3':'收枪','2':'武器 2','1':'武器 1'}[k]||k);
+const role=k=>({'↓':'⟦Wheel ↓|滚轮↓⟧','↑':'⟦Wheel ↑|滚轮↑⟧',Space:'⟦Space|空格⟧',Fire:'⟦Fire|开火⟧',ADS:'⟦ADS|开镜⟧','3':'⟦Holster|收枪⟧','2':'⟦Weapon 2|武器 2⟧','1':'⟦Weapon 1|武器 1⟧'}[k]||k);
 const keyText=k=>String(k||'').replace(/[<>&"']/g,'');
-const label=e=>e.physical&&e.physical!==role(e.key)?keyText(e.physical)+' · '+({'↓':'跳跃脉冲','↑':'前进脉冲',Space:'跳跃',Ctrl:'蹲下',W:'前',A:'左',S:'后',D:'右'}[e.key]||role(e.key)):role(e.key);
+const label=e=>e.physical&&e.physical!==role(e.key)?keyText(e.physical)+' · '+({'↓':'⟦Jump pulse|跳跃脉冲⟧','↑':'⟦Forward pulse|前进脉冲⟧',Space:'⟦Jump|跳跃⟧',Ctrl:'⟦Crouch|蹲下⟧',W:'⟦Forward|前⟧',A:'⟦Left|左⟧',S:'⟦Back|后⟧',D:'⟦Right|右⟧'}[e.key]||role(e.key)):role(e.key);
 const defaults=Object.fromEntries((data.primaryKeys||[]).map(entry=>entry.split('=')));
 function track(a,k){
  if(k==='ADS'||k==='Fire')return role(k);
  const physical=[...new Set(a.events.filter(e=>e.key===k&&e.physical).map(e=>keyText(e.physical)))];
  return physical.length?physical.join(' / '):keyText(defaults[k]||role(k));
 }
-const action=e=>e.toggled?(e.action==='down'?'切换开启':'切换关闭'):({up:'松开',down:'按下',held:'已按住',wheel:e.n?'滚动 '+signed(e.n):'触发'}[e.action]);
-const why=e=>e.note||({held:'进入预览前已按住',up:'松开不会触发 Lurch'}[e.action]||'动作上下文');
+const action=e=>e.toggled?(e.action==='down'?'⟦Toggle on|切换开启⟧':'⟦Toggle off|切换关闭⟧'):({up:'⟦Release|松开⟧',down:'⟦Press|按下⟧',held:'⟦Held|已按住⟧',wheel:e.n?'⟦Scroll |滚动 ⟧'+signed(e.n):'⟦Trigger|触发⟧'}[e.action]);
+const why=e=>e.note||({held:'⟦Held before preview|进入预览前已按住⟧',up:'⟦Releases do not trigger Lurch|松开不会触发 Lurch⟧'}[e.action]||'⟦Action context|动作上下文⟧');
 let si=0,ai=0,list=[],zoom=1,selected=-1;
-$('session').textContent=data.started+'   ·   时长 '+clock(data.duration,true)+(data.finished?'':'   ·   上次分组存档');
-if(data.started.includes('模拟'))$('session').className='demo';
-else $('session').textContent+='   ·   '+(data.detectedGame||'未检测到 Apex 进程')+'   ·   前台 '+clock(data.activeMs,true)+'   ·   身法输入 '+data.movementInputs+'   ·   跳跃输入 '+data.jumpInputs;
+$('session').textContent=data.started+'⟦   ·   Duration |   ·   时长 ⟧'+clock(data.duration,true)+(data.finished?'':'⟦   ·   Last checkpoint|   ·   上次分组存档⟧');
+if(data.started.includes('⟦Demo|模拟⟧'))$('session').className='demo';
+else $('session').textContent+='   ·   '+(data.detectedGame||'⟦Apex not detected|未检测到 Apex 进程⟧')+'⟦   ·   In focus |   ·   前台 ⟧'+clock(data.activeMs,true)+'⟦   ·   Movement inputs |   ·   身法输入 ⟧'+data.movementInputs+'⟦   ·   Jump inputs |   ·   跳跃输入 ⟧'+data.jumpInputs;
 let best=Math.max(1,...slices.map(count)), all=slices.flatMap(s=>s.attempts);
-$('total').innerHTML='<b>'+slices.length+' 个保留片段</b> <b style="color:var(--good)">'+all.filter(a=>a.matched).length+' 次候选</b> <span class="bad color">'+all.filter(a=>bad(a,'bad')).length+' 次有红色警告</span>';
-$('rule').textContent='至少 3 个不同的实体方向键，按序换向并上滚。每 5 分钟一片，每组 4 留 3，尾组全留。';
-const names={W:'前',WD:'右前',D:'右',SD:'右后',S:'后',SA:'左后',A:'左',WA:'左前'};
+$('total').innerHTML='<b>'+quantity(slices.length,'saved clip','⟦| 个保留片段⟧')+'</b> <b style="color:var(--good)">'+quantity(all.filter(a=>a.matched).length,'candidate','⟦| 次候选⟧')+'</b> <span class="bad color">'+all.filter(a=>bad(a,'bad')).length+'⟦ with red warnings| 次有红色警告⟧</span>';
+$('rule').textContent='⟦At least three distinct direction keys, ordered turns and wheel up. Keep the best three of every four 5-minute clips and all remaining clips.|至少 3 个不同的实体方向键，按序换向并上滚。每 5 分钟一片，每组 4 留 3，尾组全留。⟧';
+const names={W:'⟦Forward|前⟧',WD:'⟦Front-right|右前⟧',D:'⟦Right|右⟧',SD:'⟦Back-right|右后⟧',S:'⟦Back|后⟧',SA:'⟦Back-left|左后⟧',A:'⟦Left|左⟧',WA:'⟦Front-left|左前⟧'};
 const compass=Object.keys(names);
 for(const id of ['fromDir','toDir']){
- $(id).innerHTML='<option value="">'+(id==='fromDir'?'全部起点':'全部终点')+'</option>'+compass.map(k=>'<option value="'+k+'">'+k+' '+names[k]+'</option>').join('');
+ $(id).innerHTML='<option value="">'+(id==='fromDir'?'⟦All starts|全部起点⟧':'⟦All ends|全部终点⟧')+'</option>'+compass.map(k=>'<option value="'+k+'">'+k+' '+names[k]+'</option>').join('');
  $(id).onchange=load;
 }
 function clearFilters(){$('filter').value='all';$('fromDir').value=$('toDir').value=''}
@@ -232,7 +233,7 @@ const chainStyles=series.map((_,n)=>{
 function seriesTag(a){
  if(!membership.has(a))return '';
  const n=membership.get(a),seq=series[n];
- return 'Lurch 序列 '+pad(n+1)+' · '+(seq.indexOf(a)+1)+' / '+seq.length;
+ return '⟦Lurch chain |Lurch 序列 ⟧'+pad(n+1)+' · '+(seq.indexOf(a)+1)+' / '+seq.length;
 }
 function openJump(a){
  rankKey='';si=slices.findIndex(s=>s.attempts.includes(a));clearFilters();load();choose(list.indexOf(a));
@@ -249,15 +250,15 @@ $('sequence').onclick=ev=>{const b=ev.target.closest('[data-step]');if(b)openJum
 $('seriesStats').onclick=ev=>{const b=ev.target.closest('[data-series]');if(b)openJump(series[+b.dataset.series][0])};
 function drawPath(a){
  seriesNav(a);
- $('moveTag').textContent=a.move?'推测 '+a.move.name+'　'+a.move.detail:'';
+ $('moveTag').textContent=a.move?'⟦Estimated |推测 ⟧'+a.move.name+'　'+a.move.detail:'';
  $('moveTag').className=a.move?.risk?'risk':'';
- $('combat').textContent=a.combatTracked?a.combat+'　·　开火 '+a.firingMs+' ms':'旧版未采集战斗状态';
+ $('combat').textContent=a.combatTracked?a.combat+'⟦ · Firing |　·　开火 ⟧'+a.firingMs+' ms':'⟦Legacy recording without combat data|旧版未采集战斗状态⟧';
  $('course').innerHTML=names[a.origin]+' '+a.origin+'<span>→</span>'+names[a.finish]+' '+a.finish;
- $('rotation').textContent=a.spin+(a.wheelBridge?' · 上滚补 W':'');
+ $('rotation').textContent=a.spin+(a.wheelBridge?'⟦ · Wheel adds W| · 上滚补 W⟧':'');
  $('routeKey').textContent=pathName(a).split('').join(' › ');
- $('routeKey').title='含起跳组合的轮换顺序 '+a.route;
+ $('routeKey').title='⟦Rotation order including takeoff |含起跳组合的轮换顺序 ⟧'+a.route;
  const pos=(deg,r)=>{const t=deg*Math.PI/180;return [(150+r*Math.sin(t)).toFixed(2),(150-r*Math.cos(t)).toFixed(2)]};
- let svg='<svg viewBox="0 0 300 300" role="img" aria-label="'+a.kind+' 的输入方向估算"><defs><marker id="tipArrow" orient="auto" markerWidth="4" markerHeight="4" refX="3" refY="2"><path d="M0 0L4 2L0 4L1 2Z" fill="#bcdeff"/></marker></defs>';
+ let svg='<svg viewBox="0 0 300 300" role="img" aria-label="'+a.kind+'⟦ estimated input direction| 的输入方向估算⟧"><defs><marker id="tipArrow" orient="auto" markerWidth="4" markerHeight="4" refX="3" refY="2"><path d="M0 0L4 2L0 4L1 2Z" fill="#bcdeff"/></marker></defs>';
  svg+='<rect x="1" y="1" width="298" height="298" rx="10" fill="#101722" stroke="#344356"/>';
  for(const r of [62,102])svg+='<circle cx="150" cy="150" r="'+r+'" fill="none" stroke="#293951" stroke-dasharray="3 5"/>';
  for(const [j,k] of compass.entries()){
@@ -279,14 +280,14 @@ function drawPath(a){
   }
   const severity=e.degrees>90?'bad':e.degrees===90?'warn':'';
   const color=severity||(e.reveal?'context':q.strength===1?'good':'decay');
-  const txt=j?(e.combo||label(e))+' '+e.dir+(e.degrees>=0?' · '+e.degrees+'°':'')+(e.reveal?'':' · '+pct+'%'):'起跳 '+a.origin;
+  const txt=j?(e.combo||label(e))+' '+e.dir+(e.degrees>=0?' · '+e.degrees+'°':'')+(e.reveal?'':' · '+pct+'%'):'⟦Takeoff |起跳 ⟧'+a.origin;
   const tip='+'+e.t+' ms · '+label(e)+' · '+why(e);
   dots.push('<circle cx="'+x+'" cy="'+y+'" r="'+(j===0?5:j===lastTurn?2:3.3)+'" data-i="'+q.index+'" fill="'+(j===0?'#101722':color==='bad'?'#ff495c':color==='warn'?'#f6bc62':color==='good'?'#56e1ad':'#aec6e6')+'" stroke="'+(j===0?'#56e1ad':'#101722')+'" stroke-width="1.8"><title>'+tip+'</title></circle>');
   return '<button data-i="'+q.index+'" title="'+tip+'" class="'+color+'">'+txt+'</button>';
  }).join('');
  $('angleList').innerHTML=points.filter(q=>a.events[q.index].degrees>=90).map(q=>{
   const e=a.events[q.index];
-  return '<button class="'+(e.degrees===90?'warn':'bad')+'" data-i="'+q.index+'">+'+e.t+' ms　'+e.fromDir+' → '+compass['↑↗→↘↓↙←↖'.indexOf(e.dir)]+'　'+e.degrees+'° '+(e.degrees===90?'警告':'高风险')+'</button>';
+  return '<button class="'+(e.degrees===90?'warn':'bad')+'" data-i="'+q.index+'">+'+e.t+' ms　'+e.fromDir+' → '+compass['↑↗→↘↓↙←↖'.indexOf(e.dir)]+'　'+e.degrees+'° '+(e.degrees===90?'⟦Warning|警告⟧':'⟦High risk|高风险⟧')+'</button>';
  }).join('');
  $('diagram').innerHTML=svg+lines.join('')+dots.join('')+'</svg>';
 }
@@ -295,10 +296,10 @@ function timingIndex(a,type){
  return turn>=0?turn:a.events.findIndex(e=>e.issue.startsWith(type));
 }
 const timingGroups={
- borders:['跨 400 ms · 基准差异',a=>timingIndex(a,'edge')],
- outside:['400 ms 窗口外输入',a=>timingIndex(a,'late')],
+ borders:['⟦400 ms boundary · Depends on jump tick|跨 400 ms · 基准差异⟧',a=>timingIndex(a,'edge')],
+ outside:['⟦Outside 400 ms|400 ms 窗口外输入⟧',a=>timingIndex(a,'late')],
 
- double:['两段及以上上滚',a=>a.forwardRuns[1]??-1]
+ double:['⟦Multiple wheel bursts|两段及以上上滚⟧',a=>a.forwardRuns[1]??-1]
 };
 let timingKey='',timingCursor=0,timingList={};
 function timingSummary(scope){
@@ -307,7 +308,7 @@ function timingSummary(scope){
   const hits=scope.map(a=>({a,i:find(a)})).filter(x=>x.i>=0);timingList[key]=hits;
   return hits.length?'<button data-time="'+key+'" class="'+(key===timingKey?'selected':'')+'">'+txt+'　'+(key===timingKey?(timingCursor+1)+' / ':'')+hits.length+'</button>':'';
  }).join('');
- $('timingSummary').innerHTML=buttons?'<b>时序观察 · 不计为错误</b>'+buttons+'<span>按动作计数，点击逐条查看</span>':'';
+ $('timingSummary').innerHTML=buttons?'<b>⟦Timing only · Excluded from errors|时序观察 · 不计为错误⟧</b>'+buttons+'<span>⟦Counted by action. Click to inspect.|按动作计数，点击逐条查看⟧</span>':'';
 }
 $('timingSummary').onclick=ev=>{
  const key=ev.target.closest('[data-time]')?.dataset.time;if(!key)return;
@@ -324,22 +325,22 @@ function wheelRhythm(a){
 function attemptBadge(a){
  const peak=a.events.reduce((v,e)=>Math.max(v,e.degrees||0),0);
  if(peak>90)return ['bad',peak+'°'];
- if(bad(a,'bad'))return ['bad','冲突'];
+ if(bad(a,'bad'))return ['bad','⟦Conflict|冲突⟧'];
  if(peak===90)return ['warn','90°'];
- if(wheelRhythm(a))return ['rhythm','连跳'];
+ if(wheelRhythm(a))return ['rhythm','⟦Chain|连跳⟧'];
  if(!a.matched)return ['context',''];
- return a.turn>200?['warn','衰减']:['good','满强度'];
+ return a.turn>200?['warn','⟦Decay|衰减⟧']:['good','⟦Full strength|满强度⟧'];
 }
 const causes={
- deadslide:['疑似 Deadslide','两次预计起滑相隔不足 2,000 ms，后一次可能没有滑铲加速。仅凭按键无法确认速度和落地。','warn'],
- angleHigh:['转角 > 90°','检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。','bad'],
- angle90:['转角 90°','检查前后两次合方向是否缺少中间的 45° 方向。','warn'],
- blocked:['W 未松开','最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。','bad'],
- null:['上滚方向抵消','上滚与 S 抵消且没有净侧向。若计划做 Null Lurch，可忽略。','warn'],
+ deadslide:['⟦Possible Deadslide|疑似 Deadslide⟧','⟦Estimated slide starts are less than 2,000 ms apart. The second may lack a boost. Speed and landing are unknown.|两次预计起滑相隔不足 2,000 ms，后一次可能没有滑铲加速。仅凭按键无法确认速度和落地。⟧','warn'],
+ angleHigh:['⟦Turn |转角 ⟧> 90°','⟦Check for 135° or 180° turns. Overlap keys to add an intermediate direction.|检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。⟧','bad'],
+ angle90:['⟦90° turn|转角 90°⟧','⟦Check for a missing 45° direction between the two inputs.|检查前后两次合方向是否缺少中间的 45° 方向。⟧','warn'],
+ blocked:['⟦W held|W 未松开⟧','⟦Two valid forward pulses after the last overlap within the 400 ms window clear the conflict.|最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。⟧','bad'],
+ null:['⟦Wheel canceled|上滚方向抵消⟧','⟦Wheel up cancels S with no net lateral input. Ignore for an intentional Null Lurch.|上滚与 S 抵消且没有净侧向。若计划做 Null Lurch，可忽略。⟧','warn'],
 };
 function percentage(n,d){return d>0?(100*n/d).toFixed(1)+'%':'—'}
 function share(n,d,ink,caption){
- const title=caption+' · '+n+' / '+d+' 个动作';
+ const title=caption+' · '+n+' / '+quantity(d,'action','⟦| 个动作⟧');
  return '<span class="prop" aria-label="'+title+'" title="'+title+'" style="--part:'+(d?100*n/d:0)+'%;--ink:'+ink+'"><em>'+percentage(n,d)+'</em></span>';
 }
 function involvement(){
@@ -353,12 +354,12 @@ function involvement(){
   fired=tracked.filter(a=>a.firingMs>0||a.events.some(e=>e.key==='Fire'&&e.action==='down'&&e.t>=0&&e.t<Math.min(400,a.end))).length;
  }
  const complete=full||data.finished&&slices.length===Math.ceil(data.duration/300000)&&slices.every((s,i)=>s.id===i);
- const source=complete?'全场':'仅保留片段';
+ const source=complete?'⟦Full session|全场⟧':'⟦Saved clips only|仅保留片段⟧';
  const pct=percentage(fired,total);
  panel.innerHTML='<section><div class="ring" style="--part:'+(total?100*fired/total:0)+'%"><b>'+pct+'</b></div>'+
-  '<div class="meaning"><h2>Lurch 时的开火参与度</h2><div class="sub">'+source+' · '+(total?'每次有效 Lurch 最多计一次开火':'暂无有效 Lurch')+'</div></div>'+
-  '<span class="ratio">有开火<b>'+fired+'</b> 次</span><span class="ratio">有效 Lurch<b>'+total+'</b> 次</span></section>';
- panel.title='有开火的有效 Lurch 次数 ÷ 有效 Lurch 总次数。起跳后 400 ms 内按下或持续按住开火键即计入，遇新跳、失焦或停止提前截断。'+(complete?'':'旧录制缺少全场计数，仅统计保留片段。');
+  '<div class="meaning"><h2>⟦Firing during Lurch|Lurch 时的开火参与度⟧</h2><div class="sub">'+source+' · '+(total?'⟦Count firing once per valid Lurch|每次有效 Lurch 最多计一次开火⟧':'⟦No valid Lurches|暂无有效 Lurch⟧')+'</div></div>'+
+  '<span class="ratio">⟦With fire|有开火⟧<b>'+fired+'</b>⟦| 次⟧</span><span class="ratio">⟦Valid Lurches|有效 Lurch⟧<b>'+total+'</b>⟦| 次⟧</span></section>';
+ panel.title='⟦Valid Lurches with firing divided by all valid Lurches. A press or hold within 400 ms of takeoff counts. A new jump, focus loss or recording stop ends the window.|有开火的有效 Lurch 次数 ÷ 有效 Lurch 总次数。起跳后 400 ms 内按下或持续按住开火键即计入，遇新跳、失焦或停止提前截断。⟧'+(complete?'':'⟦Legacy data covers saved clips only.|旧录制缺少全场计数，仅统计保留片段。⟧');
 }
 involvement();
 if(data.hasTapStats){
@@ -367,7 +368,7 @@ if(data.hasTapStats){
  $('tapPct').textContent=percentage(n,total);
  $('tapPct').style.color=n?'var(--bad)':total?'var(--good)':'var(--muted)';
  $('tapFill').style.width=(total?100*n/total:0)+'%';
- $('tapCounts').textContent=total?n+' 次冲突 / '+total+' 次尝试':'暂无尝试';
+ $('tapCounts').textContent=total?quantity(n,'conflict','⟦| 次冲突⟧')+' / '+quantity(total,'attempt','⟦| 次尝试⟧') :'⟦No attempts|暂无尝试⟧';
 }
 function setupSG(){
  const hist=data.sgCounts;
@@ -377,10 +378,10 @@ function setupSG(){
  const q=p=>{let rank=Math.ceil(p*n);return hist.findIndex(v=>(rank-=v)<=0)-33};
  const lo=q(.1),hi=q(.9),mid=q(.5);
  $('sgKeys').textContent=data.sgJump+' + '+data.sgCrouch;
- $('sgCount').textContent=n+' 次';
- $('sgPeak').textContent=!n?'—':modes.length>2?'多峰并列':modes.join(' / ')+' ms';
- $('sgPeak').title=n?modes.join('、')+' ms，各 '+peak+' 次':'';
- $('sgRange').textContent=n?lo+' 至 '+hi+' ms':'—';
+ $('sgCount').textContent=n+'⟦| 次⟧';
+ $('sgPeak').textContent=!n?'—':modes.length>2?'⟦Multiple peaks|多峰并列⟧':modes.join(' / ')+' ms';
+ $('sgPeak').title=n?modes.join('、')+'⟦ ms, each × | ms，各 ⟧'+peak+'⟦| 次⟧':'';
+ $('sgRange').textContent=n?lo+'⟦ to | 至 ⟧'+hi+' ms':'—';
  $('sgMedian').textContent=n?mid+' ms':'—';
  $('sgEarly').textContent=percentage(hist.slice(0,33).reduce((a,b)=>a+b,0),n);
  $('sgSame').textContent=percentage(hist[33],n);
@@ -390,9 +391,9 @@ function setupSG(){
    const fps=hz.valueAsNumber;if(!Number.isInteger(fps)||fps<30||fps>1000)return;
    const frame=1000/fps;
    const sum=hist.reduce((s,v,i)=>s+v*Math.max(0,Math.min(.99,1-Math.abs((i-33)*fps/1000-1))),0);
-   $('sgFrame').textContent='一帧目标 '+frame.toFixed(2)+' ms';
+   $('sgFrame').textContent='⟦One frame |一帧目标 ⟧'+frame.toFixed(2)+' ms';
    $('sgChance').textContent=percentage(sum,n);
-   $('sgError').textContent=n?signed(lo-frame)+' 至 '+signed(hi-frame)+' ms':'—';
+   $('sgError').textContent=n?signed(lo-frame)+'⟦ to | 至 ⟧'+signed(hi-frame)+' ms':'—';
    $('sgBias').textContent=n?signed(mid-frame)+' ms':'—';
    const X=t=>390+t*11;
    const label=(x,y,txt,color='#9aacbf')=>'<text fill="'+color+'" x="'+x+'" y="'+y+'" text-anchor="middle" font-size="12">'+txt+'</text>';
@@ -402,10 +403,10 @@ function setupSG(){
    for(let i=0;i<hist.length;i++){
      if(!hist[i])continue;
      const h=Math.max(2,112*hist[i]/peak);
-     svg+='<rect x="'+(X(i-33)-4.5)+'" y="'+(151-h)+'" width="9" height="'+h+'" fill="'+(hist[i]===peak?'#56e1ad':'#75a5e7')+'"><title>'+(i-33)+' ms · '+hist[i]+' 次 · '+percentage(hist[i],n)+'</title></rect>';
+     svg+='<rect x="'+(X(i-33)-4.5)+'" y="'+(151-h)+'" width="9" height="'+h+'" fill="'+(hist[i]===peak?'#56e1ad':'#75a5e7')+'"><title>'+(i-33)+' ms · '+hist[i]+'⟦ pairs · | 次 · ⟧'+percentage(hist[i],n)+'</title></rect>';
    }
-   if(n)svg+='<path stroke="#f6bc62" stroke-width="2" stroke-dasharray="5 4" d="M'+X(frame)+' 26V152"/>'+label(Math.min(730,X(frame)),17,'目标 '+frame.toFixed(2),'#f6bc62');
-   else svg+=label(390,95,'本场没有符合条件的配对');
+   if(n)svg+='<path stroke="#f6bc62" stroke-width="2" stroke-dasharray="5 4" d="M'+X(frame)+' 26V152"/>'+label(Math.min(730,X(frame)),17,'⟦Target |目标 ⟧'+frame.toFixed(2),'#f6bc62');
+   else svg+=label(390,95,'⟦No qualifying pairs in this session|本场没有符合条件的配对⟧');
    $('sgChart').innerHTML=svg;
  }
  hz.oninput=draw;hz.onchange=()=>{if(!hz.validity.valid||!hz.value)hz.value=data.sgFps;draw()};draw();
@@ -418,20 +419,20 @@ function drillLink(key,hits){
  const first=(a.route||'').match(/DW|WA|AS|SD|DS|SA|AW|WD/);
  const cw=a.route==='DAWS'?false:first?['DS','SA','AW','WD'].includes(first[0]):start===6;
  const hand=key==='blocked'||key==='null';
- return '<a class="drillLink" href="apexmovement://train/'+(hand?'free':'turn')+'/'+start+'/'+(cw?'cw':'ccw')+'" title="首次使用请先启动新版 ApexMovement">'+(hand?'自由训练':'左手训练')+' ↗</a>';
+ return '<a class="drillLink" href="apexmovement://train/'+(hand?'free':'turn')+'/'+start+'/'+(cw?'cw':'ccw')+'" title="⟦Launch the latest ApexMovement before first use|首次使用请先启动新版 ApexMovement⟧">'+(hand?'⟦Free practice|自由训练⟧':'⟦Left hand|左手训练⟧')+' ↗</a>';
 }
 let rankData=[],rankKey='',cursor=0;
 let moveFilter='',picked=null,moveRows=[];
-const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','滑铲'];
+const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','⟦Slide|滑铲⟧'];
 function drawMoves(){
  const subset=$('scope').value==='slice'?slices.slice(si,si+1):slices;
  moveRows=subset.flatMap(s=>[...(s.moves||[]).map(m=>({m})),...s.attempts.filter(a=>a.move).map(a=>({a,m:a.move}))]).sort((x,y)=>x.m.at-y.m.at);
- const tabs=motionTypes.concat('疑似 Deadslide');
- const check=(m,k)=>k==='疑似 Deadslide'?m.risk:m.name===k;
+ const tabs=motionTypes.concat('⟦Possible Deadslide|疑似 Deadslide⟧');
+ const check=(m,k)=>k==='⟦Possible Deadslide|疑似 Deadslide⟧'?m.risk:m.name===k;
  if(!data.hasCombat||!moveRows.length){$('moves').innerHTML='';return}
  const buttons=tabs.map(k=>'<button data-move="'+k+'" class="'+(k===moveFilter?'selected ':'')+(k===tabs[5]?'risk':'')+'">'+k+'<span class="chipCount">'+moveRows.filter(q=>check(q.m,k)).length+'</span></button>').join('');
  const items=moveRows.map(({m,a},i)=>check(m,moveFilter)?'<button class="'+(m===picked?'selected ':'')+(m.risk?'risk':'')+'" data-motion="'+i+'"><time>'+clock(m.at,true)+'</time><b>'+m.name+'</b><span>'+m.detail+(a?' · '+a.kind+' ↗':'')+'</span></button>':'').join('');
- $('moves').innerHTML='<div class="row"><b>移动方式 · 推测</b>'+buttons+'</div><div class="sub">仅按输入推测，点击类别查看时间。滑铲加速冷却 2 秒，起滑速度与实际落地未知。</div><div id="moveItems">'+(items||(moveFilter?'<small>该范围内没有此类动作。</small>':''))+'</div>';
+ $('moves').innerHTML='<div class="row"><b>⟦Estimated movement|移动方式 · 推测⟧</b>'+buttons+'</div><div class="sub">⟦Based on inputs. Select a category for timestamps. Slide boost has a 2 s cooldown. Entry speed and actual landing are unknown.|仅按输入推测，点击类别查看时间。滑铲加速冷却 2 秒，起滑速度与实际落地未知。⟧</div><div id="moveItems">'+(items||(moveFilter?'<small>⟦No matching movement here.|该范围内没有此类动作。⟧</small>':''))+'</div>';
 }
 $('moves').onclick=ev=>{
  const b=ev.target.closest('button');if(!b)return;
@@ -446,20 +447,20 @@ function dashboard(){
  const standalone=moveRows.filter(q=>!q.a).map(({m})=>({move:m,at:m.at,solo:true,events:m.risk?[{issue:'deadslide'}]:[]}));
  const pool=strict?scope.filter(a=>!a.matched):scope.concat(standalone).sort((a,b)=>a.at-b.at);
  const problems=pool.filter(a=>a.events.some(e=>Object.hasOwn(causes,e.issue))).length;
- $('rankNote').textContent=pool.length+' 次尝试'+(!strict&&standalone.length?'（含 '+standalone.length+' 个独立移动动作）':'')+' · '+problems+' 个有问题　按动作去重，问题可重叠';
- document.querySelector('.overview h2').textContent='输入问题排行';
+ $('rankNote').textContent=quantity(pool.length,'attempt','⟦| 次尝试⟧') + (!strict&&standalone.length?'⟦ (including |（含 ⟧'+quantity(standalone.length,'standalone movement','⟦| 个独立移动动作⟧')+'⟦)|）⟧':'')+' · '+problems+'⟦ affected. Each action counts once and may have multiple issues.| 个有问题　按动作去重，问题可重叠⟧';
+ document.querySelector('.overview h2').textContent='⟦Input issue ranking|输入问题排行⟧';
  rankData=Object.keys(causes).map(key=>{
   const hits=[],actions=new Set();
   pool.forEach(a=>a.events.forEach((e,i)=>{if(e.issue===key){hits.push({a,i});actions.add(a)}}));
   return {key,hits,n:actions.size};
  }).filter(r=>r.hits.length).sort((a,b)=>b.hits.length-a.hits.length||b.n-a.n);
- const head='<div class="drillRow"><div class="rankHead"><span></span><span>问题</span><span>触发</span><span>动作</span><span>问题动作中</span><span>全部动作中</span></div><small style="text-align:center">针对训练</small></div>';
+ const head='<div class="drillRow"><div class="rankHead"><span></span><span>⟦Issue|问题⟧</span><span>⟦Hits|触发⟧</span><span>⟦Actions|动作⟧</span><span>⟦Of affected|问题动作中⟧</span><span>⟦Of all|全部动作中⟧</span></div><small style="text-align:center">⟦Practice|针对训练⟧</small></div>';
  $('ranks').innerHTML=rankData.length?head+rankData.map(({key,hits,n},i)=>
- '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="点击逐条定位"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
- share(n,problems,'var(--c)','问题动作中')+share(n,pool.length,'var(--ice)','全部统计动作中')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">当前范围暂无可排名的问题。</div>';
+ '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="⟦Click to locate|点击逐条定位⟧"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
+ share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,pool.length,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
  const active=rankData.find(r=>r.key===rankKey)||rankData[0];
- $('tip').textContent=active?causes[active.key][1]+(rankKey?'':' 点击原因可定位。'):'400 ms 边界和窗口外输入单独查看。';
- if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">第 '+(cursor+1)+' / '+active.hits.length+' 处 · 再点查看下一处</span>';
+ $('tip').textContent=active?causes[active.key][1]+(rankKey?'':'⟦ Click a cause to locate it. | 点击原因可定位。⟧'):'⟦Boundary and late inputs are listed separately.|400 ms 边界和窗口外输入单独查看。⟧';
+ if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">⟦#|第 ⟧'+(cursor+1)+' / '+active.hits.length+'⟦ · Click again for next| 处 · 再点查看下一处⟧</span>';
  const basis=$('basis').value;
  let full=0,decay=0,edge=0;
  for(const a of good){
@@ -467,10 +468,10 @@ function dashboard(){
   for(const t of times){if(t<=200)full++;else decay++;if(t<a.last||t>200&&t-a.last<=200)edge++}
  }
  const total=full+decay, pct=n=>total?(100*n/total).toFixed(1)+'%':'—';
- const stat=(cls,name,n)=>'<div class="'+cls+'"><span>'+name+'</span><strong>'+pct(n)+'</strong><small>'+n+' / '+total+' 次</small></div>';
- $('windows').innerHTML='<div class="split">'+stat('good','满强度 · 0–200 ms',full)+stat('warn','衰减 · 201–399 ms',decay)+'</div><div class="meter">'+(total?'<b class="good" style="width:'+pct(full)+'"></b><b class="warn" style="flex:1"></b>':'')+'</div>';
- $('denom').textContent='仅计 '+good.length+' 次候选，'+(['turn','pulse'].includes(basis)?'每次动作计一次。':'每条有效输入计一次。')+'排除 '+misses+' 次窗口外或受阻的尝试。';
- $('edge').textContent='以首跳为 0 ms。'+(edge?'其中 '+edge+' 次可能因连续下滚改变窗口归属或早于离地。':'窗口按输入时间估算，无法确认实际离地时刻。');
+ const stat=(cls,name,n)=>'<div class="'+cls+'"><span>'+name+'</span><strong>'+pct(n)+'</strong><small>'+n+' / '+total+'⟦| 次⟧</small></div>';
+ $('windows').innerHTML='<div class="split">'+stat('good','⟦Full strength · 0–200 ms|满强度 · 0–200 ms⟧',full)+stat('warn','⟦Decay · 201–399 ms|衰减 · 201–399 ms⟧',decay)+'</div><div class="meter">'+(total?'<b class="good" style="width:'+pct(full)+'"></b><b class="warn" style="flex:1"></b>':'')+'</div>';
+ $('denom').textContent='⟦Based on |仅计 ⟧'+quantity(good.length,'candidate','⟦| 次候选⟧')+'⟦. |，⟧'+(['turn','pulse'].includes(basis)?'⟦Counted once per action.|每次动作计一次。⟧':'⟦Counted once per valid input.|每条有效输入计一次。⟧')+'⟦ Excluded |排除 ⟧'+quantity(misses,'late or blocked attempt','⟦| 次窗口外或受阻的尝试⟧')+'⟦.|。⟧';
+ $('edge').textContent='⟦ First jump at 0 ms. |以首跳为 0 ms。⟧'+(edge?'⟦Of these, |其中 ⟧'+edge+'⟦ may change windows with later jump ticks or precede takeoff.| 次可能因连续下滚改变窗口归属或早于离地。⟧':'⟦ Estimated from inputs. Actual takeoff is unknown.|窗口按输入时间估算，无法确认实际离地时刻。⟧');
 }
 for(const id of ['basis','group','scope'])$(id).onchange=()=>{timingKey='';rankKey='';dashboard()};
 $('ranks').onclick=ev=>{
@@ -479,7 +480,7 @@ $('ranks').onclick=ev=>{
  cursor=key===rankKey?(cursor+1)%r.hits.length:0;rankKey=key;
  const {a,i}=r.hits[cursor];
  if(a.solo){
-  moveFilter='疑似 Deadslide';picked=a.move;si=slices.findIndex(s=>(s.moves||[]).includes(picked));load();
+  moveFilter='⟦Possible Deadslide|疑似 Deadslide⟧';picked=a.move;si=slices.findIndex(s=>(s.moves||[]).includes(picked));load();
   document.querySelector('#moveItems .selected')?.scrollIntoView({block:'nearest'});return;
  }
  si=slices.findIndex(s=>s.attempts.includes(a));
@@ -491,19 +492,19 @@ $('ranks').onclick=ev=>{
  }
  $('rail').scrollIntoView({block:'nearest'});
 };
-$('seriesStats').innerHTML=!series.length?'':'<b>Lurch 序列 · '+series.length+' 组</b>'+series.map((seq,n)=>'<button'+chainStyles[n]+' data-series="'+n+'">'+pad(n+1)+'　'+clock(seq[0].at,true)+'　'+seq.length+' 连</button>').join('');
+$('seriesStats').innerHTML=!series.length?'':'<b>⟦Lurch chains · |Lurch 序列 · ⟧'+quantity(series.length,'group','⟦| 组⟧')+'</b>'+series.map((seq,n)=>'<button'+chainStyles[n]+' data-series="'+n+'">'+pad(n+1)+'　'+clock(seq[0].at,true)+'　'+seq.length+'⟦ jumps| 连⟧</button>').join('');
 function cards(){
- const scroll=$('slices').scrollLeft; $('slices').innerHTML=slices.map((s,i)=>'<button class="slice '+(i===si?'selected':'')+'" data-s="'+i+'"><span>第 '+(1+Math.floor(s.id/4))+' 组　/　片段 '+pad(s.id+1)+'</span><div class="row between"><strong>'+count(s)+' <small>次</small></strong><small>'+s.attempts.length+' 尝试</small></div><i><b style="width:'+100*count(s)/best+'%"></b></i><time>'+clock(s.id*300000)+' – '+clock(s.id*300000+s.duration)+'</time></button>').join('');
+ const scroll=$('slices').scrollLeft; $('slices').innerHTML=slices.map((s,i)=>'<button class="slice '+(i===si?'selected':'')+'" data-s="'+i+'"><span>⟦#|第 ⟧'+(1+Math.floor(s.id/4))+'⟦ / Clip | 组　/　片段 ⟧'+pad(s.id+1)+'</span><div class="row between"><strong>'+count(s)+' <small>⟦×|次⟧</small></strong><small>'+quantity(s.attempts.length,'attempt','⟦| 尝试⟧')+'</small></div><i><b style="width:'+100*count(s)/best+'%"></b></i><time>'+clock(s.id*300000)+' – '+clock(s.id*300000+s.duration)+'</time></button>').join('');
  $('slices').scrollLeft=scroll;
 }
 function load(){
  cards();dashboard();ai=0;
  let filter=$('filter').value;
- list=(slices[si]?.attempts||[]).filter(a=>(!$('fromDir').value||a.origin===$('fromDir').value)&&(!$('toDir').value||a.finish===$('toDir').value)).filter(a=>filter==='all'||a.events.some(e=>e.issue===filter)||(timingGroups[filter]?timingGroups[filter][1](a)>=0:filter==='series'?membership.has(a):filter==='hit'?a.matched:filter==='miss'?!a.matched:['front','back'].includes(filter)?a.matched&&a.spin===({front:'前旋',back:'后旋'})[filter]:bad(a,filter)));
- $('size').textContent=list.length+' 条';
- $('attempts').innerHTML=list.map((a,i)=>{const [color,status]=attemptBadge(a);return '<button class="attempt"'+(chainStyles[membership.get(a)]||'')+' data-a="'+i+'"><div class="row between"><time>'+clock(a.at,true)+'</time><b class="color '+color+'">'+status+'</b></div><span class="flow">'+a.kind+'</span>'+(a.combatTracked?'<small class="actionTag">'+a.combat+'</small>':'')+'<small>' +pathName(a)+'　·　'+a.hits+' 次输入'+(a.move?' · '+a.move.name:'')+(wheelRhythm(a)?' · '+a.priorGap+' ms':'')+'</small>'+(membership.has(a)?'<small class="chainTag">'+seriesTag(a)+'</small>':'')+'</button>'}).join('');
+ list=(slices[si]?.attempts||[]).filter(a=>(!$('fromDir').value||a.origin===$('fromDir').value)&&(!$('toDir').value||a.finish===$('toDir').value)).filter(a=>filter==='all'||a.events.some(e=>e.issue===filter)||(timingGroups[filter]?timingGroups[filter][1](a)>=0:filter==='series'?membership.has(a):filter==='hit'?a.matched:filter==='miss'?!a.matched:['front','back'].includes(filter)?a.matched&&a.spin===({front:'⟦Front Rotation|前旋⟧',back:'⟦Back Rotation|后旋⟧'})[filter]:bad(a,filter)));
+ $('size').textContent=quantity(list.length,'result','⟦| 条⟧');
+ $('attempts').innerHTML=list.map((a,i)=>{const [color,status]=attemptBadge(a);return '<button class="attempt"'+(chainStyles[membership.get(a)]||'')+' data-a="'+i+'"><div class="row between"><time>'+clock(a.at,true)+'</time><b class="color '+color+'">'+status+'</b></div><span class="flow">'+a.kind+'</span>'+(a.combatTracked?'<small class="actionTag">'+a.combat+'</small>':'')+'<small>' +pathName(a)+'　·　'+quantity(a.hits,'input','⟦| 次输入⟧') + (a.move?' · '+a.move.name:'')+(wheelRhythm(a)?' · '+a.priorGap+' ms':'')+'</small>'+(membership.has(a)?'<small class="chainTag">'+seriesTag(a)+'</small>':'')+'</button>'}).join('');
  $('empty').hidden=!!list.length;$('view').hidden=!list.length;
- $('empty').textContent=!data.gameSeen&&!all.length?(data.detectedGame?'已检测到 Apex，但录制期间游戏没有获得前台焦点。切回游戏后，蓝点会变红。':'录制期间未检测到 Apex 进程。游戏启动后会自动重新检测。'):data.gameSeen&&!all.length&&!data.movementInputs?'游戏已在前台，本次未收到指定的身法输入。':data.gameSeen&&!all.length&&!data.jumpInputs?'已收到身法输入，但没有收到起跳输入。':filter!=='all'||$('fromDir').value||$('toDir').value?'本片段中没有符合筛选的动作。':'本片段没有符合识别条件的 Lurch 尝试。普通移动未保存。';
+ $('empty').textContent=!data.gameSeen&&!all.length?(data.detectedGame?'⟦Apex was detected but never in focus. Return to the game to turn the blue dot red.|已检测到 Apex，但录制期间游戏没有获得前台焦点。切回游戏后，蓝点会变红。⟧':'⟦No Apex process detected during recording. Detection resumes when the game starts.|录制期间未检测到 Apex 进程。游戏启动后会自动重新检测。⟧'):data.gameSeen&&!all.length&&!data.movementInputs?'⟦Apex was in focus but no bound movement inputs were received.|游戏已在前台，本次未收到指定的身法输入。⟧':data.gameSeen&&!all.length&&!data.jumpInputs?'⟦Movement inputs received without a jump.|已收到身法输入，但没有收到起跳输入。⟧':filter!=='all'||$('fromDir').value||$('toDir').value?'⟦No actions match these filters.|本片段中没有符合筛选的动作。⟧':'⟦No qualifying Lurch attempts in this clip. Ordinary movement is not saved.|本片段没有符合识别条件的 Lurch 尝试。普通移动未保存。⟧';
  if(list.length) choose(0);
  else document.querySelectorAll('[data-series].selected').forEach(b=>b.classList.remove('selected'));
 }
@@ -511,10 +512,10 @@ function choose(i){
  if(i<0||i>=list.length)return;
  ai=i;let a=list[i];
  const side=a.origin==='A'?6:2;
- const front=a.spin==='前旋';
- const guided=(front||a.spin==='后旋')&&(a.origin==='A'||a.origin==='D');
+ const front=a.spin==='⟦Front Rotation|前旋⟧';
+ const guided=(front||a.spin==='⟦Back Rotation|后旋⟧')&&(a.origin==='A'||a.origin==='D');
  $('followDrill').href=guided?'apexmovement://train/turn/'+side+'/'+((side===6)===front?'cw':'ccw'):'apexmovement://train/free/2/ccw';
- $('followDrill').textContent=guided?'▶ 跟练这一跳':'▶ 进入自由训练';
+ $('followDrill').textContent=guided?'⟦▶ Practice this jump|▶ 跟练这一跳⟧':'⟦▶ Free practice|▶ 进入自由训练⟧';
  document.querySelectorAll('.attempt').forEach((b,j)=>b.classList.toggle('selected',j===i));
  let btn=$('attempts').children[i];if(btn.offsetTop+btn.offsetHeight>$('attempts').scrollTop+$('attempts').clientHeight||btn.offsetTop<$('attempts').scrollTop)$('attempts').scrollTop=btn.offsetTop-90;
  $('prev').disabled=!i;$('next').disabled=i===list.length-1;
@@ -529,9 +530,9 @@ function plot(){
  let start=-260,end=Math.max(600,420+a.last,a.end+20),W=Math.max(680,$('rail').clientWidth)*zoom,p=v=>84+(v-start)/(end-start)*(W-112);
  let el='<div class="plot" style="width:'+W+'px">';
  const after=[400,end,'airTail','Air Strafe'];
- for(const [lo,hi,kind,txt] of [[start,0,'','起跳前'],[0,200,'good','满强度'],[200,400,'warn','衰减'],after])
+ for(const [lo,hi,kind,txt] of [[start,0,'','⟦Before jump|起跳前⟧'],[0,200,'good','⟦Full strength|满强度⟧'],[200,400,'warn','⟦Decay|衰减⟧'],after])
  el+='<div class="band '+kind+'" style="left:'+p(lo)+'px;width:'+(p(hi)-p(lo))+'px">'+txt+'</div>';
- if(a.end<end-20)el+='<div style="position:absolute;top:26px;bottom:0;background:#0e111695;border-left:1px dashed #a0adbc;left:'+p(a.end)+'px;right:0" title="本次记录止于 +'+a.end+' ms"></div>';
+ if(a.end<end-20)el+='<div style="position:absolute;top:26px;bottom:0;background:#0e111695;border-left:1px dashed #a0adbc;left:'+p(a.end)+'px;right:0" title="⟦Recording ends at +|本次记录止于 +⟧'+a.end+' ms"></div>';
  if(a.last)for(const cut of [200,400])el+='<div class="uncertain" style="left:'+p(cut)+'px;width:'+(p(cut+a.last)-p(cut))+'px"></div>';
  for(let t=-200;t<end-12;t+=zoom===1?100:50)el+='<div class="tick" style="left:'+p(t)+'px">'+t+'</div>';
  el+='<div style="height:51px"><div class="label mono">ms</div></div>';
@@ -556,7 +557,7 @@ function rows(){
  if(mode==='issues'&&!['warn','bad'].includes(e.state))return '';
  let gap=last===null||e.action==='held'?'—':e.t-last+' ms';if(e.action!=='held')last=e.t;
  return '<tr class="'+e.state+'" data-i="'+i+'"><td>'+(e.action==='held'?'≤ ':'')+signed(e.t)+' ms</td><td>'+gap+'</td><td>'+label(e)+' '+action(e)+'</td><td>'+(e.dir||'—')+'</td><td class="turnAngle">'+(e.degrees>=0?e.degrees+'°':'—')+'</td><td>'+why(e)+'</td></tr>';
- }).join('')||'<tr><td colspan="6" class="empty">没有符合此筛选的输入。</td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">⟦No inputs match this filter.|没有符合此筛选的输入。⟧</td></tr>';
  $('entries').closest('.table').scrollTop=0;
 }
 function focusEvent(i){

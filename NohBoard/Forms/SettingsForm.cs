@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -45,6 +46,31 @@ namespace ThoNohT.NohBoard.Forms
         public SettingsForm()
         {
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.TrapGroup.Text = "输入拦截";
+                this.lblToggleKey.Text = "切换拦截的按键";
+                this.chkTrapKeyboard.Text = "拦截键盘";
+                this.chkTrapMouse.Text = "拦截鼠标";
+                this.lblTrapping.Text = "启用拦截后，其他应用将无法收到相应设备的输入。";
+                this.InputGroup.Text = "输入";
+                this.lblPressHold.Text = "最短按键显示时间";
+                this.chkMouseFromCenter.Text = "以屏幕中心为基准计算鼠标速度";
+                this.lblScrollHold.Text = "滚轮显示时间";
+                this.lblMouseSensititivy.Text = "鼠标灵敏度";
+                this.OkButton.Text = "确定";
+                this.CancelButton2.Text = "取消";
+                this.CapitalizationGroup.Text = "键帽大小写";
+                this.chkFollowShiftCapsSensitive.Text = "受 Caps Lock 影响的键";
+                this.lblFollowShift.Text = "仍跟随 Shift 的按键";
+                this.chkFollowShiftCapsInsensitive.Text = "不受 Caps Lock 影响的键";
+                this.rdbAlwaysLower.Text = "始终显示小写";
+                this.rdbAlwaysCaps.Text = "始终显示大写";
+                this.rdbFollowKeystate.Text = "跟随 Caps Lock 和 Shift";
+                this.GeneralGroup.Text = "常规";
+                this.lblTitle.Text = "窗口标题";
+                this.Text = "设置";
+            }
         }
 
         /// <summary>

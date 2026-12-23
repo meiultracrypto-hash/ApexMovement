@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Marius Becker <marius.becker.8@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -34,6 +35,14 @@ namespace ThoNohT.NohBoard.Forms.Properties
         public RectangleBoundaryForm()
         {
             InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.lblPosition.Text = "位置";
+                this.lblSize.Text = "尺寸";
+                this.btnCancel.Text = "取消";
+                this.btnApply.Text = "应用";
+                this.Text = "矩形";
+            }
         }
 
         /// <summary>
@@ -42,6 +51,14 @@ namespace ThoNohT.NohBoard.Forms.Properties
         public RectangleBoundaryForm(TRectangle rectangle)
         {
             InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.lblPosition.Text = "位置";
+                this.lblSize.Text = "尺寸";
+                this.btnCancel.Text = "取消";
+                this.btnApply.Text = "应用";
+                this.Text = "矩形";
+            }
 
             var position = rectangle.Position;
             this.txtPosition.X = position.X;

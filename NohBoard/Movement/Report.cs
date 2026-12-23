@@ -43,6 +43,9 @@
             string template;
             using(var reader=new StreamReader(typeof(Report).Assembly.GetManifestResourceStream("Movement.Review.html")))
                 template=reader.ReadToEnd();
+            // Expand trusted bilingual template text only, before inserting session JSON.
+            template=System.Text.RegularExpressions.Regex.Replace(template,@"⟦([^|⟧]*)\|([^⟧]*)⟧",
+                match=>Ui.T(match.Groups[1].Value,match.Groups[2].Value));
             string json;
             using(var ms=new MemoryStream())
             {

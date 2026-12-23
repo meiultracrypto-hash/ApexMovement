@@ -19,7 +19,7 @@
                 string command="\""+Application.ExecutablePath+"\" \"%1\"";
                 using(var k=Registry.CurrentUser.CreateSubKey(Scheme)){
                     if(k.GetValue("")!=null && (string)k.GetValue("")!="URL:ApexMovement Training")
-                        return "apexmovement 链接已被其他程序使用";
+                        return Ui.T("Another app already handles apexmovement links","apexmovement 链接已被其他程序使用");
                     k.SetValue("","URL:ApexMovement Training");
                     k.SetValue("URL Protocol","");
                     using(var c=k.CreateSubKey(@"shell\open\command"))c.SetValue("",command);
@@ -59,7 +59,7 @@
         public Trainer(Practice mode=Practice.Turn,int origin=2,int sign=-1)
         {
             Icon = Icon.ExtractAssociatedIcon(typeof(Trainer).Assembly.Location);
-            Text="ApexMovement   /   训练场";StartPosition=FormStartPosition.CenterScreen;
+            Text=Ui.T("ApexMovement   /   Training","ApexMovement   /   训练场");StartPosition=FormStartPosition.CenterScreen;
             AutoScaleMode=AutoScaleMode.None;BackColor=Color.FromArgb(12,18,27);
             DoubleBuffered=true;MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedSingle;
             var r=Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -232,7 +232,7 @@
                 EditGlide(x<748?0:1);return;
             }
             if(!SG&&y>=139&&y<=181){
-                if(x>=22&&x<=204&&!Free)routes.Show(this,Px(22),Px(181));
+                if(x>=22&&x<=(Ui.Chinese?204:263)&&!Free)routes.Show(this,Px(22),Px(181));
                 else if(x>=603&&x<=827){dragging=true;SetSpeed(x);}
                 else if(x>=914&&x<=1059){d.Series=!d.Series;StopRound();}
             }
@@ -288,7 +288,7 @@
             Arc(0,8,108,line,1);
             for(int k=0;k<8;k++){
                 var u=P(k,149);Line(X,Y,u.X,u.Y,line);
-                var v=P(k,172);Txt(NameOf(k),v.X-34,v.Y,68,16,d.Current==k?actual:ink,true,true);
+                var v=P(k,172);Txt(NameOf(k),v.X-52,v.Y,104,Ui.Chinese?16:14,d.Current==k?actual:ink,true,true);
             }
             int prev=-1;
             foreach(int i in d.Trail){
@@ -306,23 +306,23 @@
             bool go=live&&d.Elapsed<14*d.Speed;
             Dot(X,Y,48,go?green:dark);
             Txt(readyNow?d.Remaining.ToString():d.Elapsed.ToString(),X-48,Y-8,96,26,go?dark:readyNow?yellow:ink,true,true);
-            Txt(readyNow?"准备 ms":go?"GO  /  ms":"ms",X-40,Y+19,80,12,go?dark:muted,true,true);
-            Txt("自由轨迹",38,234,94,13,muted,true);
-            Txt("●  输入",397,234,80,13,green,true);
-            Txt("●  转角 90°",38,603,123,13,yellow);
-            Txt("●  转角 ≥ 135°",365,603,114,13,red);
+            Txt(readyNow?Ui.T("Prep ms","准备 ms"):go?"GO  /  ms":"ms",X-40,Y+19,80,12,go?dark:muted,true,true);
+            Txt(Ui.T("Free path","自由轨迹"),38,234,94,13,muted,true);
+            Txt(Ui.T("●  Input","●  输入"),397,234,80,13,green,true);
+            Txt(Ui.T("●  90° turn","●  转角 90°"),38,603,123,13,yellow);
+            Txt(Ui.T("●  ≥135° turn","●  转角 ≥ 135°"),365,603,114,13,red);
         }
         private void Detail(Color actual){
             Box(494,214,562,410,panel);
             bool live=d.State==Phase.Live,pass=d.State==Phase.Pass,fail=d.State==Phase.Fail;
             int angle=d.Trail.Count<2?0:45*Drill.Gap(d.Trail[d.Trail.Count-2],d.Trail.Last());
-            string status=d.State==Phase.Idle?"等待开始":d.State==Phase.Ready?"准备 · 预输入":pass?"成功":fail?"未通过":
-                d.Conflict?"W 输入冲突":d.Current<0?"等待方向":
-                angle!=0?"转角 "+angle+"°":
-                d.Warning!=0 && angle>45?"转角 "+angle+"°":"训练中";
+            string status=d.State==Phase.Idle?Ui.T("Ready","等待开始"):d.State==Phase.Ready?Ui.T("Pre-hold","准备 · 预输入"):pass?Ui.T("Success","成功"):fail?Ui.T("Missed","未通过"):
+                d.Conflict?Ui.T("W conflict","W 输入冲突"):d.Current<0?Ui.T("Waiting","等待方向"):
+                angle!=0?Ui.T("Turn ","转角 ")+angle+"°":
+                d.Warning!=0 && angle>45?Ui.T("Turn ","转角 ")+angle+"°":Ui.T("Training","训练中");
             Color c=fail?(d.Worst==1?yellow:red):pass?green:actual;
             Txt(status,518,246,200,23,c,true);
-            Txt("当前   "+NameOf(d.Current)+(d.Chords.Count==0?"":"  "+d.Chords.Last()),725,247,303,17,ink,true,true);
+            Txt(Ui.T("Now   ","当前   ")+NameOf(d.Current)+(d.Chords.Count==0?"":"  "+d.Chords.Last()),725,247,303,17,ink,true,true);
             Box(520,283,508,5,line);Box(520,283,508*d.Elapsed/400f,5,c);
             for(int i=0;i<=5;i++){
                 float x=520+i*101.6f;Box(x-1,280,2,11,muted);
@@ -330,22 +330,22 @@
             }
             string trace=string.Join(" → ",d.Chords.Skip(Math.Max(0,d.Chords.Count-8)));
             if(Free){
-                Txt("实际键序",518,353,300,15,muted,true);
-                Txt(trace==""?"任意方向起步":trace,518,391,523,trace.Length>35?16:19,ink,true);
-                Txt(d.Conflict?"W 与滚轮前进重叠":d.Match!=""?d.Match:
-                    (pass||live&&d.Trail.Count>=2&&d.Fault=="")?"Lurch 正确":d.Fault!=""?d.Fault:"等待换向",
+                Txt(Ui.T("Key sequence","实际键序"),518,353,300,15,muted,true);
+                Txt(trace==""?Ui.T("Start in any direction","任意方向起步"):trace,518,391,523,trace.Length>35?16:19,ink,true);
+                Txt(d.Conflict?Ui.T("W and wheel forward overlap","W 与滚轮前进重叠"):d.Match!=""?d.Match:
+                    (pass||live&&d.Trail.Count>=2&&d.Fault=="")?Ui.T("Valid Lurch","Lurch 正确"):d.Fault!=""?d.Fault:Ui.T("Waiting for turn","等待换向"),
                     518,459,523,24,d.Conflict||d.Fault!=""?red:pass||live?green:muted,true);
-                Txt(d.Conflict?"重叠后有效上滚    "+d.Pulses+" / "+Analyzer.RecoveryCount:d.Blocked>0?"后续有效上滚已抵消 W 冲突":
-                    "按真实键序识别前后旋。其他 45° 换向也可通过。",518,518,525,15,muted);
+                Txt(d.Conflict?Ui.T("Valid pulses after overlap    ","重叠后有效上滚    ")+d.Pulses+" / "+Analyzer.RecoveryCount:d.Blocked>0?Ui.T("Follow-up pulses cleared the W conflict","后续有效上滚已抵消 W 冲突"):
+                    Ui.T("Key order identifies rotations. Other 45° turns also count.","按真实键序识别前后旋。其他 45° 换向也可通过。"),518,518,525,15,muted);
             }
             Box(519,566,511,1,line);
-            string note=fail?d.Fault:pass?(d.Series?Label(0)+"  继续下一跳"+(Free?"":"   ·   "+Route(d.At(4),-d.Step)):"已完成    ·    Enter 再练一次"):
-                live&&d.Fault!=""?d.Fault:live?"在 400 ms 内完成至少一次 45° 换向。":"按住起步方向，"+Label(0)+" 可直接起跳计时。";
+            string note=fail?d.Fault:pass?(d.Series?Label(0)+Ui.T("  Next jump","  继续下一跳")+(Free?"":"   ·   "+Route(d.At(4),-d.Step)):Ui.T("Complete    ·    Enter to retry","已完成    ·    Enter 再练一次")):
+                live&&d.Fault!=""?d.Fault:live?Ui.T("Make at least one 45° turn in 400 ms.","在 400 ms 内完成至少一次 45° 换向。"):Ui.T("Hold the starting direction. Use ","按住起步方向，")+Label(0)+Ui.T(" to start the timer."," 可直接起跳计时。");
             Txt(note,518,594,521,16,fail?c:pass?green:ink,true);
         }
 
         private static string Share(int value,int total){
-            return total==0?"—":value+" 次  "+(value*100.0/total).ToString("0.#")+"%";
+            return total==0?"—":value+Ui.T("  ·  "," 次  ")+(value*100.0/total).ToString("0.#")+"%";
         }
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -358,15 +358,15 @@
             Grid(actual);Detail(actual);
             int full=d.TotalFull+(Busy?d.Full:0),decay=d.TotalDecay+(Busy?d.Decay:0);
             int count=full+decay;
-            Txt("本跳换向",22,649,86,14,muted,true);
-            Txt("满强度  "+Share(d.Full,d.Full+d.Decay),114,649,189,15,green,true);
-            Txt("衰减  "+Share(d.Decay,d.Full+d.Decay),308,649,167,15,yellow,true);
-            Txt("累计   "+count+" 次    满强度  "+Share(full,count)+"     衰减  "+Share(decay,count),477,649,567,14,ink,true);
+            Txt(Ui.T("This jump","本跳换向"),22,649,86,14,muted,true);
+            Txt(Ui.T("Full  ","满强度  ")+Share(d.Full,d.Full+d.Decay),114,649,189,15,green,true);
+            Txt(Ui.T("Decay  ","衰减  ")+Share(d.Decay,d.Full+d.Decay),308,649,167,15,yellow,true);
+            Txt(Ui.T("Total   ","累计   ")+count+Ui.T("    Full  "," 次    满强度  ")+Share(full,count)+Ui.T("     Decay  ","     衰减  ")+Share(decay,count),477,649,567,14,ink,true);
             Box(24,666,748,4,count==0?line:yellow);
             if(count>0)Box(24,666,748f*full/count,4,green);
-            Txt("Enter  开始 / 重试       Esc  中止 / 退出       "+Label(0)+"  序列下一跳",22,690,779,14,muted);
+            Txt(Ui.T("Enter  Start / Retry       Esc  Stop / Exit       ","Enter  开始 / 重试       Esc  中止 / 退出       ")+Label(0)+Ui.T("  Next in chain","  序列下一跳"),22,690,779,14,muted);
             Box(814,658,242,40,Busy?line:green);
-            Txt(Busy?"中止训练":d.State==Phase.Idle?"开始训练    ↵":"重新训练    ↵",814,678,242,18,Busy?ink:dark,true,true);
+            Txt(Busy?Ui.T("Stop","中止训练"):d.State==Phase.Idle?Ui.T("Start    ↵","开始训练    ↵"):Ui.T("Retry    ↵","重新训练    ↵"),814,678,242,18,Busy?ink:dark,true,true);
             g=null;
         }
     }

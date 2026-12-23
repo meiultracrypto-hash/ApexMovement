@@ -1,0 +1,44 @@
+namespace ThoNohT.NohBoard
+{
+    using System;
+    using System.IO;
+    using System.Runtime.Serialization;
+    using System.Runtime.Serialization.Json;
+
+    // Keep these preferences available to the standalone trainer and review links,
+    // which run without loading the overlay or its dependencies.
+    [DataContract]
+    internal sealed class Ui
+    {
+        [DataMember] internal bool AutoRecord;
+        [DataMember] internal string Language = "en";
+        private static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ApexMovement.preferences.json");
+        internal static Ui Current { get; private set; } = Load();
+        internal static bool Chinese => Current.Language=="zh-CN";
+        internal static string T(string en,string zh) => Chinese ? zh : en;
+
+        private static Ui Load()
+        {
+            try
+            {
+                using(var stream=File.OpenRead(FileName))
+                    return (Ui)new DataContractJsonSerializer(typeof(Ui)).ReadObject(stream) ?? new Ui();
+            }
+            catch(IOException) { }
+            catch(UnauthorizedAccessException) { }
+            catch(SerializationException) { }
+            return new Ui();
+        }
+
+        internal static void Save(bool autoRecord,bool chinese)
+        {
+            var next=new Ui{AutoRecord=autoRecord,Language=chinese?"zh-CN":"en"};
+            var tmp=FileName+".tmp";
+            using(var stream=File.Create(tmp))
+                new DataContractJsonSerializer(typeof(Ui)).WriteObject(stream,next);
+            if(File.Exists(FileName))File.Replace(tmp,FileName,null);
+            else File.Move(tmp,FileName);
+            Current=next;
+        }
+    }
+}

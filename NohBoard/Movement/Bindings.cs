@@ -12,7 +12,7 @@
     {
         public const int Down=256, Up=257;
         internal static readonly string[] Roles={"↓","↑","Space","W","S","A","D","Ctrl","Fire","ADS","3","1","2"};
-        internal static readonly string[] Titles={"跳跃脉冲","前进脉冲","跳跃","前进","后退","向左","向右","蹲下","开火","开镜","收起武器","武器 1","武器 2"};
+        internal static string[] Titles=>new[]{Ui.T("Jump pulse","跳跃脉冲"),Ui.T("Forward pulse","前进脉冲"),Ui.T("Jump","跳跃"),Ui.T("Forward","前进"),Ui.T("Backward","后退"),Ui.T("Move left","向左"),Ui.T("Move right","向右"),Ui.T("Crouch","蹲下"),Ui.T("Fire","开火"),Ui.T("Aim down sights","开镜"),Ui.T("Holster","收起武器"),Ui.T("Weapon 1","武器 1"),Ui.T("Weapon 2","武器 2")};
         public int[] codes={Down,0,Up,0,32,0,87,0,83,0,65,0,68,0,162,67,1,0,2,0,51,0,49,0,50,0};
         public bool adsToggle, crouchToggle;
         // Independent physical bindings may intentionally overlap normal actions.
@@ -31,10 +31,10 @@
         internal static string Display(int code)
         {
             switch(code){
-                case 0:return "—";case 1:return "鼠标左键";case 2:return "鼠标右键";case 4:return "鼠标中键";
-                case 5:return "鼠标 4";case 6:return "鼠标 5";case 32:return "空格";
-                case 160:return "左 Shift";case 161:return "右 Shift";case 162:return "左 Ctrl";case 163:return "右 Ctrl";
-                case 164:return "左 Alt";case 165:return "右 Alt";case Down:return "滚轮↓";case Up:return "滚轮↑";
+                case 0:return "—";case 1:return Ui.T("Left mouse","鼠标左键");case 2:return Ui.T("Right mouse","鼠标右键");case 4:return Ui.T("Middle mouse","鼠标中键");
+                case 5:return Ui.T("Mouse 4","鼠标 4");case 6:return Ui.T("Mouse 5","鼠标 5");case 32:return Ui.T("Space","空格");
+                case 160:return Ui.T("Left Shift","左 Shift");case 161:return Ui.T("Right Shift","右 Shift");case 162:return Ui.T("Left Ctrl","左 Ctrl");case 163:return Ui.T("Right Ctrl","右 Ctrl");
+                case 164:return Ui.T("Left Alt","左 Alt");case 165:return Ui.T("Right Alt","右 Alt");case Down:return Ui.T("Wheel ↓","滚轮↓");case Up:return Ui.T("Wheel ↑","滚轮↑");
                 default:return code>=48&&code<=57?((char)code).ToString():((Keys)code).ToString();
             }
         }
@@ -45,16 +45,16 @@
         internal void Validate()
         {
             if(codes==null||codes.Length!=Roles.Length*2||codes.Any(c=>c<0||c>Up||c==255))
-                throw new InvalidDataException("键位文件格式有误，请恢复默认。");
+                throw new InvalidDataException(Ui.T("Invalid bindings file. Restore defaults.","键位文件格式有误，请恢复默认。"));
             if(!CanBindGlide(sgJump)||!CanBindGlide(sgCrouch)||sgJump==sgCrouch||sgFps<30||sgFps>1000)
-                throw new InvalidDataException("请检查 Superglide 的跳跃键、蹲键和 FPS。");
+                throw new InvalidDataException(Ui.T("Check your Superglide jump, crouch and FPS settings.","请检查 Superglide 的跳跃键、蹲键和 FPS。"));
             var taken=new HashSet<int>();
             for(int i=0;i<codes.Length;i++){
                 int c=codes[i];
-                if(c!=0&&!taken.Add(c))throw new InvalidDataException("重复绑定 "+Display(c));
-                if(i>=4 && c>=Down)throw new InvalidDataException("滚轮请绑定在前两行的脉冲动作。");
+                if(c!=0&&!taken.Add(c))throw new InvalidDataException(Ui.T("Duplicate binding for ","重复绑定 ")+Display(c));
+                if(i>=4 && c>=Down)throw new InvalidDataException(Ui.T("Bind the wheel to one of the first two actions.","滚轮请绑定在前两行的脉冲动作。"));
                 if(i%2==0 && (i<14 || i==16 || i==18) && c==0 && codes[i+1]==0)
-                    throw new InvalidDataException("请先绑定 "+Titles[i/2]);
+                    throw new InvalidDataException(Ui.T("Bind this action first — ","请先绑定 ")+Titles[i/2]);
             }
         }
         public static Bindings Load()
@@ -86,7 +86,7 @@
         private readonly Label status=new Label();
         private static readonly Color Red=Color.FromArgb(202,53,60), Stone=Color.FromArgb(43,49,59),
             Light=Color.FromArgb(179,194,211);
-        private const string Help="单击后按键，前两行可滚动滚轮　·　右击清空　·　Esc 取消　·　已占用的键会互换";
+        private static string Help=>Ui.T("Click to bind · Wheel for first two rows · Right-click to clear · Esc to cancel · Duplicates swap","单击后按键，前两行可滚动滚轮　·　右击清空　·　Esc 取消　·　已占用的键会互换");
         private Button MakeButton(string caption,int x,int y,int width,Action click)
         {
             var b=new Button{Text=caption,Bounds=new Rectangle(x,y,width,31),FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Stone,Cursor=Cursors.Hand};
@@ -99,27 +99,27 @@
         }
         public BindingDialog()
         {
-            Text="ApexMovement  /  录制键位";StartPosition=FormStartPosition.CenterScreen;
+            Text=Ui.T("ApexMovement  /  Recording keybinds","ApexMovement  /  录制键位");StartPosition=FormStartPosition.CenterScreen;
             AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedDialog;
             ClientSize=new Size(730,646);MinimizeBox=MaximizeBox=false;AutoScroll=true;
             BackColor=Color.FromArgb(21,25,33);ForeColor=Color.White;
             Font=new Font("Microsoft YaHei UI",14,FontStyle.Regular,GraphicsUnit.Pixel);
             draft=new Bindings();string warning=null;
-            try{draft=Bindings.Load();}catch(Exception){warning="读取键位失败，当前显示默认值。保存后替换原配置。";}
+            try{draft=Bindings.Load();}catch(Exception){warning=Ui.T("Cannot read bindings. Saving defaults will replace your settings.","读取键位失败，当前显示默认值。保存后替换原配置。");}
             Controls.Add(new Panel{Bounds=new Rectangle(0,0,730,4),BackColor=Red});
-            Controls.Add(new Label{Text="鼠标 / 键盘",Bounds=new Rectangle(24,14,176,38),Font=new Font(Font.FontFamily,23,FontStyle.Bold,GraphicsUnit.Pixel)});
-            AddText("录制与复盘使用这些键位，不修改游戏设置",225,14,475,Light);
-            AddText("操作",26,54,180,Light);AddText("主按键",224,54,142,Light);
-            AddText("副按键",392,54,135,Light);AddText("触发方式",562,54,128,Light);
+            Controls.Add(new Label{Text=Ui.T("Keybinds","鼠标 / 键盘"),Bounds=new Rectangle(24,14,176,38),Font=new Font(Font.FontFamily,23,FontStyle.Bold,GraphicsUnit.Pixel)});
+            AddText(Ui.T("For recordings and reviews only. Game settings stay unchanged.","录制与复盘使用这些键位，不修改游戏设置"),225,14,475,Light);
+            AddText(Ui.T("Action","操作"),26,54,180,Light);AddText(Ui.T("Primary","主按键"),224,54,142,Light);
+            AddText(Ui.T("Secondary","副按键"),392,54,135,Light);AddText(Ui.T("Mode","触发方式"),562,54,128,Light);
             for(int i=0;i<Bindings.Roles.Length;i++){
                 string k=Bindings.Roles[i];int y=86+36*i;
                 AddText(Bindings.Titles[i],26,y,193,i<2?Color.FromArgb(255,166,147):Color.White);
                 for(int j=0;j<2;j++){
                     int pos=i*2+j;
                     var b=MakeButton("",224+168*j,y,160,()=>{
-                        armed=pos;RefreshKeys();status.Text="正在绑定  "+Bindings.Titles[pos/2]+"　·　按下新键，Esc 取消";
+                        armed=pos;RefreshKeys();status.Text=Ui.T("Binding  ","正在绑定  ")+Bindings.Titles[pos/2]+Ui.T("  ·  Press a key or Esc to cancel","　·　按下新键，Esc 取消");
                     });
-                    b.Name="slot"+pos;b.AccessibleName=Bindings.Titles[i]+(j==0?"主键":"副键");
+                    b.Name="slot"+pos;b.AccessibleName=Bindings.Titles[i]+(j==0?Ui.T(" primary","主键"):Ui.T(" secondary","副键"));
                     b.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Right && armed<0){draft.codes[pos]=0;RefreshKeys();}};
                     slots[pos]=b;
                 }
@@ -127,16 +127,16 @@
                     if(k=="ADS")draft.adsToggle=!draft.adsToggle;else draft.crouchToggle=!draft.crouchToggle;
                     RefreshKeys();
                 });
-                else AddText(i<2?"逐次触发":i>=10?"按下":"按住",566,y,132,Light);
+                else AddText(i<2?Ui.T("Pulse","逐次触发"):i>=10?Ui.T("Press","按下"):Ui.T("Hold","按住"),566,y,132,Light);
             }
             status.Bounds=new Rectangle(24,556,690,32);status.TextAlign=ContentAlignment.MiddleLeft;
             Controls.Add(status);
-            MakeButton("恢复默认",24,598,130,()=>{draft=new Bindings();RefreshKeys();});
-            MakeButton("Superglide 键位",166,598,174,()=>{
+            MakeButton(Ui.T("Defaults","恢复默认"),24,598,130,()=>{draft=new Bindings();RefreshKeys();});
+            MakeButton(Ui.T("Superglide keys","Superglide 键位"),166,598,174,()=>{
                 using(var form=new GlideBindingDialog(draft))form.ShowDialog(this);
             }).Name="glideBindings";
-            MakeButton("取消",430,598,125,()=>DialogResult=DialogResult.Cancel);
-            MakeButton("保存键位",565,598,139,()=>{
+            MakeButton(Ui.T("Cancel","取消"),430,598,125,()=>DialogResult=DialogResult.Cancel);
+            MakeButton(Ui.T("Save keys","保存键位"),565,598,139,()=>{
                 try{draft.Save();DialogResult=DialogResult.OK;}
                 catch(Exception ex){status.ForeColor=Color.Salmon;status.Text=ex.Message;}
             }).BackColor=Red;
@@ -151,12 +151,12 @@
         {
             status.ForeColor=Light;status.Text=Help;
             for(int p=0;p<slots.Length;p++){
-                slots[p].Text=p==armed?"按下按键…":Bindings.Display(draft.codes[p]);
+                slots[p].Text=p==armed?Ui.T("Press a key…","按下按键…"):Bindings.Display(draft.codes[p]);
                 slots[p].BackColor=p==armed?Red:Stone;
                 slots[p].ForeColor=draft.codes[p]==0&&p!=armed?Light:Color.White;
             }
             foreach(var kv in modes){
-                kv.Value.Text=draft.Toggle(kv.Key)?"‹   切换   ›":"‹   按住   ›";
+                kv.Value.Text=draft.Toggle(kv.Key)?Ui.T("‹   Toggle   ›","‹   切换   ›"):Ui.T("‹   Hold   ›","‹   按住   ›");
                 kv.Value.ForeColor=Color.FromArgb(255,181,155);
             }
         }
@@ -179,11 +179,11 @@
             }
             int target=armed;armed=-1;int other=Array.IndexOf(draft.codes,code);
             if((target>=4 && code>=256)||(other>=4 && draft.codes[target]>=256)){
-                RefreshKeys();status.Text="滚轮用于前两行脉冲动作。请先右击解除原绑定。";return true;
+                RefreshKeys();status.Text=Ui.T("Wheel input is reserved for the first two rows. Right-click to unbind first.","滚轮用于前两行脉冲动作。请先右击解除原绑定。");return true;
             }
             if(other>=0)draft.codes[other]=draft.codes[target];
             draft.codes[target]=code;RefreshKeys();
-            if(other>=0 && other!=target)status.Text="已调整  "+Bindings.Titles[target/2]+"  和  "+Bindings.Titles[other/2]+"  的绑定";
+            if(other>=0 && other!=target)status.Text=Ui.T("Swapped  ","已调整  ")+Bindings.Titles[target/2]+Ui.T("  and  ","  和  ")+Bindings.Titles[other/2]+Ui.T(" bindings","  的绑定");
             return true;
         }
     }
@@ -197,14 +197,14 @@
         private readonly Color stone=Color.FromArgb(43,55,70);
         internal GlideBindingDialog(Bindings target,int key=-1){
             codes=new[]{target.sgJump,target.sgCrouch};
-            Text="Superglide   /   键位与帧率";StartPosition=FormStartPosition.CenterParent;
+            Text=Ui.T("Superglide   /   Keys and FPS","Superglide   /   键位与帧率");StartPosition=FormStartPosition.CenterParent;
             FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
             AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(505,253);
             BackColor=Color.FromArgb(20,30,43);ForeColor=Color.White;
             Font=new Font("Microsoft YaHei UI",14,FontStyle.Regular,GraphicsUnit.Pixel);
             for(int i=0;i<3;i++){
                 int id=i;
-                Controls.Add(new Label{Text=new[]{"跳跃","蹲下","游戏 FPS"}[i],Bounds=new Rectangle(24+157*i,22,145,26)});
+                Controls.Add(new Label{Text=new[]{Ui.T("Jump","跳跃"),Ui.T("Crouch","蹲下"),Ui.T("Game FPS","游戏 FPS")}[i],Bounds=new Rectangle(24+157*i,22,145,26)});
                 if(i==2)break;
                 var b=fields[i]=new Button{Name="sg"+i,Bounds=new Rectangle(24+157*i,51,143,38),FlatStyle=FlatStyle.Flat};
                 b.FlatAppearance.BorderSize=0;
@@ -214,10 +214,10 @@
                 Value=target.sgFps,BackColor=stone,ForeColor=Color.White,TextAlign=HorizontalAlignment.Center};
             Controls.Add(hz);
             help.Bounds=new Rectangle(24,109,465,74);help.ForeColor=Color.LightSteelBlue;Controls.Add(help);
-            var ok=new Button{Name="sgAccept",Text="确定",Bounds=new Rectangle(338,193,143,38),BackColor=Color.FromArgb(45,107,171),FlatStyle=FlatStyle.Flat};
+            var ok=new Button{Name="sgAccept",Text=Ui.T("OK","确定"),Bounds=new Rectangle(338,193,143,38),BackColor=Color.FromArgb(45,107,171),FlatStyle=FlatStyle.Flat};
             ok.FlatAppearance.BorderSize=0;Controls.Add(ok);
             ok.Click+=(s,e)=>{target.sgJump=codes[0];target.sgCrouch=codes[1];target.sgFps=(int)hz.Value;DialogResult=DialogResult.OK;};
-            var cancel=new Button{Text="取消",Bounds=new Rectangle(181,193,143,38),DialogResult=DialogResult.Cancel,BackColor=stone,FlatStyle=FlatStyle.Flat};
+            var cancel=new Button{Text=Ui.T("Cancel","取消"),Bounds=new Rectangle(181,193,143,38),DialogResult=DialogResult.Cancel,BackColor=stone,FlatStyle=FlatStyle.Flat};
             cancel.FlatAppearance.BorderSize=0;Controls.Add(cancel);CancelButton=cancel;AcceptButton=ok;
             Arm(key);
             Shown+=(s,e)=>Application.AddMessageFilter(this);
@@ -227,10 +227,10 @@
         private void Arm(int i){
             armed=i;
             for(int k=0;k<2;k++){
-                fields[k].Text=k==i?"按下新键…":Bindings.Display(codes[k]);
+                fields[k].Text=k==i?Ui.T("Press a key…","按下新键…"):Bindings.Display(codes[k]);
                 fields[k].BackColor=k==i?Color.IndianRed:stone;
             }
-            help.Text=i<0?"训练与实战共用此组合，不改变其他键位。\n点击键名后按新键，间隔不超过 33 ms 才计入。":"按下键盘或鼠标按键，或滚动滚轮。Esc 取消绑定。";
+            help.Text=i<0?Ui.T("Training and recording share these keys. Other bindings are unchanged.\nClick a key to rebind. Only pairs within 33 ms count.","训练与实战共用此组合，不改变其他键位。\n点击键名后按新键，间隔不超过 33 ms 才计入。"):Ui.T("Press a key, click a mouse button or scroll. Press Esc to cancel.","按下键盘或鼠标按键，或滚动滚轮。Esc 取消绑定。");
         }
         public bool PreFilterMessage(ref Message msg){
             if(armed<0||!ContainsFocus)return false;
@@ -248,7 +248,7 @@
                 default:return false;
             }
             if(code==27){Arm(-1);return true;}
-            if(!Bindings.CanBindGlide(code)){help.Text="Enter、Esc 和 R 用于控制训练，请选择其他按键。";return true;}
+            if(!Bindings.CanBindGlide(code)){help.Text=Ui.T("Enter, Esc and R control training. Choose another key.","Enter、Esc 和 R 用于控制训练，请选择其他按键。");return true;}
             if(code==codes[1-armed])codes[1-armed]=codes[armed];
             codes[armed]=code;Arm(-1);return true;
         }

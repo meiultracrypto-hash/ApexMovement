@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-22: remove the upstream update check and release link.
+﻿// ApexMovement, 2026-12-23: localize dynamic menu entries.
+// ApexMovement, 2026-12-22: remove the upstream update check and release link.
 // Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
 // Integrate display settings, frame positioning, recording and shutdown handling.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
@@ -452,7 +453,7 @@ namespace ThoNohT.NohBoard.Forms
             if (GlobalSettings.CurrentDefinition != null)
             {
                 this.mnuSaveDefinitionAsName.Text =
-                    $"Save &To '{GlobalSettings.CurrentDefinition.Category}/{GlobalSettings.CurrentDefinition.Name}'";
+                    Ui.T("Save &To ","保存到 ")+$"'{GlobalSettings.CurrentDefinition.Category}/{GlobalSettings.CurrentDefinition.Name}'";
 
                 var mousePos = this.PointToClient(Cursor.Position);
                 this.elementUnderCursor =
@@ -478,9 +479,9 @@ namespace ThoNohT.NohBoard.Forms
             this.mnuEditElementStyle.Visible = this.mnuToggleEditMode.Checked;
             this.MainMenuSep1.Visible = this.mnuToggleEditMode.Checked;
 
-            this.mnuSaveStyleToName.Text = $"Save &To '{GlobalSettings.CurrentStyle.Name}'";
+            this.mnuSaveStyleToName.Text = Ui.T("Save &To ","保存到 ")+$"'{GlobalSettings.CurrentStyle.Name}'";
             this.mnuSaveStyleToName.Visible = !GlobalSettings.Settings.LoadedGlobalStyle;
-            this.mnuSaveToGlobalStyleName.Text = $"Save To &Global '{GlobalSettings.CurrentStyle.Name}'";
+            this.mnuSaveToGlobalStyleName.Text = Ui.T("Save To &Global ","保存为全局样式 ")+$"'{GlobalSettings.CurrentStyle.Name}'";
             this.mnuSaveToGlobalStyleName.Enabled = GlobalSettings.CurrentStyle.IsGlobal;
             this.mnuSaveToGlobalStyleName.Visible = GlobalSettings.Settings.LoadedGlobalStyle;
 

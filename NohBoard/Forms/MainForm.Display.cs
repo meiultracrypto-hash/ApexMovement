@@ -13,8 +13,8 @@ namespace ThoNohT.NohBoard.Forms
     {
         // Reserve a dark, non-neutral color instead of removing green from the keys.
         private static readonly Color CanvasKey = Color.FromArgb(1, 0, 2);
-        private readonly ToolStripMenuItem transparentItem = new ToolStripMenuItem("透明背景");
-        private readonly ToolStripMenuItem autoHideItem = new ToolStripMenuItem("自动隐藏边框和标题栏");
+        private readonly ToolStripMenuItem transparentItem = new ToolStripMenuItem();
+        private readonly ToolStripMenuItem autoHideItem = new ToolStripMenuItem();
         private Padding hiddenFrame;
         private bool frameRevealed;
 
@@ -31,11 +31,50 @@ namespace ThoNohT.NohBoard.Forms
             }
         }
 
+        private void LocalizeMenu()
+        {
+            transparentItem.Text=Ui.T("Transparent background","透明背景");
+            autoHideItem.Text=Ui.T("Auto-hide frame and title bar","自动隐藏边框和标题栏");
+            autoHideItem.ToolTipText=Ui.T("Left-click the window or title bar area to show the frame. Click outside to hide it.",
+                "左键单击窗口或原标题栏显示边框，左键单击窗口外再次隐藏。");
+            mnuSettings.Text=Ui.T("&Settings","设置");
+            mnuKeyboards.Text=Ui.T("&Load Keyboard","加载键盘");
+            mnuToggleEditMode.Text=Ui.T("Start &Editing","开始编辑");
+            mnuUpdateTextPosition.Text=Ui.T("&Update Text Position","更新文字位置");
+            mnuMoveElement.Text=Ui.T("&Move","移动");
+            mnuMoveToTop.Text=Ui.T("Move to &top","置顶");
+            mnuMoveUp.Text=Ui.T("Move &up","上移");
+            mnuMoveDown.Text=Ui.T("Move &down","下移");
+            mnuMoveToBottom.Text=Ui.T("Move to &bottom","置底");
+            mnuAddElement.Text=Ui.T("&Add Element","添加元素");
+            mnuAddKeyboardKeyDefinition.Text=Ui.T("Add &Keyboard Key","添加键盘按键");
+            mnuAddMouseKeyDefinition.Text=Ui.T("Add &Mouse Key","添加鼠标按键");
+            mnuAddMouseScrollDefinition.Text=Ui.T("Add Mouse &Scroll","添加鼠标滚轮");
+            mnuAddMouseSpeedIndicatorDefinition.Text=Ui.T("Add Mouse Speed &Indicator","添加鼠标速度指示器");
+            mnuRemoveElement.Text=Ui.T("&Remove Element","移除元素");
+            mnuAddBoundaryPoint.Text=Ui.T("Add Boundary Point","添加边界点");
+            mnuRemoveBoundaryPoint.Text=Ui.T("Remove Boundary Point","移除边界点");
+            mnuKeyboardProperties.Text=Ui.T("Keyboard &Properties","键盘属性");
+            mnuElementProperties.Text=Ui.T("Element &Properties","元素属性");
+            mnuEditKeyboardStyle.Text=Ui.T("Keyboard &Style","键盘样式");
+            mnuEditElementStyle.Text=Ui.T("Element &Style","元素样式");
+            mnuSaveDefinition.Text=Ui.T("Save &Definition","保存布局");
+            mnuSaveDefinitionAsName.Text=Ui.T("&Save &To <DefinitionName>","保存到");
+            mnuSaveDefinitionAs.Text=Ui.T("Save &As","另存为");
+            mnuSaveStyle.Text=Ui.T("Save St&yle","保存样式");
+            mnuSaveStyleToName.Text=Ui.T("&Save To <StyleName>","保存到");
+            mnuSaveToGlobalStyleName.Text=Ui.T("Save To &Global <StyleName>","保存为全局样式");
+            mnuSaveStyleAs.Text=Ui.T("Save &As","另存为");
+            mnuExit.Text=Ui.T("E&xit","退出");
+            mnuAbout.Text=Ui.T("About and licenses…","关于与许可…");
+            mnuGenerateLog.Text=Ui.T("Generate crash log","生成崩溃日志");
+            if(mnuToggleEditMode.Checked)mnuToggleEditMode.Text=Ui.T("Stop Editing","停止编辑");
+        }
+
         private void InitializeDisplayMenu()
         {
             this.MainMenu.Items.Insert(1, this.transparentItem);
             this.MainMenu.Items.Insert(2, this.autoHideItem);
-            this.autoHideItem.ToolTipText = "左键单击窗口或原标题栏显示边框，左键单击窗口外再次隐藏。";
             this.transparentItem.CheckOnClick = this.autoHideItem.CheckOnClick = true;
             this.transparentItem.Click += this.DisplayOptionClicked;
             this.autoHideItem.Click += this.DisplayOptionClicked;

@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -51,6 +52,12 @@ namespace ThoNohT.NohBoard.Controls
         public MouseSpeedStylePanel()
         {
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.grpOutline.Text = "常规";
+                this.lblOutlineWidth.Text = "轮廓宽度";
+                this.lblTitle.Text = "鼠标速度指示器";
+            }
         }
 
         #endregion Constructors

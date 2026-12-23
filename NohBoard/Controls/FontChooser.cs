@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -53,8 +54,13 @@ namespace ThoNohT.NohBoard.Controls
         public FontChooser()
         {
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.DisplayLabel.Text = "选择字体";
+                this.lblLink.Text = "链接";
+            }
             this.Font = DefaultFont;
-            this.DisplayLabel.Text = "Pick a font.";
+            this.DisplayLabel.Text = Ui.T("Pick a font.", "选择字体");
 
             var nl = Environment.NewLine;
             var tooltip = new ToolTip();

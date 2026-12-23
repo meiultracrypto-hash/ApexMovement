@@ -113,5 +113,6 @@ UpgradeLog*.XML
 /Recordings/
 ApexMovement.json
 ApexMovement.bindings.json
+ApexMovement.preferences.json*
 node_modules/
 __pycache__/

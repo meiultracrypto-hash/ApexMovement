@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+/*
 Copyright (C) 2017 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -69,6 +70,23 @@ namespace ThoNohT.NohBoard.Forms.Properties
             this.currentDefinition = (KeyDefinition) initialDefinition.Clone();
 
             this.InitializeComponent();
+            if (Ui.Chinese)
+            {
+                this.lblTextPosition.Text = "文字位置";
+                this.lblText.Text = "文字";
+                this.lblKeyCode.Text = "键码";
+                this.lblBoundaries.Text = "边界";
+                this.CancelButton2.Text = "取消";
+                this.AcceptButton2.Text = "确定";
+                this.btnAddBoundary.Text = "添加";
+                this.btnRemoveBoundary.Text = "移除";
+                this.btnBoundaryUp.Text = "上移";
+                this.btnBoundaryDown.Text = "下移";
+                this.btnUpdateBoundary.Text = "更新";
+                this.btnCenterText.Text = "居中";
+                this.btnRectangle.Text = "矩形";
+                this.Text = "鼠标元素属性";
+            }
 
             if (initialDefinition is MouseKeyDefinition)
             {

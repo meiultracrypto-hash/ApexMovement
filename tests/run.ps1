@@ -16,6 +16,11 @@ function Build-Test([string]$target, [string[]]$sources) {
 }
 Push-Location -LiteralPath $work
 try {
+    # Exercise the English default first. Preserve the original Chinese regression suite.
+    Build-Test Demo @("$PSScriptRoot\Demo.cs")
+    & .\Demo.exe en
+    if ($LASTEXITCODE) { throw 'English demo failed' }
+    '{"Language":"zh-CN"}' | Set-Content ApexMovement.preferences.json -Encoding utf8NoBOM
     foreach ($name in 'Rules','Storage','Demo') {
         Build-Test $name @("$PSScriptRoot\$name.cs")
         & ".\$name.exe"
@@ -27,6 +32,8 @@ try {
             X=100; Y=100; MouseSensitivity=50; ScrollHold=50; UpdateInterval=33
         } | ConvertTo-Json | Set-Content -LiteralPath ApexMovement.json -Encoding utf8
         Build-Test Test @("$PSScriptRoot\Test.cs","$PSScriptRoot\TrainingTests.cs")
+        '{"Language":"en"}' | Set-Content ApexMovement.preferences.json -Encoding utf8NoBOM
+        Build-Test GameFixture @("$PSScriptRoot\GameFixture.cs")
         Build-Test Launch @("$PSScriptRoot\Launch.cs")
         & .\Launch.exe
         $code = $LASTEXITCODE

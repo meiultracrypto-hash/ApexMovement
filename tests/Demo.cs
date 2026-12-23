@@ -32,15 +32,16 @@ class Demo
         a.Input(t+163,"S","down");a.Input(t+163,"↑","wheel",120);
         a.Input(t+180,"↑","wheel",120);a.Input(t+198,"S","up");a.Input(t+245,"A","up");
     }
-    static void Main(){
-        a.Data.sgJump="空格";a.Data.sgCrouch="左 Ctrl";a.Data.sgFps=144;
+    static void Main(string[] args){
+        bool english=args.Length!=0;
+        a.Data.sgJump=english?"Space":"空格";a.Data.sgCrouch=english?"Left Ctrl":"左 Ctrl";a.Data.sgFps=144;
         a.Data.sgCounts=new int[67];
         foreach(int delay in new[]{-5,0,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,8,9,16})a.Data.sgCounts[33+delay]++;
-        a.Data.started="模拟演示 · 非实战数据";a.Data.gameSeen=true;
-        a.Input(4500,"ADS","down",0,"鼠标右键"); a.Input(4970,"Fire","down",0,"鼠标左键");
-        Front(5280);a.Input(5750,"Fire","up",0,"鼠标左键");R(5980,2);
-        a.Input(6550,"ADS","up",0,"鼠标右键");a.Input(6560,"Fire","down",0,"鼠标左键");R(6680,0);
-        a.Input(7200,"Fire","up",0,"鼠标左键");a.Input(7400,"3","down");a.Input(7500,"3","up");
+        a.Data.started=english?"Demo · Synthetic data":"模拟演示 · 非实战数据";a.Data.gameSeen=true;
+        a.Input(4500,"ADS","down",0,english?"Right mouse":"鼠标右键"); a.Input(4970,"Fire","down",0,english?"Left mouse":"鼠标左键");
+        Front(5280);a.Input(5750,"Fire","up",0,english?"Left mouse":"鼠标左键");R(5980,2);
+        a.Input(6550,"ADS","up",0,english?"Right mouse":"鼠标右键");a.Input(6560,"Fire","down",0,english?"Left mouse":"鼠标左键");R(6680,0);
+        a.Input(7200,"Fire","up",0,english?"Left mouse":"鼠标左键");a.Input(7400,"3","down");a.Input(7500,"3","up");
         a.Input(121300,"D","down");a.Input(121325,"Space","down");a.Input(121450,"S","down");a.Input(121479,"D","up");a.Input(121521,"A","down");a.Input(121540,"↑","wheel",120);a.Input(121585,"A","up");a.Input(121615,"S","up");a.Input(121710,"Space","up");
         a.Input(421000,"1","down");a.Input(421100,"1","up");R(450000,0);Front(620000,true);R(650000,1);R(660000,0);
         a.Input(800000,"Fire","down");a.Input(802350,"Fire","up");
@@ -52,7 +53,7 @@ class Demo
         R(970000,2);R(978000,1);R(1140000,0);
         a.Input(1205000,"W","down");a.Input(1205040,"D","down");a.Input(1205200,"↓","wheel",-120);a.Input(1205290,"↑","wheel",120);a.Input(1205330,"W","up");
         a.Input(1205340,"D","up");a.Input(1205350,"A","down");a.Finish(1213000);
-        typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,"demo.html"});
+        typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"demo-en.html":"demo.html"});
         Console.WriteLine(a.Total);
     }
 }

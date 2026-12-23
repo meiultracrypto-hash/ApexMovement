@@ -8,7 +8,7 @@
     using System.Windows.Forms;
 
     // A separate message-only window stays alive across overlay style changes.
-    // Subscribe only between manual Start and Stop. Never suppress or replay input.
+    // Subscribe only during recording. Never suppress or replay input.
     internal sealed class GameInput : NativeWindow, IDisposable
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -37,6 +37,8 @@
         private long activeSince;
         internal bool Running => presence.Running;
         internal string GameName => presence.GameName;
+        internal uint GameId => presence.GameId;
+        internal bool GameEnded {get;private set;}
         internal long ActiveTime => analyzer.Data.activeMs +
             (Active ? Math.Max(0,Elapsed-activeSince) : 0);
         private long lastCheck = -2000;
@@ -81,9 +83,7 @@
                 // Do not enumerate processes on every tick during gameplay.
                 if(current!=foreground || !Active || !presence.Owns(pid))
                 {
-                    presence.Refresh();
-
-                    if(Running) analyzer.Data.detectedGame=GameName;
+                    RefreshGame();
                 }
                 lastCheck=time;
                 SetActivity(time,current,presence.Owns(pid));
@@ -106,6 +106,20 @@
                 Active=true;
                 analyzer.Data.gameSeen=true;
             }
+        }
+
+        private bool gameObserved;
+        internal void ExpectGame(){gameObserved=true;}
+
+        internal void RefreshGame()
+        {
+            if(!presence.Refresh())return;
+            if(Running)
+            {
+                gameObserved=true;
+                analyzer.Data.detectedGame=GameName;
+            }
+            else if(gameObserved)GameEnded=true;
         }
 
         internal void Poll()
@@ -209,17 +223,21 @@
             using(var current=Process.GetCurrentProcess()) return current.SessionId;
         }
         internal bool Running => games.Count>0;
+        internal uint GameId {get;private set;}
         internal string GameName {get;private set;}
         internal bool Owns(uint id) => id!=0 && games.ContainsKey(id);
 
-        internal void Refresh()
+        // A failed snapshot must never be mistaken for a game exit.
+        internal bool Refresh()
         {
-            games.Clear();
-            GameName=null;
             Process[] snapshot;
             try {snapshot=Process.GetProcesses();}
-            catch(InvalidOperationException) {return;}
-            catch(Win32Exception) {return;}
+            catch(InvalidOperationException) {return false;}
+            catch(Win32Exception) {return false;}
+            games.Clear();
+            GameName=null;
+            uint previous=GameId;
+            GameId=0;
             foreach(var p in snapshot)
             using(p)
             {
@@ -227,11 +245,13 @@
                 {
                     if(!Names.Contains(p.ProcessName) || p.SessionId!=SessionId)continue;
                     games[(uint)p.Id]=p.ProcessName;
-                    GameName=p.ProcessName+".exe";
+                    if(GameId==0 || previous==(uint)p.Id)GameId=(uint)p.Id;
                 }
                 catch(InvalidOperationException) { } // Process exited during enumeration.
                 catch(Win32Exception) { }
             }
+            if(Running)GameName=games[GameId]+".exe";
+            return true;
         }
     }
 }

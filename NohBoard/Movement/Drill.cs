@@ -1,4 +1,4 @@
-﻿namespace ThoNohT.NohBoard.Movement
+﻿﻿namespace ThoNohT.NohBoard.Movement
 {
     using System;
     using System.Collections.Generic;
@@ -8,7 +8,9 @@
 
     public sealed class Drill
     {
-        public static readonly string[] Names={"前","右前","右","右后","后","左后","左","左前"};
+        private static readonly string[] EnglishNames={"Forward","Front-right","Right","Back-right","Back","Back-left","Left","Front-left"};
+        private static readonly string[] ChineseNames={"前","右前","右","右后","后","左后","左","左前"};
+        public static string[] Names=>Ui.Chinese?ChineseNames:EnglishNames;
         public const int Duration=400;
         private const int W=1,S=2,A=4,D=8;
         public Practice Mode;
@@ -34,7 +36,7 @@
             if(!Free)return State==Phase.Pass?Title(Start,Plan.IsFront):"";
             return !invalid&&stage==6&&!Conflict&&Fault==""?Title(first==D?2:6,Front):"";
         }}
-        public static string Title(int start,bool front){return (start==2?"右→左":"左→右")+(front?"前旋":"后旋");}
+        public static string Title(int start,bool front){return (start==2?Ui.T("Right → Left · ","右→左"):Ui.T("Left → Right · ","左→右"))+(front?Ui.T("Front Rotation","前旋"):Ui.T("Back Rotation","后旋"));}
         public sealed class Cue {
             public readonly int Key,Due;
             public readonly bool Tap;
@@ -42,7 +44,7 @@
             public Cue(int key,int due,bool tap=false){Key=key;Due=due;Tap=tap;}
             public string Letter {get{switch(Math.Abs(Key)){case W:return "W";case S:return "S";case A:return "A";default:return "D";}}}
             public string Text {get{return Letter+(Tap?"":Key>0?"↓":"↑");}}
-            public string Verb {get{return Due<0?"预按":Tap?"点按":Key>0?"按下":"松开";}}
+            public string Verb {get{return Due<0?Ui.T("Pre-hold","预按"):Tap?Ui.T("Tap","点按"):Key>0?Ui.T("Press","按下"):Ui.T("Release","松开");}}
         }
         public sealed class Rhythm {
             public readonly Cue[] Cues;
@@ -181,7 +183,7 @@
             Warning=0;
             if(Current<0||Current==Last)return;
             int gap=Last<0?0:Gap(Last,Current);
-            if(gap>1)Error(Names[Last]+" → "+Names[Current]+"   转角 "+(gap*45)+"°",gap==2?1:2);
+            if(gap>1)Error(Names[Last]+" → "+Names[Current]+Ui.T("   Turn ","   转角 ")+(gap*45)+"°",gap==2?1:2);
             bool advance=Free;
             if(!Free){
                 if(progress<4&&Current==At(progress+1)){
@@ -190,7 +192,7 @@
                 }else if(Current!=At(progress)&&(progress==0||Current!=At(progress-1))){
                     int distance=Gap(Current,At(progress));
                     Plan.MarkDeviation(changed,distance);
-                    Error("方向偏离 "+distance*45+"°",Math.Min(2,distance));
+                    Error(Ui.T("Off course by ","方向偏离 ")+distance*45+"°",Math.Min(2,distance));
                 }
                 if(gap>1)Plan.MarkDeviation(changed,gap);
             }
@@ -225,14 +227,14 @@
         }
         private void Finish(){
             if(Free){
-                if(Trail.Count<2)Error("至少完成一次 45° 换向",1);
-                if(Conflict)Error("W 与滚轮前进重叠，后续有效上滚不足 "+Analyzer.RecoveryCount+" 次",2);
+                if(Trail.Count<2)Error(Ui.T("Make at least one 45° turn","至少完成一次 45° 换向"),1);
+                if(Conflict)Error(Ui.T("W overlap. Valid follow-up pulses below ","W 与滚轮前进重叠，后续有效上滚不足 ")+Analyzer.RecoveryCount+Ui.T(""," 次"),2);
             }else if(!Complete&&Fault==""){
                 var next=Plan.Next;
-                if(next!=null)Error("缺少  "+next.Verb+" "+next.Letter,1);
-                else if(!crossed)Error("缺少 "+Plan.Cues[0].Letter+Plan.Cues[1].Letter+Plan.Cues[2].Letter+" 同按",1);
-                else if(Front&&!tapReleased)Error("点按 S 后请松开",1);
-                else Error("未到达终点方向",1);
+                if(next!=null)Error(Ui.T("Missed  ","缺少  ")+next.Verb+" "+next.Letter,1);
+                else if(!crossed)Error(Ui.T("Missing ","缺少 ")+Plan.Cues[0].Letter+Plan.Cues[1].Letter+Plan.Cues[2].Letter+Ui.T(" chord"," 同按"),1);
+                else if(Front&&!tapReleased)Error(Ui.T("Release S after tapping","点按 S 后请松开"),1);
+                else Error(Ui.T("End direction missed","未到达终点方向"),1);
             }
             Attempts++;TotalFull+=Full;TotalDecay+=Decay;
             if(Fault!=""){State=Phase.Fail;Streak=0;return;}

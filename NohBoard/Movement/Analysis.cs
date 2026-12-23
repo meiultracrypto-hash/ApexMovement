@@ -98,9 +98,9 @@
             if(priorSlide.HasValue){
                 m.gap=entry-priorSlide.Value;
                 m.risk=m.gap>=0 && m.gap<BoostCooldown;
-                m.detail+=" · 预计起滑间隔 "+m.gap+" ms";
-                m.detail+=m.risk?" · 疑似 Deadslide，距加速恢复还差 "+(BoostCooldown-m.gap)+" ms":" · 加速冷却已满足（估算）";
-            }else m.detail+=" · 无前次起滑基准";
+                m.detail+=Ui.T(" · Estimated slide gap "," · 预计起滑间隔 ")+m.gap+" ms";
+                m.detail+=m.risk?Ui.T(" · Possible Deadslide, boost needs another "," · 疑似 Deadslide，距加速恢复还差 ")+(BoostCooldown-m.gap)+" ms":Ui.T(" · Boost ready (estimated)"," · 加速冷却已满足（估算）");
+            }else m.detail+=Ui.T(" · No previous slide for comparison"," · 无前次起滑基准");
             priorSlide=entry;
             return m;
         }
@@ -110,7 +110,7 @@
             if(!groundCrouch.HasValue)return;
             long at=groundCrouch.Value;groundCrouch=null;
             if(now-at<MinSoloHold)return;
-            GetSlice((int)(at/Period)).moves.Add(Slide(at,at,"滑铲","移动后按蹲，持续至少 "+(now-at)+" ms"));
+            GetSlice((int)(at/Period)).moves.Add(Slide(at,at,Ui.T("Slide","滑铲"),Ui.T("Crouched while moving for at least ","移动后按蹲，持续至少 ")+(now-at)+" ms"));
         }
 
         private void LaunchMove(Attempt a)
@@ -118,9 +118,9 @@
             if(groundCrouch.HasValue){
                 long entry=groundCrouch.Value;groundCrouch=null;
                 long age=a.at-entry;
-                a.move=Slide(a.at,entry,"Slidejump","蹲后 "+age+" ms 起跳"+(age<240?" · 未满 240 ms，能否加速取决于滑速":""));
+                a.move=Slide(a.at,entry,"Slidejump",Ui.T("Jumped after ","蹲后 ")+age+Ui.T(" ms of crouching"," ms 起跳")+(age<240?Ui.T(" · Under 240 ms, boost depends on slide speed"," · 未满 240 ms，能否加速取决于滑速"):""));
             }else if(a.priorGap>=MinHopGap && a.priorGap<=ChainMs){
-                a.move=new Maneuver{at=a.at,name=Duck?"Slidehop":"Bhop",detail="相邻起跳 "+a.priorGap+" ms · "+(Duck?"按蹲再跳":"未按蹲再跳")};
+                a.move=new Maneuver{at=a.at,name=Duck?"Slidehop":"Bhop",detail=Ui.T("Jump interval ","相邻起跳 ")+a.priorGap+" ms · "+(Duck?Ui.T("jumped while crouched","按蹲再跳"):Ui.T("jumped without crouching","未按蹲再跳"))};
                 if(Duck)priorSlide=a.at;
             }
         }
@@ -138,7 +138,7 @@
                 }
                 if("WASD".Contains(e.key)&&e.action!="up")moving=true;
             }
-            if(duck&&moving&&after>=0)a.move=Slide(a.at,a.at+Trail,"Jumpslide","跳后 "+after+" ms 按蹲并保持 · 平地落地按 +740 ms 估算");
+            if(duck&&moving&&after>=0)a.move=Slide(a.at,a.at+Trail,"Jumpslide",Ui.T("Crouched after ","跳后 ")+after+Ui.T(" ms and held · Estimated landing at +740 ms on level ground"," ms 按蹲并保持 · 平地落地按 +740 ms 估算"));
         }
         public readonly Session Data = new Session { hasCombat=true, hasTapStats=true, started = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
         public int Completed { get { return completed; } }
@@ -203,13 +203,13 @@
             if(held.ContainsKey("Ctrl") || held.ContainsKey("C"))
             {
                 long age=now-held.Where(x=>x.Key=="Ctrl" || x.Key=="C").Min(x=>x.Value);
-                lines.Add("起跳前已按蹲 "+age+" ms"+(age<240 ?
-                    "，若为滑跳，还需滑速低于 350 hu/s 或实际滑行满 240 ms" : "，实际滑行起点未知"));
+                lines.Add(Ui.T("Crouch held before jump for ","起跳前已按蹲 ")+age+" ms"+(age<240 ?
+                    Ui.T(". A slide jump also requires speed below 350 hu/s or 240 ms of sliding","，若为滑跳，还需滑速低于 350 hu/s 或实际滑行满 240 ms") : Ui.T(". Actual slide start unknown","，实际滑行起点未知")));
             }
             else if(lastDuckRelease.HasValue && now-lastDuckRelease.Value<=120)
-                lines.Add("跳前 "+(now-lastDuckRelease.Value)+" ms 松蹲，若仍在起身动画中，滑跳可能损失高度");
+                lines.Add(Ui.T("Before jump by ","跳前 ")+(now-lastDuckRelease.Value)+Ui.T(" ms, crouch released. Jump height may drop while standing up"," ms 松蹲，若仍在起身动画中，滑跳可能损失高度"));
             if(weaponTime.HasValue && now-weaponTime.Value<=3000)
-                lines.Add("跳前 "+(now-weaponTime.Value)+" ms 输入"+(weapon=="3"?"收枪":"切枪")+"，无法确认动作是否完成");
+                lines.Add(Ui.T("Before jump by ","跳前 ")+(now-weaponTime.Value)+Ui.T(" ms, requested "," ms 输入")+(weapon=="3"?Ui.T("holster","收枪"):Ui.T("weapon switch","切枪"))+Ui.T(". Completion unknown","，无法确认动作是否完成"));
             return string.Join("。",lines);
         }
 
@@ -388,7 +388,7 @@
                         a.origin=KeyName(x,keyboardY);
                         e.dir=Arrow(x,keyboardY);
                     }
-                    e.note=jumpTicks++==0 ? "起跳输入基准，实际离地时刻未知" : "同一组滚轮跳，不单独计次";
+                    e.note=jumpTicks++==0 ? Ui.T("Jump input reference. Actual takeoff time unknown","起跳输入基准，实际离地时刻未知") : Ui.T("Same scroll jump, counted once","同一组滚轮跳，不单独计次");
                     continue;
                 }
                 if(e.action=="up")
@@ -398,7 +398,7 @@
                     if((separated || toSide) && e.t<400 && (x!=0 || keyboardY!=0))
                     {
                         e.reveal=true;e.dir=Arrow(x,keyboardY);
-                        e.note="松开方向键，当前合方向 "+e.dir+"，不触发新 Lurch";
+                        e.note=Ui.T("Direction released. Net direction ","松开方向键，当前合方向 ")+e.dir+Ui.T(". No new Lurch","，不触发新 Lurch");
                     }
                     continue;
                 }
@@ -412,24 +412,24 @@
                 {
                     if(e.issue=="") e.issue=(earliest<400?"edge":"late")+(scroll?"":"Key");
                     DescribeTiming(a,e,x);
-                    if(scroll && keys.Contains("W")) e.note+="。此时 W 仍按住，上滚没有新的前进按下";
+                    if(scroll && keys.Contains("W")) e.note+=Ui.T(". W held, no new forward input","。此时 W 仍按住，上滚没有新的前进按下");
                     continue;
                 }
                 if(scroll && keys.Contains("W"))
                 {
-                    e.state="bad"; e.note="W 仍按住，滚轮前进无法产生新的前进按下"; e.issue="blocked";
+                    e.state="bad"; e.note=Ui.T("W held, wheel cannot trigger a new forward press","W 仍按住，滚轮前进无法产生新的前进按下"); e.issue="blocked";
                     continue;
                 }
                 if(x==0 && y==0)
                 {
                     if(scroll) e.issue="null";
-                    e.state="warn";e.note="合方向抵消，未提供新方向，也可能是有意的 Null Lurch";
+                    e.state="warn";e.note=Ui.T("Input canceled. May be an intentional Null Lurch","合方向抵消，未提供新方向，也可能是有意的 Null Lurch");
                     run=0; continue;
                 }
                 if(e.t<a.last)
                 {
                     e.state="warn";
-                    e.note="起跳滚轮还未结束，若游戏采用后续跳跃脉冲，这次按键可能过早";
+                    e.note=Ui.T("Scroll jump still in progress. This key may be early if a later pulse triggers the jump","起跳滚轮还未结束，若游戏采用后续跳跃脉冲，这次按键可能过早");
                 }
                 e.valid=true;
                 if(scroll && a.pulse<0) a.pulse=e.t;
@@ -439,10 +439,10 @@
                 if(run==2) a.stacks++;
                 prevX=x;prevY=y;
                 if(e.t>=a.last) e.state=e.t<=200 ? "good":"warn";
-                if(e.t>=a.last) e.note=e.t<=200 ? "满强度窗口" : earliest<=200 ? "跨 200 ms 满强度结束点，按首格 +"+e.t+" ms 为衰减，按末格 +"+earliest+" ms 仍为满强度" :
-                    "衰减区，按第一跳估算强度 "+((400-e.t)/2.0)+"%";
-                if(run>1) e.note+=" · 同向第 "+run+" 次";
-                if(combined || scroll && back) e.note+=" · S 与上滚抵消前后分量";
+                if(e.t>=a.last) e.note=e.t<=200 ? Ui.T("Full strength","满强度窗口") : earliest<=200 ? Ui.T("Across 200 ms. First tick +","跨 200 ms 满强度结束点，按首格 +")+e.t+Ui.T(" ms in decay, last tick +"," ms 为衰减，按末格 +")+earliest+Ui.T(" ms at full strength"," ms 仍为满强度") :
+                    Ui.T("Decay, estimated strength from first jump ","衰减区，按第一跳估算强度 ")+((400-e.t)/2.0)+"%";
+                if(run>1) e.note+=Ui.T(" · Same direction #"," · 同向第 ")+run+Ui.T(""," 次");
+                if(combined || scroll && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
             }
 
             if(session!=null && wheel!=0)CountTap(session,a);
@@ -478,7 +478,7 @@
                 if(e.key=="W" && e.action!="up" && blocked!=null)
                 {
                     e.state="bad";
-                    e.note="+"+blocked.t+" ms 前进键与滚轮前进重叠"+(e.issue==""?"":" · "+e.note);
+                    e.note="+"+blocked.t+Ui.T(" ms forward key and wheel overlap"," ms 前进键与滚轮前进重叠")+(e.issue==""?"":" · "+e.note);
                     blocked=null;
                 }
             }
@@ -486,7 +486,7 @@
 
         private static void ReadCombat(Attempt a,int first)
         {
-            if(!a.combatTracked){a.combat="旧版未采集";return;}
+            if(!a.combatTracked){a.combat=Ui.T("Unavailable","旧版未采集");return;}
             bool ads=false,fire=false,empty=a.holstered;
             int limit=Math.Min(400,Math.Max(0,a.end));
             int prev=0;
@@ -498,7 +498,7 @@
                 int t=e==null?limit:Math.Min(limit,Math.Max(0,e.t));
                 if(t>prev){
                     if(fire)a.firingMs+=t-prev;
-                    string state=fire && ads?"开镜开火":fire?"开火":ads?"开镜":empty?"空手（推定）":"";
+                    string state=fire && ads?Ui.T("Firing while ADS","开镜开火"):fire?Ui.T("Firing","开火"):ads?Ui.T("ADS","开镜"):empty?Ui.T("Holstered (inferred)","空手（推定）"):"";
                     if(state!="" && !states.Contains(state))states.Add(state);
                     prev=t;
                 }
@@ -510,18 +510,18 @@
                     if(e.key=="1"||e.key=="2"||e.key=="Fire")empty=false;
                 }
             }
-            a.combat=states.Count==0?"未开火/未开镜":string.Join(" → ",states);
+            a.combat=states.Count==0?Ui.T("No fire or ADS","未开火/未开镜"):string.Join(" → ",states);
         }
 
         private static void DescribeTiming(Attempt a,Stroke e,int x)
         {
             bool edge=e.t-a.last<400;
-            string what=e.issue.EndsWith("Turn")?"首次换向":e.key=="↑"?"上滚":"方向按下";
+            string what=e.issue.EndsWith("Turn")?Ui.T("First turn","首次换向"):e.key=="↑"?Ui.T("Wheel up","上滚"):Ui.T("Direction press","方向按下");
             e.state=edge?"warn":"context";
-            string range="按首格 +"+e.t+" ms"+(a.last>0?"，按末格 +"+(e.t-a.last)+" ms":"");
-            e.note=what+(edge?"跨 400 ms Lurch 结束点，":"已到 400 ms Lurch 窗口外，")+range;
-            e.note+=edge?"。首格已到 Air Strafe 段，末格仍可能在衰减段":" · Air Strafe";
-            if(e.action=="up") e.note+="。松键不触发 Lurch";
+            string range=Ui.T("first tick +","按首格 +")+e.t+" ms"+(a.last>0?Ui.T(", last tick +","，按末格 +")+(e.t-a.last)+" ms":"");
+            e.note=what+(edge?Ui.T(" crosses the 400 ms boundary, ","跨 400 ms Lurch 结束点，"):Ui.T(" outside the 400 ms Lurch window, ","已到 400 ms Lurch 窗口外，"))+range;
+            e.note+=edge?Ui.T(". Air Strafe from first tick, possibly decay from last tick","。首格已到 Air Strafe 段，末格仍可能在衰减段"):" · Air Strafe";
+            if(e.action=="up") e.note+=Ui.T(". Releases do not trigger Lurch","。松键不触发 Lurch");
         }
 
         private static void ReadContext(Attempt a,int first)
@@ -621,7 +621,7 @@
 
         private static string DirectionName(string code)
         {
-            return new[]{"前","右前","右","右后","后","左后","左","左前"}[Array.IndexOf(Compass,code)];
+            return new[]{Ui.T("Forward","前"),Ui.T("Front-right","右前"),Ui.T("Right","右"),Ui.T("Back-right","右后"),Ui.T("Back","后"),Ui.T("Back-left","左后"),Ui.T("Left","左"),Ui.T("Front-left","左前")}[Array.IndexOf(Compass,code)];
         }
 
         private static void Project(Attempt a,int first)
@@ -652,7 +652,7 @@
                     e.issue=degrees==90?"angle90":"angleHigh";
                     e.state=degrees==90?"warn":"bad";
                     e.note=e.fromDir+" → "+Compass[target]+" · "+degrees+"°"+
-                        (degrees==90?" 转角警告":" 大角度，掉速风险高")+" · "+e.note;
+                        (degrees==90?Ui.T(" turn warning"," 转角警告"):Ui.T(" sharp turn, high speed loss risk"," 大角度，掉速风险高"))+" · "+e.note;
                 }
                 previous=target;
                 compensated|=e.valid && e.counter;
@@ -689,8 +689,8 @@
                 a.origin=="D" && (a.route=="DWAS" || a.route=="DAWS");
             bool backward=a.origin=="A" && a.route=="ASD" || a.origin=="D" && a.route=="DSA";
             bool returned=tail && previous==farSide;
-            a.spin=a.matched && forward && (upper && !lower || returned && upperAtSide) ? "前旋" :
-                a.matched && backward && compensated && (lower && !upper || returned && lowerAtSide) ? "后旋" :
+            a.spin=a.matched && forward && (upper && !lower || returned && upperAtSide) ? Ui.T("Front Rotation","前旋") :
+                a.matched && backward && compensated && (lower && !upper || returned && lowerAtSide) ? Ui.T("Back Rotation","后旋") :
                 "";
             a.kind=DirectionName(a.origin)+" → "+DirectionName(a.finish)+(a.spin==""?"":" · "+a.spin);
         }

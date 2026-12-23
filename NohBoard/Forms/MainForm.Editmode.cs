@@ -1,4 +1,5 @@
-﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+﻿// ApexMovement, 2026-12-23: localize dynamic menu entries.
+// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
 // Apply the display settings and refresh brushes when changing edit mode.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
@@ -110,7 +111,7 @@ namespace ThoNohT.NohBoard.Forms
         {
             this.menuOpen = false;
 
-            this.mnuToggleEditMode.Text = this.mnuToggleEditMode.Checked ? "Stop Editing" : "Start Editing";
+            this.mnuToggleEditMode.Text = this.mnuToggleEditMode.Checked ? Ui.T("Stop Editing","停止编辑") : Ui.T("Start Editing","开始编辑");
             this.ApplyDisplayOptions();
             this.ResetBackBrushes();
 
