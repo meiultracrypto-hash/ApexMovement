@@ -2,16 +2,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>⟦Apex Movement · Lurch Review|Apex Movement · Lurch 复盘⟧</title>
 <style>
-:root{color-scheme:dark;--bg:#0e1116;--paper:#171c24;--line:#2a323c;--text:#eef2f6;--muted:#a0adbc;--good:#56e1ad;--bad:#ff7278;--warn:#f6bc62;--ice:#90bcff;--context:#a5b4cb}
+:root{color-scheme:dark;--bg:#0e1116;--paper:#171c24;--line:#2a323c;--text:#eef2f6;--muted:#a0adbc;--good:#56e1ad;--bad:#ff7278;--warn:#f6bc62;--ice:#90bcff;--context:#a5b4cb;--effective:#94F45D}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft Yahei UI",sans-serif}main{max-width:1510px;margin:auto;padding:22px 3vw 60px}header,.row,.controls,.stat,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,header{justify-content:space-between}
 header{border-bottom:1px solid var(--line);padding-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.4px}h2{font-size:19px}small,.sub{font-size:12px;color:var(--muted)}b{font-weight:600}.mono,time,.badge,.stats{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.brand{width:34px;height:32px}
 button,select{background:#202731;color:var(--text);font:inherit;border:1px solid #343e4a;border-radius:7px;cursor:pointer;padding:6px 11px}button:hover,select:hover{border-color:var(--ice)}button:disabled{opacity:.38;cursor:default}button:focus-visible,select:focus-visible{outline:2px solid var(--ice)}.selected{border-color:var(--ice);background:#203047;color:#d5e6ff}
 #slices{display:flex;gap:10px;overflow:auto;padding:15px 0 20px}.slice{min-width:183px;text-align:left;padding:11px 15px;background:var(--paper);border-radius:10px}.slice.selected{background:#1c2c42;border-color:var(--ice)}.slice strong{font:600 23px Consolas;color:white}.slice span{color:var(--muted);font-size:12px}.slice i{display:block;height:3px;background:#34404e;margin:10px 0 4px;border-radius:3px}.slice i b{display:block;background:var(--ice);height:100%;border-radius:3px}
 .layout{display:grid;grid-template-columns:248px minmax(0,1fr);gap:18px;align-items:start}aside,section{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}aside{position:sticky;top:10px}aside>div:first-child{padding:15px 14px;border-bottom:1px solid var(--line)}aside select{width:100%;margin-top:10px;font-size:13px}#attempts{max-height:65vh;overflow:auto;padding:7px}.attempt{width:100%;text-align:left;background:none;margin:2px 0;border-color:transparent;padding:10px}.attempt.selected{background:#26364a;border-color:#41628b}.attempt small{display:block;margin-top:5px}.attempt time{font-size:13px}.stats{font-size:14px}
-section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good)}.bad{--c:var(--bad)}.warn{--c:var(--warn)}.context{--c:var(--context)}.legend span,.color{color:var(--c)}.legend span:before{content:"●";margin-right:5px;font-size:10px}.controls{margin:14px 0 12px;justify-content:space-between}.controls button{font:13px Consolas}.controls .row{gap:5px}
-#rail{overflow:auto;border-radius:8px;border:1px solid #313d49;background:#10151c}.plot{position:relative;min-width:100%;isolation:isolate}.band{position:absolute;top:0;bottom:0;text-align:center;font-size:12px;padding-top:6px;pointer-events:none;border-left:1px solid #455368;background:#26324636}.band.good,.band.warn{color:var(--c);background:color-mix(in srgb,var(--c) 6%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
-.tick{position:absolute;top:30px;bottom:0;font:11px Consolas;color:#9facbe;border-left:1px dashed #6c7c913d;padding-left:4px;pointer-events:none}.track{position:relative;height:37px;border-top:1px solid #46536352}.track:first-child{margin-top:0}.label{position:sticky;left:0;width:84px;z-index:4;background:#1c232d;height:100%;display:flex;align-items:center;justify-content:center;color:#d6dfeb;border-right:1px solid #394352;font-weight:600;font-size:12px}
-.pulse{position:absolute;top:7px;min-width:6px;height:22px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 24%,#10151c);border-radius:4px;padding:0;overflow:hidden;font:12px Consolas;color:var(--c)}.pulse.wheel{width:9px;transform:translateX(-4px);background:var(--c);border:1px solid #10151c}.pulse.hot,.pulse:hover{outline:2px solid white;z-index:2}
+section{padding:20px;margin:0 0 16px}.legend{gap:18px;font-size:13px}.good{--c:var(--good)}.bad{--c:var(--bad)}.warn{--c:var(--warn)}.context{--c:var(--context)}.legend span,.color{color:var(--c)}.legend span:before{content:"●";margin-right:5px;font-size:10px}.controls{margin:16px 0;justify-content:space-between}.controls button{font:13px Consolas}.controls .row{gap:5px}
+#rail{overflow:auto;scrollbar-width:thin;scrollbar-color:#455368 #10151c;border-radius:8px;border:1px solid #313d49;background:#10151c}.plot{position:relative;min-width:100%;isolation:isolate}.band{position:absolute;top:0;bottom:0;text-align:center;font-size:13px;padding-top:6px;pointer-events:none;border-left:1px solid #455368;background:#26324636}.band.good,.band.warn{color:var(--c);background:color-mix(in srgb,var(--c) 6%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.tick{position:absolute;top:30px;bottom:0;font:11px Consolas;color:#a5afbd;border-left:1px dashed #6c7c913d;padding-left:4px;pointer-events:none}.track{position:relative;height:46px;border-top:1px solid #46536352}.track:first-child{margin-top:0}.label{position:sticky;left:0;width:84px;z-index:4;background:#1c232d;height:100%;display:flex;align-items:center;justify-content:center;color:#d6dfeb;border-right:1px solid #394352;font-weight:600;font-size:12px}
+.pulse{position:absolute;top:12px;min-width:6px;height:20px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 24%,#10151c);border-radius:4px;padding:0;overflow:hidden;font:12px Consolas;color:var(--c)}.pulse.wheel{width:9px;transform:translateX(-4px);background:var(--c);border:1px solid #10151c}.pulse.hot,.pulse:hover{outline:2px solid white;z-index:2}
+.legend .effective{color:var(--effective);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.legend .effective:before{content:"";display:inline-block;width:21px;height:11px;box-sizing:border-box;border-radius:4px;border:1px solid var(--effective);margin:0}
+.track .activeSpan{position:absolute;pointer-events:none;border:1px solid var(--effective);height:32px;top:6px;border-radius:7px;z-index:3;box-shadow:inset 0 0 0 .4px var(--effective),0 0 5px #94f45d18}
+.band>span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .table{overflow:auto;max-height:465px;margin-top:14px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}td,th{padding:9px 10px;border-bottom:1px solid var(--line)}th{font-weight:500;position:sticky;top:0;background:#222a35;color:#bdc9da}tr[data-i]{cursor:pointer}tr[data-i]:hover,tr.hot{background:#293545}td:last-child{white-space:normal;min-width:210px;color:#c6d1de}td:first-child,td:nth-child(2){font:13px Consolas}td:nth-child(3){font-weight:bold;color:var(--c)}.empty{color:var(--muted);text-align:center;padding:45px 16px}a{color:var(--ice)}#type{font-size:13px}.demo{color:var(--warn)}.rule{font-size:12px;color:var(--muted);margin-top:14px}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static}#attempts{display:flex;overflow:auto}.attempt{min-width:208px}section{padding:13px}aside>div:first-child{display:flex;align-items:center;gap:12px}aside select{width:auto;margin:0}main{padding:14px}}
 
@@ -96,7 +100,7 @@ section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good
 .prop:before{content:'';border-radius:50%;width:28px;height:28px;flex:none;background:conic-gradient(var(--ink) var(--part),#354050 0)}
 .prop em{font-style:normal;min-width:49px;text-align:right}
 #combat,.actionTag{color:#8fd8ef}#combat{font-size:13px;background:#10252e;border:1px solid #285064;padding:3px 9px;border-radius:6px}
-.label{overflow-wrap:anywhere;line-height:1.15;text-align:center}
+.label{font-size:13px;overflow-wrap:anywhere;line-height:1.15;text-align:center}
 @media(max-width:1100px){.overview{grid-template-columns:1fr}}
 @media(max-width:840px){.overview section:first-child{overflow-x:auto}#ranks{min-width:440px}}
 #moves:not(:empty){border:1px solid var(--line);border-radius:10px;margin-top:12px;padding:12px 18px;background:var(--paper)}
@@ -183,7 +187,7 @@ header nav .drillLink{padding:10px 16px}
 <div><div class="row"><div id="course"></div><span id="combat"></span></div><div id="routeHead"><span id="routeKey"></span><b id="rotation"></b></div>
 <div id="moveTag"></div><div id="vectorSteps"></div>
 <div id="angleList"></div></div></div>
-<div class="controls"><div class="legend"><span class="good">⟦Full strength|满强度候选⟧</span><span class="warn">⟦90° / Decay|90° / 衰减⟧</span><span class="bad">⟦&gt;90° / W held|&gt;90° / W 占用⟧</span><span class="context">⟦Context|上下文⟧</span></div>
+<div class="controls"><div class="legend"><span class="good">⟦Full strength|满强度候选⟧</span><span class="warn">⟦90° / Decay|90° / 衰减⟧</span><span class="bad">⟦&gt;90° / W held|&gt;90° / W 占用⟧</span><span class="context">⟦Context|上下文⟧</span><span class="effective" title="⟦Continuous outlines show uninterrupted directional input. Wheel ticks are instantaneous.|持续生效的方向共用一个框，上滚按瞬时脉冲显示。⟧">⟦Active direction|生效方向⟧</span></div>
 <div class="row" id="zoom"><button data-z="1" class="selected">1×</button><button data-z="2">2×</button><button data-z="4">4×</button></div></div>
 <div id="rail"></div></section>
 <section><div class="row between"><h2>⟦Input sequence|输入序列⟧</h2><select id="type" aria-label="⟦Filter inputs|筛选输入⟧"><option value="keys">⟦Keys and wheel|按键与滚轮⟧</option><option value="issues">⟦Warnings only|只看红黄提示⟧</option></select></div>
@@ -535,13 +539,72 @@ function choose(i){
  if(selected<0)selected=a.path[0].index;
  drawPath(a);plot();rows();focusEvent(selected);
 }
+// Net direction is independent of timing grades and the 400 ms scoring window.
+// Merge touching intervals of each key before scaling the timeline.
+function activeSpans(a,p){
+ const opposite={A:'D',D:'A',W:'S',S:'W'},held=new Set();
+ const spans={A:[],D:[],W:[],S:[],'↑':[]},backTicks=[];
+ let previous=-260;
+ function advance(t){
+  if(t<=previous)return;
+  for(const key of held){
+   if(held.has(opposite[key]))continue;
+   const last=spans[key].at(-1);
+   if(last && last[1]===previous)last[1]=t;
+   else spans[key].push([previous,t]);
+  }
+  previous=t;
+ }
+ for(const e of a.events){
+  if(e.key==='↑'){
+   // Respect event order and the analyzer's simultaneous S + wheel chord.
+   if(held.has('W'))continue;
+   const x=p(e.t);
+   if(held.has('S') || e.combo?.includes('S'))backTicks.push(x);
+   else spans['↑'].push([x-8,x+8]);
+   continue;
+  }
+  if(!Object.hasOwn(opposite,e.key))continue;
+  advance(e.t);
+  if(e.action==='up')held.delete(e.key);
+  else if(e.action==='held'||e.action==='down')held.add(e.key);
+ }
+ advance(a.end);
+ const frames={'↑':spans['↑']};
+ for(const key of ['A','D','W'])frames[key]=spans[key].map(([start,end])=>[p(start),p(end)]);
+ // A wheel tick has no measured duration. Cut just its 9 px glyph out of S.
+ frames.S=[];
+ let i=0;
+ for(const [start,end] of spans.S){
+  let left=p(start),right=p(end);
+  while(i<backTicks.length && backTicks[i]<left)i++;
+  while(i<backTicks.length && backTicks[i]<right){
+   const x=backTicks[i++];
+   if(x-4.5>left)frames.S.push([left,x-4.5]);
+   left=Math.max(left,x+4.5);
+  }
+  if(right>left)frames.S.push([left,right]);
+ }
+ return frames;
+}
+function alignBands(){
+ const rail=$('rail'),left=rail.scrollLeft+84,right=rail.scrollLeft+rail.clientWidth;
+ for(const band of rail.querySelectorAll('.band')){
+  const x=parseFloat(band.style.left);
+  const lo=Math.max(0,left-x),hi=Math.min(parseFloat(band.style.width),right-x);
+  band.firstElementChild.style.left=(lo+hi)/2+'px';
+  band.firstElementChild.hidden=hi-lo<65;
+ }
+}
+$('rail').addEventListener('scroll',alignBands);
 function plot(){
  let a=list[ai];if(!a)return;
  let start=-260,end=Math.max(600,420+a.last,a.end+20),W=Math.max(680,$('rail').clientWidth)*zoom,p=v=>84+(v-start)/(end-start)*(W-112);
+ const frames=activeSpans(a,p);
  let el='<div class="plot" style="width:'+W+'px">';
  const after=[400,end,'airTail','Air Strafe'];
  for(const [lo,hi,kind,txt] of [[start,0,'','⟦Before jump|起跳前⟧'],[0,200,'good','⟦Full strength|满强度⟧'],[200,400,'warn','⟦Decay|衰减⟧'],after])
- el+='<div class="band '+kind+'" style="left:'+p(lo)+'px;width:'+(p(hi)-p(lo))+'px">'+txt+'</div>';
+ el+='<div class="band '+kind+'" style="left:'+p(lo)+'px;width:'+(p(hi)-p(lo))+'px"><span>'+txt+'</span></div>';
  if(a.end<end-20)el+='<div style="position:absolute;top:26px;bottom:0;background:#0e111695;border-left:1px dashed #a0adbc;left:'+p(a.end)+'px;right:0" title="⟦Recording ends at +|本次记录止于 +⟧'+a.end+' ms"></div>';
  if(a.last)for(const cut of [200,400])el+='<div class="uncertain" style="left:'+p(cut)+'px;width:'+(p(cut+a.last)-p(cut))+'px"></div>';
  for(let t=-200;t<end-12;t+=zoom===1?100:50)el+='<div class="tick" style="left:'+p(t)+'px">'+t+'</div>';
@@ -556,9 +619,13 @@ function plot(){
  let w=p(stop)-p(e.t),wheel=e.action==='wheel'||e.action==='up'||k==='↓';
  el+='<button data-i="'+i+'" aria-label="'+title+'" title="'+title+'" class="pulse '+e.state+(wheel?' wheel':'')+'" style="left:'+p(e.t)+'px;'+(wheel?'':'width:'+w+'px')+'">'+(!wheel&&w>43?stop-e.t+' ms':'')+'</button>';
  });
+ for(const [l,r] of frames[k]||[]){
+  el+='<i class="activeSpan" aria-hidden="true" style="left:'+l+'px;width:'+(r-l)+'px"></i>';
+ }
  el+='</div>';
  }
  $('rail').innerHTML=el+'</div>';
+ alignBands();
 }
 function rows(){
  let a=list[ai];if(!a)return;

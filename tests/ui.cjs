@@ -8,6 +8,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'en');
+ assert.equal(await p.innerText('.legend .effective'),'Active direction');
  assert.equal(await p.innerText('[data-cause="null"] span'),'Direction cancellation');
  assert.equal(await p.innerText('#fireKeyPct'),'—');
  assert.match(await p.innerText('#fireKeyNote'),/No fire key presses/);
@@ -21,6 +22,29 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  console.log('PASS English default, localized rotations and English report data');
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'zh-CN');
+ assert.equal(await p.innerText('.legend .effective'),'生效方向');
+ const frames=await p.evaluate(()=>{
+   const sample=(rows,end)=>activeSpans({events:rows.map(([t,key,action,combo])=>({t,key,action,combo})),end},t=>t);
+   return [
+     sample([[-260,'A','held'],[0,'↓','wheel'],[30,'W','down'],[50,'W','up'],[55,'D','down'],
+             [75,'D','up'],[90,'A','up'],[90,'A','down'],[103,'A','up']],200),
+     sample([[10,'W','down'],[20,'↑','wheel'],[30,'S','down'],[50,'W','up'],
+             [60,'↑','wheel'],[62,'↑','wheel'],[80,'S','up'],[100,'↑','wheel']],150),
+     sample([[22,'↑','wheel','SW'],[22,'S','down'],[400,'A','down']],440)
+   ];
+ });
+ assert.deepEqual(frames[0],{A:[[-260,55],[75,103]],D:[],W:[[30,50]],S:[],'↑':[]});
+ assert.deepEqual(frames[1],{A:[],D:[],W:[[10,30]],S:[[50,55.5],[66.5,80]],'↑':[[92,108]]});
+ assert.deepEqual(frames[2],{A:[[400,440]],D:[],W:[],S:[[26.5,440]],'↑':[]});
+ for(const scale of [1,2,4,1]){
+   await p.click('[data-z="'+scale+'"]');
+   const outlines=await p.locator('#rail .activeSpan').evaluateAll(nodes=>nodes.map(node=>{
+     const style=getComputedStyle(node);
+     return [style.borderColor,style.pointerEvents,node.offsetWidth,node.parentElement.querySelector('.label').innerText];
+   }));
+   assert(outlines.length>0 && outlines.every(([c,events,w,k])=>c==='rgb(148, 244, 93)' && events==='none' && w>0 && ['W','A','S','D','滚轮↑'].includes(k)));
+ }
+ console.log('PASS active input outlines, independent axes, interrupted holds, wheel ticks and zoom');
  assert(await p.isHidden('#fireKeys'));
  assert.equal(await p.innerText('#tapPct'),'8.3%');
  assert.equal(await p.innerText('#sgCount'),'20 次');
