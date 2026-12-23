@@ -1,4 +1,4 @@
-﻿﻿﻿﻿<!doctype html><html lang="⟦en|zh-CN⟧"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+﻿﻿﻿﻿﻿<!doctype html><html lang="⟦en|zh-CN⟧"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>⟦Apex Movement · Lurch Review|Apex Movement · Lurch 复盘⟧</title>
 <style>
@@ -105,8 +105,8 @@ section{padding:20px;margin:0 0 16px}.legend{font-size:12px}.good{--c:var(--good
 #moveTag:not(:empty){margin-top:8px;font-size:13px}
 #moveItems{max-height:180px;overflow:auto}#moveItems:not(:empty){margin-top:9px}
 #moveItems button{display:grid;grid-template-columns:98px 105px 1fr;width:100%;text-align:left;margin:2px 0;align-items:center}
-#moves .sub{margin-top:6px}#moves .risk,#moveTag.risk{color:var(--warn)}
-#moves .risk.selected{border-color:var(--warn)}.actionTag{white-space:normal}
+#moves .sub{margin-top:6px}
+.actionTag{white-space:normal}
 .drillLink{color:var(--ice);background:#192b42;display:inline-block;font-size:12px;font-weight:600;padding:5px 9px;text-decoration:none;border-radius:5px;white-space:nowrap}
 .drillLink:hover{background:#27476b;color:white}
 .drillRow{display:grid;grid-template-columns:minmax(0,1fr) 108px;align-items:center;gap:6px}
@@ -174,7 +174,7 @@ header nav .drillLink{padding:10px 16px}
 <div id="windows"></div><div id="denom"></div><div id="edge"></div></section>
 </div><div id="moves"></div><div id="timingSummary"></div><div id="seriesStats"></div><div id="slices"></div>
 <div class="layout"><aside><div><div class="row between"><b>⟦Actions|动作列表⟧</b><small id="size"></small></div>
-<select id="filter" aria-label="⟦Filter actions|筛选动作⟧"><option value="all">⟦All attempts|全部尝试⟧</option><option value="bad">⟦Red warnings|红色警告⟧</option><option value="warn">⟦Yellow warnings|有黄色提示⟧</option><option value="hit">⟦Matches only|仅命中⟧</option><option value="deadslide">⟦Possible Deadslide|疑似 Deadslide⟧</option><option value="angle90">⟦90° turn|转角 90°⟧</option><option value="angleHigh">⟦Turn over 90°|转角大于 90°⟧</option><option value="borders">⟦400 ms boundary|400 ms 边界输入⟧</option><option value="outside">⟦Outside 400 ms|400 ms 窗口外输入⟧</option><option value="double">⟦Multiple wheel bursts|两段及以上上滚⟧</option><option value="series">⟦Lurch chains|Lurch 序列⟧</option><option value="front">⟦Front Rotation|前旋⟧</option><option value="back">⟦Back Rotation|后旋⟧</option><option value="miss">⟦Late or blocked|窗口外或受阻⟧</option></select><div class="dirFilter"><select id="fromDir" aria-label="⟦Start direction|起跳方向⟧"></select><select id="toDir" aria-label="⟦End direction|结束方向⟧"></select></div></div><div id="attempts" style="position:relative"></div></aside>
+<select id="filter" aria-label="⟦Filter actions|筛选动作⟧"><option value="all">⟦All attempts|全部尝试⟧</option><option value="bad">⟦Red warnings|红色警告⟧</option><option value="warn">⟦Yellow warnings|有黄色提示⟧</option><option value="hit">⟦Matches only|仅命中⟧</option><option value="angle90">⟦90° turn|转角 90°⟧</option><option value="angleHigh">⟦Turn over 90°|转角大于 90°⟧</option><option value="borders">⟦400 ms boundary|400 ms 边界输入⟧</option><option value="outside">⟦Outside 400 ms|400 ms 窗口外输入⟧</option><option value="double">⟦Multiple wheel bursts|两段及以上上滚⟧</option><option value="series">⟦Lurch chains|Lurch 序列⟧</option><option value="front">⟦Front Rotation|前旋⟧</option><option value="back">⟦Back Rotation|后旋⟧</option><option value="miss">⟦Late or blocked|窗口外或受阻⟧</option></select><div class="dirFilter"><select id="fromDir" aria-label="⟦Start direction|起跳方向⟧"></select><select id="toDir" aria-label="⟦End direction|结束方向⟧"></select></div></div><div id="attempts" style="position:relative"></div></aside>
 <div><section id="empty" class="empty" hidden></section><div id="view">
 <section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">⟦▶ Practice this jump|▶ 跟练这一跳⟧</a><button id="prev">⟦← Previous|← 上一次⟧</button><button id="next">⟦Next →|下一次 →⟧</button></div></div>
 <div id="sequence"></div>
@@ -256,7 +256,6 @@ $('seriesStats').onclick=ev=>{const b=ev.target.closest('[data-series]');if(b)op
 function drawPath(a){
  seriesNav(a);
  $('moveTag').textContent=a.move?'⟦Estimated |推测 ⟧'+a.move.name+'　'+a.move.detail:'';
- $('moveTag').className=a.move?.risk?'risk':'';
  $('combat').textContent=a.combatTracked?a.combat+'⟦ · Firing |　·　开火 ⟧'+a.firingMs+' ms':'⟦Legacy recording without combat data|旧版未采集战斗状态⟧';
  $('course').innerHTML=names[a.origin]+' '+a.origin+'<span>→</span>'+names[a.finish]+' '+a.finish;
  $('rotation').textContent=a.spin+(a.wheelBridge?'⟦ · Wheel adds W| · 上滚补 W⟧':'');
@@ -337,7 +336,6 @@ function attemptBadge(a){
  return a.turn>200?['warn','⟦Decay|衰减⟧']:['good','⟦Full strength|满强度⟧'];
 }
 const causes={
- deadslide:['⟦Possible Deadslide|疑似 Deadslide⟧','⟦Estimated slide starts are less than 2,000 ms apart. The second may lack a boost. Speed and landing are unknown.|两次预计起滑相隔不足 2,000 ms，后一次可能没有滑铲加速。仅凭按键无法确认速度和落地。⟧','warn'],
  angleHigh:['⟦Turn |转角 ⟧> 90°','⟦Check for 135° or 180° turns. Overlap keys to add an intermediate direction.|检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。⟧','bad'],
  angle90:['⟦90° turn|转角 90°⟧','⟦Check for a missing 45° direction between the two inputs.|检查前后两次合方向是否缺少中间的 45° 方向。⟧','warn'],
  blocked:['⟦W held|W 未松开⟧','⟦Two valid forward pulses after the last overlap within the 400 ms window clear the conflict.|最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。⟧','bad'],
@@ -428,7 +426,6 @@ function setupSG(){
 }
 setupSG();
 function drillLink(key,hits){
- if(key==='deadslide')return '<span></span>';
  const a=(hits[rankKey===key?cursor:0]||hits[0]).a;
  const origin=compass.indexOf(a.origin),start=origin<0?2:origin;
  const first=(a.route||'').match(/DW|WA|AS|SD|DS|SA|AW|WD/);
@@ -442,12 +439,10 @@ const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','⟦Slide|滑铲⟧
 function drawMoves(){
  const subset=$('scope').value==='slice'?slices.slice(si,si+1):slices;
  moveRows=subset.flatMap(s=>[...(s.moves||[]).map(m=>({m})),...s.attempts.filter(a=>a.move).map(a=>({a,m:a.move}))]).sort((x,y)=>x.m.at-y.m.at);
- const tabs=motionTypes.concat('⟦Possible Deadslide|疑似 Deadslide⟧');
- const check=(m,k)=>k==='⟦Possible Deadslide|疑似 Deadslide⟧'?m.risk:m.name===k;
  if(!data.hasCombat||!moveRows.length){$('moves').innerHTML='';return}
- const buttons=tabs.map(k=>'<button data-move="'+k+'" class="'+(k===moveFilter?'selected ':'')+(k===tabs[5]?'risk':'')+'">'+k+'<span class="chipCount">'+moveRows.filter(q=>check(q.m,k)).length+'</span></button>').join('');
- const items=moveRows.map(({m,a},i)=>check(m,moveFilter)?'<button class="'+(m===picked?'selected ':'')+(m.risk?'risk':'')+'" data-motion="'+i+'"><time>'+clock(m.at,true)+'</time><b>'+m.name+'</b><span>'+m.detail+(a?' · '+a.kind+' ↗':'')+'</span></button>':'').join('');
- $('moves').innerHTML='<div class="row"><b>⟦Estimated movement|移动方式 · 推测⟧</b>'+buttons+'</div><div class="sub">⟦Based on inputs. Select a category for timestamps. Slide boost has a 2 s cooldown. Entry speed and actual landing are unknown.|仅按输入推测，点击类别查看时间。滑铲加速冷却 2 秒，起滑速度与实际落地未知。⟧</div><div id="moveItems">'+(items||(moveFilter?'<small>⟦No matching movement here.|该范围内没有此类动作。⟧</small>':''))+'</div>';
+ const buttons=motionTypes.map(k=>'<button data-move="'+k+'" class="'+(k===moveFilter?'selected':'')+'">'+k+'<span class="chipCount">'+moveRows.filter(q=>q.m.name===k).length+'</span></button>').join('');
+ const items=moveRows.map(({m,a},i)=>m.name===moveFilter?'<button class="'+(m===picked?'selected':'')+'" data-motion="'+i+'"><time>'+clock(m.at,true)+'</time><b>'+m.name+'</b><span>'+m.detail+(a?' · '+a.kind+' ↗':'')+'</span></button>':'').join('');
+ $('moves').innerHTML='<div class="row"><b>⟦Estimated movement|移动方式 · 推测⟧</b>'+buttons+'</div><div class="sub">⟦Based on inputs. Select a category for timestamps. Entry speed and actual landing are unknown.|仅按输入推测，点击类别查看时间。起滑速度与实际落地未知。⟧</div><div id="moveItems">'+(items||(moveFilter?'<small>⟦No matching movement here.|该范围内没有此类动作。⟧</small>':''))+'</div>';
 }
 $('moves').onclick=ev=>{
  const b=ev.target.closest('button');if(!b)return;
@@ -459,10 +454,12 @@ function dashboard(){
  const good=scope.filter(a=>a.matched), misses=scope.length-good.length, strict=$('group').value==='miss';
  timingSummary(scope);
  drawMoves();
- const standalone=moveRows.filter(q=>!q.a).map(({m})=>({move:m,at:m.at,solo:true,events:m.risk?[{issue:'deadslide'}]:[]}));
- const pool=strict?scope.filter(a=>!a.matched):scope.concat(standalone).sort((a,b)=>a.at-b.at);
+ const pool=strict?scope.filter(a=>!a.matched):scope;
+ // Standalone moves count toward the all-actions denominator only.
+ const standalone=strict?0:moveRows.filter(q=>!q.a).length;
+ const actionCount=pool.length+standalone;
  const problems=pool.filter(a=>a.events.some(e=>Object.hasOwn(causes,e.issue))).length;
- $('rankNote').textContent=quantity(pool.length,'attempt','⟦| 次尝试⟧') + (!strict&&standalone.length?'⟦ (including |（含 ⟧'+quantity(standalone.length,'standalone movement','⟦| 个独立移动动作⟧')+'⟦)|）⟧':'')+' · '+problems+'⟦ affected. Each action counts once and may have multiple issues.| 个有问题　按动作去重，问题可重叠⟧';
+ $('rankNote').textContent=quantity(actionCount,'attempt','⟦| 次尝试⟧') + (standalone?'⟦ (including |（含 ⟧'+quantity(standalone,'standalone movement','⟦| 个独立移动动作⟧')+'⟦)|）⟧':'')+' · '+problems+'⟦ affected. Each action counts once and may have multiple issues.| 个有问题　按动作去重，问题可重叠⟧';
  document.querySelector('.overview h2').textContent='⟦Input issue ranking|输入问题排行⟧';
  rankData=Object.keys(causes).map(key=>{
   const hits=[],actions=new Set();
@@ -472,7 +469,7 @@ function dashboard(){
  const head='<div class="drillRow"><div class="rankHead"><span></span><span>⟦Issue|问题⟧</span><span>⟦Hits|触发⟧</span><span>⟦Actions|动作⟧</span><span>⟦Of affected|问题动作中⟧</span><span>⟦Of all|全部动作中⟧</span></div><small style="text-align:center">⟦Practice|针对训练⟧</small></div>';
  $('ranks').innerHTML=rankData.length?head+rankData.map(({key,hits,n},i)=>
  '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="⟦Click to locate|点击逐条定位⟧"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
- share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,pool.length,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
+ share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,actionCount,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
  const active=rankData.find(r=>r.key===rankKey)||rankData[0];
  $('tip').textContent=active?causes[active.key][1]+(rankKey?'':'⟦ Click a cause to locate it. | 点击原因可定位。⟧'):'⟦Boundary and late inputs are listed separately.|400 ms 边界和窗口外输入单独查看。⟧';
  if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">⟦#|第 ⟧'+(cursor+1)+' / '+active.hits.length+'⟦ · Click again for next| 处 · 再点查看下一处⟧</span>';
@@ -494,10 +491,6 @@ $('ranks').onclick=ev=>{
  const r=rankData.find(r=>r.key===key);
  cursor=key===rankKey?(cursor+1)%r.hits.length:0;rankKey=key;
  const {a,i}=r.hits[cursor];
- if(a.solo){
-  moveFilter='⟦Possible Deadslide|疑似 Deadslide⟧';picked=a.move;si=slices.findIndex(s=>(s.moves||[]).includes(picked));load();
-  document.querySelector('#moveItems .selected')?.scrollIntoView({block:'nearest'});return;
- }
  si=slices.findIndex(s=>s.attempts.includes(a));
  clearFilters();$('type').value='keys';load();choose(list.indexOf(a));focusEvent(i);
  document.querySelector('.slice.selected').scrollIntoView({block:'nearest',inline:'nearest'});

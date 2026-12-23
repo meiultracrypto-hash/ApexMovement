@@ -202,18 +202,18 @@ class Rules {
             a=new Analyzer();a.Input(0,"W","down");a.Input(300,"Ctrl","down");a.Input(500,"Ctrl","up");
             a.Input(300+gap,"Ctrl","down");a.Input(545+gap,"↓","wheel");a.Finish(4000);
             var moves=a.Data.slices[0].moves;
-            Check(moves.Count==2 && moves[0].name=="滑铲" && moves[1].name=="Slidejump" && moves[1].gap==gap && moves[1].risk==(gap<2000),"entry-to-entry cooldown "+gap);
+            Check(moves.Count==2 && moves[0].name=="滑铲" && moves[1].name=="Slidejump" && moves[1].detail=="蹲后 245 ms 起跳","slide timing independent of previous slide "+gap);
         }
         a=new Analyzer();a.Input(0,"W","down");a.Input(300,"↓","wheel");a.Input(490,"Ctrl","down");a.Input(1150,"Ctrl","up");a.Input(3050,"Ctrl","down");a.Input(3350,"Ctrl","up");a.Finish(4000);
-        Check(a.Data.slices[0].moves.First().name=="Jumpslide"&&a.Data.slices[0].moves.Last().gap==2010,"air slide starts on estimated landing");
+        Check(a.Data.slices[0].moves.First().name=="Jumpslide"&&a.Data.slices[0].moves.Last().name=="滑铲","jumpslide followed by ground slide");
         a=new Analyzer();a.Input(0,"W","down");a.Input(50,"↓","wheel");a.Input(650,"↓","wheel");a.Input(890,"Ctrl","down");a.Input(1050,"↓","wheel");a.Finish(1900);
-        Check(string.Join(",",a.Data.slices[0].moves.Select(z=>z.name))=="Bhop,Slidehop" && !a.Data.slices[0].moves.Any(z=>z.risk),"hops not deadslides");
+        Check(string.Join(",",a.Data.slices[0].moves.Select(z=>z.name))=="Bhop,Slidehop","hop types preserved");
         a=new Analyzer();a.Input(0,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(600,"W","down");a.Input(800,"Ctrl","down");a.Input(860,"Ctrl","up");a.Finish(1800);
         Check(!a.Data.slices[0].moves.Any(),"ignore stationary and brief crouch");
         a=new Analyzer();a.Input(0,"W","down");a.Input(300,"Ctrl","down");a.ResetFocus(500);a.Input(800,"A","down");a.Input(820,"Ctrl","down");Batch(a,1100);a.Finish(1900);
-        Check(First(a).move.gap==-1&&!First(a).move.risk,"focus resets cooldown");
+        Check(First(a).move.name=="Slidejump","slidejump after focus change");
         a=new Analyzer();a.Input(0,"A","down");a.Input(200,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(850,"Ctrl","down");Batch(a,1100);a.Finish(1900);
-        Check(First(a).move.risk&&First(a).events.Count(e=>e.issue=="deadslide")==1,"one linked warning on slidejump");
+        Check(First(a).move.name=="Slidejump" && First(a).events.All(e=>e.issue!="deadslide"),"short slide gap does not add a warning");
         a=new Analyzer();a.Finish(1200000);
         Check(a.Data.slices.Count==3 && a.Data.slices.Last().id==2,"no phantom tail");
     }

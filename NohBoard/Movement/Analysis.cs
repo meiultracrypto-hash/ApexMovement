@@ -20,9 +20,8 @@
     }
     public sealed class Maneuver
     {
-        public long at, gap=-1;
+        public long at;
         public string name, detail;
-        public bool risk;
     }
     public sealed class Attempt
     {
@@ -90,40 +89,26 @@
         private readonly Dictionary<string,string> sources=new Dictionary<string,string>();
         private int completed;
         // These are input proxies for slide entry, not measured movement.
-        private const int BoostCooldown=2000, MinHopGap=250, MinSoloHold=100;
-        private long? groundCrouch, priorSlide, lastMotionKey;
+        private const int MinHopGap=250, MinSoloHold=100;
+        private long? groundCrouch, lastMotionKey;
         private bool Duck {get{return held.ContainsKey("Ctrl")||held.ContainsKey("C");}}
         private bool Moving {get{return held.ContainsKey("W")!=held.ContainsKey("S")||held.ContainsKey("A")!=held.ContainsKey("D");}}
-        private Maneuver Slide(long at,long entry,string name,string detail)
-        {
-            var m=new Maneuver{at=at,name=name,detail=detail};
-            if(priorSlide.HasValue){
-                m.gap=entry-priorSlide.Value;
-                m.risk=m.gap>=0 && m.gap<BoostCooldown;
-                m.detail+=Ui.T(" · Estimated slide gap "," · 预计起滑间隔 ")+m.gap+" ms";
-                m.detail+=m.risk?Ui.T(" · Possible Deadslide, boost needs another "," · 疑似 Deadslide，距加速恢复还差 ")+(BoostCooldown-m.gap)+" ms":Ui.T(" · Boost ready (estimated)"," · 加速冷却已满足（估算）");
-            }else m.detail+=Ui.T(" · No previous slide for comparison"," · 无前次起滑基准");
-            priorSlide=entry;
-            return m;
-        }
-
         private void FinishGround()
         {
             if(!groundCrouch.HasValue)return;
             long at=groundCrouch.Value;groundCrouch=null;
             if(now-at<MinSoloHold)return;
-            GetSlice((int)(at/Period)).moves.Add(Slide(at,at,Ui.T("Slide","滑铲"),Ui.T("Crouched while moving for at least ","移动后按蹲，持续至少 ")+(now-at)+" ms"));
+            GetSlice((int)(at/Period)).moves.Add(new Maneuver{at=at,name=Ui.T("Slide","滑铲"),detail=Ui.T("Crouched while moving for at least ","移动后按蹲，持续至少 ")+(now-at)+" ms"});
         }
 
         private void LaunchMove(Attempt a)
         {
             if(groundCrouch.HasValue){
-                long entry=groundCrouch.Value;groundCrouch=null;
-                long age=a.at-entry;
-                a.move=Slide(a.at,entry,"Slidejump",Ui.T("Jumped after ","蹲后 ")+age+Ui.T(" ms of crouching"," ms 起跳")+(age<240?Ui.T(" · Under 240 ms, boost depends on slide speed"," · 未满 240 ms，能否加速取决于滑速"):""));
+                long age=a.at-groundCrouch.Value;
+                groundCrouch=null;
+                a.move=new Maneuver{at=a.at,name="Slidejump",detail=Ui.T("Jumped after ","蹲后 ")+age+Ui.T(" ms of crouching"," ms 起跳")};
             }else if(a.priorGap>=MinHopGap && a.priorGap<=ChainMs){
                 a.move=new Maneuver{at=a.at,name=Duck?"Slidehop":"Bhop",detail=Ui.T("Jump interval ","相邻起跳 ")+a.priorGap+" ms · "+(Duck?Ui.T("jumped while crouched","按蹲再跳"):Ui.T("jumped without crouching","未按蹲再跳"))};
-                if(Duck)priorSlide=a.at;
             }
         }
         private void LandingMove(Attempt a)
@@ -140,7 +125,7 @@
                 }
                 if("WASD".Contains(e.key)&&e.action!="up")moving=true;
             }
-            if(duck&&moving&&after>=0)a.move=Slide(a.at,a.at+Trail,"Jumpslide",Ui.T("Crouched after ","跳后 ")+after+Ui.T(" ms and held · Estimated landing at +740 ms on level ground"," ms 按蹲并保持 · 平地落地按 +740 ms 估算"));
+            if(duck&&moving&&after>=0)a.move=new Maneuver{at=a.at,name="Jumpslide",detail=Ui.T("Crouched after ","跳后 ")+after+Ui.T(" ms and held · Estimated landing at +740 ms on level ground"," ms 按蹲并保持 · 平地落地按 +740 ms 估算")};
         }
         public readonly Session Data = new Session { hasCombat=true, hasTapStats=true, started = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
         public int Completed { get { return completed; } }
@@ -160,7 +145,7 @@
             Tick(ms);
             Seal(now,"stop");
             FinishGround();
-            priorSlide=lastMotionKey=groundCrouch=null;
+            lastMotionKey=groundCrouch=null;
             lastJump=lastDuckRelease=weaponTime=previousMatch=null;
             lastJumpKey=null;
             held.Clear(); sources.Clear();
@@ -205,8 +190,7 @@
             if(held.ContainsKey("Ctrl") || held.ContainsKey("C"))
             {
                 long age=now-held.Where(x=>x.Key=="Ctrl" || x.Key=="C").Min(x=>x.Value);
-                lines.Add(Ui.T("Crouch held before jump for ","起跳前已按蹲 ")+age+" ms"+(age<240 ?
-                    Ui.T(". A slide jump also requires speed below 350 hu/s or 240 ms of sliding","，若为滑跳，还需滑速低于 350 hu/s 或实际滑行满 240 ms") : Ui.T(". Actual slide start unknown","，实际滑行起点未知")));
+                lines.Add(Ui.T("Crouch held before jump for ","起跳前已按蹲 ")+age+" ms");
             }
             else if(lastDuckRelease.HasValue && now-lastDuckRelease.Value<=120)
                 lines.Add(Ui.T("Before jump by ","跳前 ")+(now-lastDuckRelease.Value)+Ui.T(" ms, crouch released. Jump height may drop while standing up"," ms 松蹲，若仍在起身动画中，滑跳可能损失高度"));
@@ -456,10 +440,6 @@
             Project(a,first);
             CheckRecovery(a);
             ReadCombat(a,first);
-            if(a.move!=null && a.move.risk){
-                var marker=a.events.FirstOrDefault(e=>(e.key=="Ctrl"||e.key=="C") && e.action!="up" && (a.move.name=="Jumpslide"?e.t>=0:e.t<=0)) ?? a.events[first];
-                marker.issue="deadslide";marker.state="warn";marker.note=a.move.detail;
-            }
             return true;
         }
 

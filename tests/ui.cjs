@@ -10,7 +10,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.getAttribute('html','lang'),'en');
  assert.equal(await p.innerText('#fireKeyPct'),'—');
  assert.match(await p.innerText('#fireKeyNote'),/No fire key presses/);
- assert.doesNotMatch(await p.content(),/[一-龥⟦⟧]/);
+ assert.doesNotMatch(await p.content(),/[一-龥⟦⟧]|deadslide|slide boost|estimated slide gap/i);
  assert.equal(await p.innerText('#sgPeak'),'6 ms');
  await p.selectOption('#filter','front');
  assert.match(await p.innerText('#rotation'),/Front Rotation/);
@@ -54,7 +54,6 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.locator('header .drillLink').getAttribute('href'),'apexmovement://train/free/2/ccw');
  assert(await p.evaluate(()=>Array.from(document.querySelectorAll('[data-cause]')).every(b=>{
    const link=b.parentElement.querySelector('.drillLink');
-   if(b.dataset.cause==='deadslide')return !link;
    return link.href.startsWith('apexmovement://train/'+(b.dataset.cause.startsWith('angle')?'turn':'free')+'/');
  })));
  assert(await p.evaluate(()=>data.hasCombat && data.lurchCount===11 && data.firingLurchCount===2 && !('togetherMs' in data)));
@@ -65,10 +64,10 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.deepEqual(await p.locator('.ring').allTextContents(),['18.2%']);
  assert(await p.evaluate(()=>motionTypes.every(k=>moveRows.some(q=>q.m.name===k))));
  assert(await p.evaluate(()=>rankData.every((r,i)=>{
-  const pool=all.concat(moveRows.filter(q=>!q.a).map(q=>({events:q.m.risk?[{issue:'deadslide'}]:[]})));
+  const pool=all,actionCount=all.length+moveRows.filter(q=>!q.a).length;
   const bad=pool.filter(a=>a.events.some(e=>e.issue in causes)),cnt=bad.filter(a=>a.events.some(e=>e.issue===r.key)).length;
   const labels=[...document.querySelectorAll('.cause')[i].querySelectorAll('em')].map(x=>x.innerText);
-  return cnt===r.n && labels[0]===percentage(cnt,bad.length)&&labels[1]===percentage(cnt,pool.length);
+  return cnt===r.n && labels[0]===percentage(cnt,bad.length)&&labels[1]===percentage(cnt,actionCount);
  })));
  assert.equal(await p.locator('.prop').count(),2*await p.locator('.cause').count());
  assert.match(await p.innerText('#combat'),/开镜开火/);
@@ -98,9 +97,12 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.innerText('.airTail'),'Air Strafe');
  await p.evaluate(()=>document.querySelector('#title').scrollIntoView({block:'start'}));
  await p.screenshot({path:path.join(process.cwd(),'combat.png')});
- await p.click('[data-cause="deadslide"]');
- assert.match(await p.innerText('#moveItems .selected'),/1700 ms/);
- await p.click('[data-move="疑似 Deadslide"]');
+ assert.doesNotMatch(await p.content(),/deadslide|加速冷却|预计起滑间隔/i);
+ assert.equal(await p.locator('[data-move]').count(),5);
+ await p.click('[data-move="Slidejump"]');
+ assert.match(await p.innerText('#moveItems'),/蹲后 250 ms 起跳/);
+ await p.click('[data-move="Slidejump"]');
+ console.log('PASS five movement categories without slide penalties');
  await p.click('[data-s="0"]');
  await p.click('#next');
  assert(await p.locator('#angleList .bad').count());
