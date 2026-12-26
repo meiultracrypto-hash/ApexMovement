@@ -121,6 +121,10 @@ section{padding:20px;margin:0 0 16px}.legend{gap:18px;font-size:13px}.good{--c:v
 .sessionMetric .tapBar{height:6px;background:#344155;border-radius:4px;flex:1;min-width:80px;max-width:200px;overflow:hidden}
 .sessionMetric .tapBar i{display:block;height:100%;background:var(--bad)}
 .sessionMetric .sub{margin:0}
+#tapAdaptive{color:var(--ice);font-weight:600}
+.rtHelp{margin:3px 0 8px 24px;font-size:12px;line-height:1.65;color:var(--muted)}
+.rtHelp summary{color:var(--ice);cursor:pointer}
+.rtHelp a{color:var(--ice)}
 #fireKeys .tapBar i{background:var(--good)}
 #sgReview{margin-top:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
 #sgReview summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;list-style:none;cursor:pointer;padding:11px 16px;color:var(--muted);font-size:13px}
@@ -157,9 +161,10 @@ header nav .drillLink{padding:10px 16px}
 <b>⟦Secondary fire key share|副开火键按下占比⟧</b><strong id="fireKeyPct"></strong>
 <span class="tapBar"><i id="fireKeyFill"></i></span><span class="sub" id="fireKeyNote"></span>
 </div>
-<div id="tapStats" class="sessionMetric" hidden title="⟦One attempt per jump with a forward pulse in the first 400 ms, including discarded clips. Two valid pulses after the final W overlap clear the conflict.|按每组起跳统计一次。起跳后 400 ms 内有前进脉冲即纳入，含未保留的片段。最后一次 W 重叠后仍有至少 2 次有效前进脉冲则免计。⟧">
-<b>⟦Tap Strafe · W conflicts|Tapstrafe · W 冲突率⟧</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
-<span class="sub" id="tapCounts"></span><span class="sub">⟦Full session including Lurch · Wheel up within 400 ms of a jump|全场 · 含 Lurch · 空格或滚轮跳后 400 ms 内上滚⟧</span>
+<div id="tapStats" class="sessionMetric" hidden title="⟦Full session including Lurch and discarded clips. For wheel jumps with every forward tick blocked, a W release within the displayed threshold after the last overlap is required. Two valid pulses after the last overlap within 400 ms clear the conflict.|全场含 Lurch 和未保留片段。滚轮跳后 400 ms 内上滚全部受阻时，仅在最后一次重叠后于本场阈值内松开 W 才计入尝试。重叠后在起跳 400 ms 内有至少 2 次有效前进脉冲则免计冲突。⟧">
+<b>⟦Tap Strafe · W conflicts|Tap Strafe · W 冲突率⟧</b><strong id="tapPct"></strong><span class="tapBar"><i id="tapFill"></i></span>
+<span class="sub" id="tapCounts"></span><span class="sub">⟦Full session · Includes Lurch|全场 · 含 Lurch⟧</span>
+<span id="tapAdaptive"></span><span class="sub" id="tapHistory"></span>
 </div>
 <details id="sgReview" hidden>
 <summary><strong>⟦Superglide · Session|Superglide · 全场⟧</strong><span>⟦SG pairs|SG 候选⟧<b id="sgCount"></b></span><span>⟦Est. success|预期成功率⟧<b id="sgChance"></b></span><span>⟦Peak interval|最常见间隔⟧<b id="sgPeak"></b></span><span>⟦Middle 80%|中间 80%⟧<b id="sgRange"></b></span></summary>
@@ -383,6 +388,10 @@ if(Number.isInteger(data.primaryFirePresses)){
 if(data.hasTapStats){
  const n=data.tapConflicts,total=data.tapAttempts;
  $('tapStats').hidden=false;
+ $('tapAdaptive').textContent='⟦Adaptive rate · W release |动态优化 · 本场 W 释放阈值 ⟧'+data.tapReleaseMs+' ms';
+ const ready=data.tapReviews>=3 && data.tapSamples>=20;
+ $('tapHistory').textContent=(ready?'⟦Calibrated|已校准⟧':'⟦Learning|学习中⟧')+' · '+quantity(data.tapReviews,'review','⟦| 场复盘⟧')+' / '+quantity(data.tapSamples,'sample','⟦| 个样本⟧')+' · ⟦Likely wheel returns excluded |已排除疑似回正 ⟧'+data.tapExcluded+'⟦| 次⟧';
+ $('tapHistory').title='⟦Starts at 40 ms. Uses up to 12 prior reviews with same-burst releases. After 3 reviews and 20 samples, changes by at most 2 ms per review. The threshold stays fixed during recording.|默认 40 ms。取最近 12 场有同段释放样本的复盘，满 3 场且累计 20 个样本后每场最多调整 2 ms。本场阈值固定，调整从下场生效。⟧';
  $('tapPct').textContent=percentage(n,total);
  $('tapPct').style.color=n?'var(--bad)':total?'var(--good)':'var(--muted)';
  $('tapFill').style.width=(total?100*n/total:0)+'%';
@@ -438,6 +447,9 @@ function drillLink(key,hits){
  const hand=key==='blocked'||key==='null';
  return '<a class="drillLink" href="apexmovement://train/'+(hand?'free':'turn')+'/'+start+'/'+(cw?'cw':'ccw')+'" title="⟦Launch the latest ApexMovement before first use|首次使用请先启动新版 ApexMovement⟧">'+(hand?'⟦Free practice|自由训练⟧':'⟦Left hand|左手训练⟧')+' ↗</a>';
 }
+const rtHelp=`<details class="rtHelp"><summary>⟦Magnetic keyboard · Release W sooner with Rapid Trigger|磁轴键盘 · 用 Rapid Trigger 让 W 更早复位⟧</summary>
+⟦In Wootility, select your forward key (W by default), enable Rapid Trigger and turn on Split Sensitivity. Gradually lower the upstroke distance so a small lift releases W before scrolling. The downstroke distance controls how far you press again to reactivate W. Leave it unchanged at first. If W releases unintentionally, increase the upstroke distance.|在 Wootility 中为前进键（默认 W）开启 Rapid Trigger，启用 Split Sensitivity（分开调整按下和抬起）。逐步减小抬起复位所需的行程，让 W 在上滚前更早松开。按下行程控制复位后再次触发所需的距离，可先保持不变。若长按时意外断触，调大抬起行程。⟧
+<a href="https://help.wooting.io/article/102-what-is-the-rapid-trigger-feature" target="_blank" rel="noreferrer">⟦Wooting guide|Wooting 官方说明⟧ ↗</a></details>`;
 let rankData=[],rankKey='',cursor=0;
 let moveFilter='',picked=null,moveRows=[];
 const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','⟦Slide|滑铲⟧'];
@@ -461,7 +473,7 @@ function dashboard(){
  drawMoves();
  const pool=strict?scope.filter(a=>!a.matched):scope;
  // Standalone moves count toward the all-actions denominator only.
- const standalone=strict?0:moveRows.filter(q=>!q.a).length;
+ const standalone=strict?0:moveRows.filter(q=>!q.a&&!q.m.excludedTap).length;
  const actionCount=pool.length+standalone;
  const problems=pool.filter(a=>a.events.some(e=>Object.hasOwn(causes,e.issue))).length;
  $('rankNote').textContent=quantity(actionCount,'attempt','⟦| 次尝试⟧') + (standalone?'⟦ (including |（含 ⟧'+quantity(standalone,'standalone movement','⟦| 个独立移动动作⟧')+'⟦)|）⟧':'')+' · '+problems+'⟦ affected. Each action counts once and may have multiple issues.| 个有问题　按动作去重，问题可重叠⟧';
@@ -474,7 +486,7 @@ function dashboard(){
  const head='<div class="drillRow"><div class="rankHead"><span></span><span>⟦Issue|问题⟧</span><span>⟦Hits|触发⟧</span><span>⟦Actions|动作⟧</span><span>⟦Of affected|问题动作中⟧</span><span>⟦Of all|全部动作中⟧</span></div><small style="text-align:center">⟦Practice|针对训练⟧</small></div>';
  $('ranks').innerHTML=rankData.length?head+rankData.map(({key,hits,n},i)=>
  '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="⟦Click to locate|点击逐条定位⟧"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
- share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,actionCount,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>').join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
+ share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,actionCount,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>'+(key==='blocked'?rtHelp:'')).join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
  const active=rankData.find(r=>r.key===rankKey)||rankData[0];
  $('tip').textContent=active?causes[active.key][1]+(rankKey?'':'⟦ Click a cause to locate it. | 点击原因可定位。⟧'):'⟦Boundary and late inputs are listed separately.|400 ms 边界和窗口外输入单独查看。⟧';
  if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">⟦#|第 ⟧'+(cursor+1)+' / '+active.hits.length+'⟦ · Click again for next| 处 · 再点查看下一处⟧</span>';

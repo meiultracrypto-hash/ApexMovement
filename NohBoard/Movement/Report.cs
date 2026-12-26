@@ -24,6 +24,8 @@
                                      gameSeen=data.gameSeen, detectedGame=data.detectedGame,
                                      activeMs=data.activeMs, movementInputs=data.movementInputs,
                                      hasTapStats=data.hasTapStats,tapAttempts=data.tapAttempts,tapConflicts=data.tapConflicts,
+                                     tapReleaseMs=data.tapReleaseMs,tapReviews=data.tapReviews,
+                                     tapSamples=data.tapSamples,tapExcluded=data.tapExcluded,
                                      sgCounts=data.sgCounts==null?null:data.sgCounts.ToArray(),sgFps=data.sgFps,
                                      sgJump=data.sgJump,sgCrouch=data.sgCrouch,
                                      primaryKeys=data.primaryKeys,hasCombat=data.hasCombat,

@@ -19,7 +19,7 @@ try {
     $win = Join-Path $stage "$id-windows.zip"
     $paths = git -c core.quotepath=false ls-tree --name-only -r $commit
     if ($LASTEXITCODE -or !$paths) { throw 'Cannot read source file list' }
-    $private = '(^|/)(Recordings|logs|artifacts|node_modules|\.git|bin|obj)/|(^|/)(ApexMovement(\.bindings)?\.json|\.env.*)$|\.(log|pdb|exe|dll|pfx|key|zip|bak|tmp)$'
+    $private = '(^|/)(Recordings|logs|artifacts|node_modules|\.git|bin|obj)/|(^|/)(ApexMovement(\.(bindings|preferences|tap))?\.json|\.env.*)$|\.(log|pdb|exe|dll|pfx|key|zip|bak|tmp)$'
     if ($paths -match $private) { throw 'Check source tree for runtime files, keys or binaries.' }
     git archive --format=zip -o $zip $commit
     if ($LASTEXITCODE) { throw 'Source export failed' }

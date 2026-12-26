@@ -22,6 +22,7 @@
     {
         public long at;
         public string name, detail;
+        public bool excludedTap;
     }
     public sealed class Attempt
     {
@@ -60,7 +61,10 @@
         public string[] primaryKeys;
         public bool hasCombat;
         public bool hasTapStats;
-        public int tapAttempts, tapConflicts;
+        public int tapAttempts, tapConflicts, tapExcluded, tapReviews, tapSamples;
+        public int tapReleaseMs=TapProfile.DefaultMs;
+        internal readonly int[] releaseBins=new int[TapProfile.BurstMs+1];
+        internal bool learned;
         public int[] sgCounts;
         public int sgFps;
         public string sgJump,sgCrouch;
@@ -308,23 +312,54 @@
 
         internal const int RecoveryCount=2;
 
-        // All jump groups reach this point. Count a burst once, independent of
-        // Lurch eligibility, route grading, and the later three-of-four slice cut.
-        private static void CountTap(Session session,Attempt a)
+        // Count before clip selection. A wheel return requires opposite physical
+        // wheel motions. Space jumps and remapped keyboard pulses are unaffected.
+        private static bool CountTap(Session session,Attempt a)
         {
-            int validAfter=0;
-            bool seen=false;
-            for(int i=a.events.Count-1;i>=0;i--){
-                var e=a.events[i];
-                if(e.key!="↑" || e.t<0 || e.t>=400)continue;
-                seen=true;
-                if(e.issue=="blocked"){
-                    if(validAfter<RecoveryCount)session.tapConflicts++;
-                    break;
+            int pulses=0,blocked=0,validAfter=0;
+            Stroke jump=null,lastBlocked=null,release=null,nextValid=null;
+            bool wheelOnly=true;
+            foreach(var e in a.events)
+            {
+                if(e.t<0)continue;
+                if(e.key=="W" && e.action=="up" && lastBlocked!=null && release==null)release=e;
+                if(e.t>=400)continue;
+                if(jump==null && (e.key=="↓" || e.key=="Space" && e.action=="down"))jump=e;
+                if(e.key!="↑")continue;
+                pulses++;
+                if(jump==null || jump.key!="↓" || jump.n==0 || Math.Sign(e.n)!=-Math.Sign(jump.n))wheelOnly=false;
+                if(e.issue=="blocked")
+                {
+                    blocked++;
+                    lastBlocked=e;
+                    release=nextValid=null;
+                    validAfter=0;
                 }
-                if(e.valid)validAfter++;
+                else if(e.valid)
+                {
+                    validAfter++;
+                    if(nextValid==null)nextValid=e;
+                }
             }
-            if(seen)session.tapAttempts++;
+            if(pulses==0)return true;
+            if(wheelOnly && lastBlocked!=null)
+            {
+                // The release may be observed beyond 400 ms. Only the intent
+                // filter uses it, never the Lurch or recovery calculations.
+                int delay=release==null?int.MaxValue:release.t-lastBlocked.t;
+                if(blocked==pulses && delay>session.tapReleaseMs)
+                {
+                    session.tapExcluded++;
+                    if(a.move!=null)a.move.excludedTap=true;
+                    return false;
+                }
+                // Independent of the current cutoff, one observation per jump.
+                if(release!=null && nextValid!=null && release.t<=nextValid.t &&
+                    nextValid.t-lastBlocked.t<=TapProfile.BurstMs)session.releaseBins[delay]++;
+            }
+            session.tapAttempts++;
+            if(blocked!=0 && validAfter<RecoveryCount)session.tapConflicts++;
+            return true;
         }
 
         // Opposing pairs count once per input, even if both axes cancel.
@@ -448,7 +483,7 @@
                 if(combined || scroll && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
             }
 
-            if(session!=null && wheel!=0)CountTap(session,a);
+            if(session!=null && wheel!=0 && !CountTap(session,a))return false;
             if(wheel==0 || a.turn<0 || a.origin=="") return false;
             int first=a.events.FindIndex(e=>e.key=="↓" || e.key=="Space" && e.action=="down");
             if(!RecognizeRoute(a,first)) return false;

@@ -201,6 +201,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Movement\Ui.cs" />
     <Compile Include="Movement\Analysis.cs" />
+    <Compile Include="Movement\TapProfile.cs" />
     <Compile Include="Movement\Trainer.cs" />
     <Compile Include="Movement\Trainer.Guide.cs" />
     <EmbeddedResource Include="Movement\Guide.png">

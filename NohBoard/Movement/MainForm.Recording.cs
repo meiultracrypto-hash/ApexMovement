@@ -182,6 +182,7 @@
             {
                 report=new Report();
                 analysis=new Analyzer();
+                TapProfile.Load().Apply(analysis.Data);
                 savedSlices=0;
                 input=new GameInput(analysis);
                 // An automatic launch has already seen this game. If the process
@@ -252,7 +253,9 @@
                 fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord && !closing;
                 recordItem.Text=Ui.T("Start recording","启动录制");
+                bool learned=TapProfile.Load().Complete(analysis.Data);
                 analysis=null;
+                if(!learned)MessageBox.Show(this,Ui.T("Review saved. The W release threshold could not be updated.","复盘已保存，W 释放阈值未能更新。"));
             }
             catch(Exception ex)
             {

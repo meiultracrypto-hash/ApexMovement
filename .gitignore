@@ -114,5 +114,6 @@ UpgradeLog*.XML
 ApexMovement.json
 ApexMovement.bindings.json
 ApexMovement.preferences.json*
+ApexMovement.tap.json*
 node_modules/
 __pycache__/

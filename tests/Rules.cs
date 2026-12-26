@@ -54,6 +54,34 @@ class Rules {
             Check(First(a).events.Single(e=>e.issue=="null").key=="↑","same-ms S and wheel counted once, wheel first "+wheelFirst);
         }
     }
+    static void AdaptiveTapRules(){
+        foreach(int delay in new[]{0,40,41,1000}){
+            var a=new Analyzer();
+            a.Input(0,"W","down");a.Input(0,"D","down");a.Input(10,"↓","wheel",-120);
+            a.Input(11,"D","up");a.Input(34,"A","down");
+            a.Input(50,"↑","wheel",120);a.Input(90,"↑","wheel",120);
+            if(delay<1000)a.Input(90+delay,"W","up");
+            a.Finish(800);
+            int kept=delay<=40?1:0;
+            Check(a.Data.tapReleaseMs==40 && a.Data.tapAttempts==kept && a.Data.tapConflicts==kept &&
+                a.Data.tapExcluded==1-kept && a.Total==0 && a.Data.slices.Single().attempts.Count==kept,
+                "last overlap, zero valid, exclude from ranking at delay "+delay);
+        }
+        var b=new Analyzer();
+        b.Input(0,"W","down");b.Input(1,"↓","wheel",-120);b.Input(390,"↑","wheel",120);
+        b.Input(410,"W","up");b.Input(411,"↑","wheel",120);b.Finish(850);
+        Check(b.Data.tapConflicts==1 && b.Data.tapAttempts==1,"late release informs intent but never rescues a pulse");
+        b=new Analyzer();b.Input(0,"↓","wheel",-120);b.Input(10,"↑","wheel",120);
+        b.Input(20,"W","down");b.Input(40,"↑","wheel",120);b.Finish(850);
+        Check(b.Data.tapConflicts==1 && b.Data.tapExcluded==0,"earlier valid input prevents return filtering");
+        foreach(int sign in new[]{-1,1}){
+            b=new Analyzer();b.Input(0,"W","down");b.Input(1,"↓","wheel",sign*120);b.Input(2,"↑","wheel",-sign*120);
+            b.ResetFocus(90);b.Input(91,"↓","wheel",0,"F");b.Input(92,"W","down");b.Input(93,"↑","wheel",120);
+            b.Input(510,"↓","wheel",-120);b.Input(530,"↑","wheel",0,"G");b.Finish(1400);
+            Check(b.Data.tapExcluded==1 && b.Data.tapConflicts==2 && b.Data.tapAttempts==2,
+                "physical wheel only, reversed bindings and key alternatives "+sign);
+        }
+    }
     static void TapRules(){
         var a=new Analyzer();
         a.Input(1,"↑","wheel");a.Input(10,"W","down");a.Input(50,"Space","down");
@@ -89,6 +117,7 @@ class Rules {
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
         CancellationRules();
         TapRules();
+        AdaptiveTapRules();
         var a=new Analyzer();
         a.Input(0,"W","down");a.Input(10,"Space","down");a.Input(20,"W","up");a.Input(65,"A","down");a.Input(200,"A","down");a.Finish(600);
         Check(a.Total==0 && !a.Data.slices[0].attempts.Any(),"ordinary jump / repeat / release excluded");

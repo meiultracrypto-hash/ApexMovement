@@ -9,6 +9,10 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'en');
  assert.equal(await p.innerText('.legend .effective'),'Active direction');
+ assert.match(await p.innerText('#tapAdaptive'),/Adaptive rate.*40 ms/);
+ await p.click('.rtHelp summary');
+ assert.match(await p.innerText('.rtHelp'),/Split Sensitivity.*upstroke.*downstroke/s);
+ await p.click('.rtHelp summary');
  assert.equal(await p.innerText('[data-cause="null"] span'),'Direction cancellation');
  assert.equal(await p.innerText('#fireKeyPct'),'—');
  assert.match(await p.innerText('#fireKeyNote'),/No fire key presses/);
@@ -61,6 +65,13 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.match(await p.getAttribute('#tapStats','title'),/至少 2 次/);
  assert.match(await p.evaluate(()=>causes.blocked[1]),/至少 2 次/);
  assert.equal(await p.innerText('#tapCounts'),'1 次冲突 / 12 次尝试');
+ assert.match(await p.innerText('#tapAdaptive'),/动态优化.*40 ms/);
+ assert.match(await p.innerText('#tapHistory'),/学习中.*已排除疑似回正 0 次/);
+ assert(await p.evaluate(()=>!('releaseBins' in data)&&document.querySelector('.rtHelp').previousElementSibling.querySelector('[data-cause="blocked"]')));
+ await p.click('.rtHelp summary');
+ assert.match(await p.innerText('.rtHelp'),/Rapid Trigger.*抬起复位.*再次触发/s);
+ await p.locator('#ranks').screenshot({path:path.join(process.cwd(),'rt-help.png')});
+ await p.click('.rtHelp summary');
  await p.locator('#tapStats').screenshot({path:path.join(process.cwd(),'tap.png')});
  await p.selectOption('#scope','slice');
  assert.equal(await p.innerText('#tapPct'),'8.3%');
@@ -115,7 +126,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  console.log('PASS wheel jump cadence boundaries, space, conflict and uncounted attempts');
  await p.locator('.layout').screenshot({path:path.join(process.cwd(),'review.png')});
  assert.equal(await p.locator('.slice').count(),4);assert.equal(await p.locator('.attempt').count(),4);
- assert.equal(await p.locator('#focus,#sub,#hint,#timing,#vectorReadout,details:not(#sgReview)').count(),0);
+ assert.equal(await p.locator('#focus,#sub,#hint,#timing,#vectorReadout,details:not(#sgReview):not(.rtHelp)').count(),0);
  assert.match(await p.innerText('#title'),/右 → 左 · 前旋/);
  assert.equal(await p.locator('#angleList button').count(),0);
  assert.equal(await p.locator('#vectorSteps button').filter({hasText:'45°'}).count(),4);
