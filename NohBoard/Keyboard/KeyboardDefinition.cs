@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -251,7 +252,7 @@ namespace ThoNohT.NohBoard.Keyboard
         public void Save()
         {
             var filename = Path.Combine(
-                Constants.ExePath,
+                Constants.DataPath,
                 Constants.KeyboardsFolder,
                 this.Category,
                 this.Name,
@@ -273,19 +274,13 @@ namespace ThoNohT.NohBoard.Keyboard
         public static KeyboardDefinition Load(string category, string name)
         {
             var categoryPath = FileHelper.FromKbs(category);
-            if (!categoryPath.Exists)
-                throw new ArgumentException($"Category {category} does not exist.");
-
             var keyboardPath = Path.Combine(categoryPath.FullName, name);
-            if (!Directory.Exists(keyboardPath))
-                throw new ArgumentException($"Keyboard {name} does not exist.");
-
             var filePath = Path.Combine(keyboardPath, Constants.DefinitionFilename);
-            if (!File.Exists(filePath))
+            if (!BundledFiles.Exists(filePath))
                 throw new Exception($"Keyboard definition file not found for {category}/{name}.");
 
             // Version check
-            var readLines = File.ReadLines(filePath);
+            var readLines = BundledFiles.Lines(filePath);
             var versionLine = readLines.SingleOrDefault(l => l.Contains("\"Version\": "));
             if (versionLine == null) throw new Exception("Keyboard does not contain version information.");
             int version;

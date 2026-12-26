@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
 /*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
@@ -192,10 +193,7 @@ namespace ThoNohT.NohBoard.Forms
             // Load the list of global styles
             var globalStylesRoot = FileHelper.FromKbs(Constants.GlobalStylesFolder);
 
-            if (!globalStylesRoot.Exists)
-                globalStylesRoot.Create();
-
-            this.globalStyles = globalStylesRoot.EnumerateFiles()
+            this.globalStyles = BundledFiles.Files(globalStylesRoot)
                 .Where(x => x.Extension == KeyboardStyle.StyleExtension)
                 .Select(
                     x => new StyleInfo
@@ -207,12 +205,9 @@ namespace ThoNohT.NohBoard.Forms
 
             var root = FileHelper.FromKbs();
 
-            // If there are no keyboard files, no initialization is required.
-            if (!root.Exists) return;
-
             this.CategoryCombo.Items.Clear();
             this.CategoryCombo.Items.AddRange(
-                root.EnumerateDirectories()
+                BundledFiles.Folders(root)
                     .Select(x => (object)x.Name).Where(x => (string)x != Constants.GlobalStylesFolder).ToArray());
 
             if (GlobalSettings.Settings.LoadedCategory != null)
@@ -250,6 +245,8 @@ namespace ThoNohT.NohBoard.Forms
         {
             if (this.SelectedDefinition == null) return;
 
+            var directory=FileHelper.FromKbs(this.SelectedCategory,this.SelectedDefinition);
+            if(!directory.Exists)return;
             var result = MessageBox.Show(
                 $"Are you sure you want to delete {this.SelectedCategory}/{this.SelectedDefinition}?",
                 "Delete definition",
@@ -258,7 +255,7 @@ namespace ThoNohT.NohBoard.Forms
             if (result != DialogResult.Yes)
                 return;
 
-            FileHelper.FromKbs(this.SelectedCategory, this.SelectedDefinition).Delete(true);
+            directory.Delete(true);
             this.LoadKeyboardForm_Load(null, null);
         }
 
@@ -270,6 +267,8 @@ namespace ThoNohT.NohBoard.Forms
         {
             try
             {
+                if(this.SelectedDefinition==null)return;
+                this.mnuDeleteDefinition.Enabled=FileHelper.FromKbs(this.SelectedCategory,this.SelectedDefinition).Exists;
                 var kbDef = KeyboardDefinition.Load(this.SelectedCategory, this.SelectedDefinition);
 
                 this.LoadStyles();
@@ -321,12 +320,10 @@ namespace ThoNohT.NohBoard.Forms
         private void PopulateKeyboards()
         {
             var root = FileHelper.FromKbs(this.SelectedCategory);
-            if (!root.Exists) return;
-
             this.DefinitionsList.Items.Clear();
             this.DefinitionsList.Items.AddRange(
-                root.EnumerateDirectories()
-                    .Where(x => File.Exists(Path.Combine(x.FullName, Constants.DefinitionFilename)))
+                BundledFiles.Folders(root)
+                    .Where(x => BundledFiles.Exists(Path.Combine(x.FullName, Constants.DefinitionFilename)))
                     .Select(x => (object)x.Name)
                     .ToArray());
 
@@ -347,7 +344,7 @@ namespace ThoNohT.NohBoard.Forms
 
             var specificStylesRoot = FileHelper.FromKbs(this.SelectedCategory, this.SelectedDefinition);
 
-            var specificStyles = specificStylesRoot.EnumerateFiles()
+            var specificStyles = BundledFiles.Files(specificStylesRoot)
                 .Where(x => x.Extension == KeyboardStyle.StyleExtension)
                 .Select(
                     x => new StyleInfo

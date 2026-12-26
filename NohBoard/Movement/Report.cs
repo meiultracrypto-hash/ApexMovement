@@ -1,4 +1,5 @@
-﻿namespace ThoNohT.NohBoard.Movement
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+namespace ThoNohT.NohBoard.Movement
 {
     using System;
     using System.IO;
@@ -9,7 +10,7 @@
 
     internal sealed class Report
     {
-        public static readonly string Folder = Path.Combine(Constants.ExePath,"Recordings");
+        public static readonly string Folder = Path.Combine(Constants.DataPath,"Recordings");
         public readonly string FileName;
         private Task writing=Task.FromResult(0);
         public Report()

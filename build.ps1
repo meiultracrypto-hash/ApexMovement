@@ -9,7 +9,7 @@ if (!$IsWindows) { throw 'ApexMovement requires Windows and .NET Framework.' }
 $fx = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319'
 $root = $PSScriptRoot
 $obj = Join-Path $root 'artifacts/obj'
-$out = Join-Path $root 'artifacts/bin'
+$out = Join-Path $root 'artifacts/single'
 foreach ($dir in $obj, $out) { [void][Directory]::CreateDirectory($dir) }
 $compiler = Join-Path $obj 'CompileResources.exe'
 & "$fx/csc.exe" /nologo /r:System.Windows.Forms.dll "/out:$compiler" "$root\tools\CompileResources.cs"
@@ -33,14 +33,24 @@ function Build-ApexAssembly([string]$project) {
     foreach ($item in $xml.SelectNodes("//*[local-name()='Reference']")) {
         $refs.Add([MetadataReference]::CreateFromFile("$fx/$($item.Include).dll"))
     }
-    foreach ($item in $xml.SelectNodes("//*[local-name()='ProjectReference']")) {
-        [xml]$dependency = [File]::ReadAllText((Join-Path $dir $item.Include))
-        $dll = $dependency.Project.PropertyGroup[0].AssemblyName
-        $refs.Add([MetadataReference]::CreateFromFile("$out/$dll.dll"))
-    }
     $resources = [Collections.Generic.List[ResourceDescription]]::new()
     $pairs = @()
     foreach ($item in $xml.SelectNodes("//*[local-name()='EmbeddedResource']")) {
+        if ($item.Include.Contains('*')) {
+            # Resolve the two asset trees in a stable order, including nested layouts.
+            $folder = $item.Include.Split('\')[1]
+            if ($folder -notin 'keyboards','LICENSES') { throw 'Unexpected bundle folder.' }
+            $assets = Join-Path $root $folder
+            $pattern = [Path]::GetFileName($item.Include)
+            $files = [string[]][Directory]::GetFiles($assets,$pattern,[SearchOption]::AllDirectories)
+            [Array]::Sort($files,[StringComparer]::Ordinal)
+            foreach ($asset in $files) {
+                $relative = [Path]::GetRelativePath($root,$asset)
+                $open = { return [IO.File]::OpenRead($asset) }.GetNewClosure()
+                $resources.Add([ResourceDescription]::new("Bundle\$relative",[Func[Stream]]$open,$true))
+            }
+            continue
+        }
         $file = Join-Path $dir $item.Include
         $logical = $item.LogicalName
         if ($file.EndsWith('.resx')) {
@@ -80,7 +90,4 @@ function Build-ApexAssembly([string]$project) {
     Write-Host "Built $target ($($resources.Count) resources)"
 }
 
-foreach ($project in 'clipper_library','Hooking','NohBoard') { Build-ApexAssembly $project }
-foreach ($item in 'keyboards','LICENSES','AUTHORS.md','LICENSE','THIRD_PARTY_NOTICES.md') {
-    Copy-Item -LiteralPath (Join-Path $root $item) -Destination $out -Recurse -Force
-}
+Build-ApexAssembly 'NohBoard'

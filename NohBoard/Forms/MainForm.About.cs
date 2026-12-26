@@ -1,3 +1,4 @@
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 namespace ThoNohT.NohBoard.Forms
 {
     using System;
@@ -31,6 +32,7 @@ namespace ThoNohT.NohBoard.Forms
                 AddNotice(tabs, "GNU GPL v2", "LICENSE");
                 AddNotice(tabs, Ui.T("Contributors","贡献者"), "AUTHORS.md");
                 AddNotice(tabs, Ui.T("Third-party notices","第三方声明"), "THIRD_PARTY_NOTICES.md");
+                AddNotice(tabs,Ui.T("Privacy","隐私说明"),@"docs\PRIVACY.md");
                 window.Controls.Add(tabs);
                 window.Controls.Add(summary);
                 window.ShowDialog(this);
@@ -39,12 +41,14 @@ namespace ThoNohT.NohBoard.Forms
 
         private static void AddNotice(TabControl tabs, string title, string filename)
         {
-            var path = Path.Combine(Constants.ExePath, filename);
-            string text;
-            try { text = File.ReadAllText(path); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            string text=Extra.BundledFiles.Notice(filename);
+            if(filename=="AUTHORS.md")
+                text=Ui.T("Corresponding source","对应源码")+"\r\nhttps://github.com/meiultracrypto-hash/ApexMovement/releases/tag/"+ApexBuild.Display+"\r\n\r\n"+text;
+            if(filename=="THIRD_PARTY_NOTICES.md")
             {
-                text = Ui.T("Cannot read ","无法读取 ") + filename + Ui.T(". Check that all files were extracted.\r\n","。请检查是否已完整解压程序。\r\n") + e.Message;
+                foreach(var license in typeof(MainForm).Assembly.GetManifestResourceNames())
+                    if(license.StartsWith(@"Bundle\LICENSES\",StringComparison.Ordinal))
+                        text+="\n\n"+Path.GetFileName(license)+"\n"+Extra.BundledFiles.Notice(license.Substring(@"Bundle\".Length));
             }
             var page = new TabPage(title);
             page.Controls.Add(new TextBox

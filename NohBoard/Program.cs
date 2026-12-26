@@ -1,6 +1,7 @@
-﻿// ApexMovement, 2026-12-23: localize training link diagnostics.
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// ApexMovement, 2026-12-23: localize training link diagnostics.
 // Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
-// Handle training links and launch the trainer when overlay resources are absent.
+// Handle training links and open the full overlay on ordinary startup.
 // Local snapshot last modified 2026-12-20. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
 /*
@@ -51,14 +52,6 @@ namespace ThoNohT.NohBoard
                 }
                 var linkError=Movement.Trainer.RegisterLink();
                 if(linkError!="")MessageBox.Show(Ui.T("Review links are unavailable. Open Training from the context menu.\n","复盘跳转不可用，仍可从右键菜单打开训练场。\n")+linkError,"ApexMovement");
-                // A copied executable can still provide training without the overlay data files.
-                var root=AppDomain.CurrentDomain.BaseDirectory;
-                if(!System.IO.File.Exists(System.IO.Path.Combine(root,"NohBoard.Hooking.dll")) ||
-                   !System.IO.File.Exists(System.IO.Path.Combine(root,"clipper_library.dll")) ||
-                   !System.IO.Directory.Exists(System.IO.Path.Combine(root,"keyboards"))){
-                    using(var trainer=new Movement.Trainer())Application.Run(trainer);
-                    return;
-                }
                 Application.Run(new MainForm());
             });
         }

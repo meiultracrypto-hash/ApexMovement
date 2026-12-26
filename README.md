@@ -4,7 +4,7 @@
 
 > 本项目衍生自 **Eric “ThoNohT” Bataille** 及贡献者开发的 [NohBoard](https://github.com/ThoNohT/NohBoard)，基于 [v1.3.0](https://github.com/ThoNohT/NohBoard/tree/v1.3.0)。由 [meiultracrypto-hash](https://github.com/meiultracrypto-hash) 独立开发和维护，属非官方衍生发行。与 NohBoard 官方、EA、Respawn 和 apexmovement.tech 无隶属或背书关系。
 
-[快速开始](#快速开始) · [构建与测试](docs/BUILD.md) · [数据与隐私](docs/PRIVACY.md) · [贡献者](AUTHORS.md) · [GPL v2](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
+[下载 Windows 单文件 EXE](https://github.com/meiultracrypto-hash/ApexMovement/releases/latest/download/ApexMovement.exe) · [源码与校验值](https://github.com/meiultracrypto-hash/ApexMovement/releases/latest) · [快速开始](#快速开始) · [构建与测试](docs/BUILD.md) · [数据与隐私](docs/PRIVACY.md) · [贡献者](AUTHORS.md) · [GPL v2](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
 ![左手训练示例，右向左前旋时点按 S，保留 A 并配合滚轮前进](docs/images/front.png)
 
@@ -31,18 +31,15 @@
 
 ## 快速开始
 
-当前源码版本为 2.4.5。公开发行前仍有[来源与授权项目](THIRD_PARTY_NOTICES.md)待核实。可在 Windows 上从仓库根目录执行以下命令。
+在 Windows 上下载 [ApexMovement.exe](https://github.com/meiultracrypto-hash/ApexMovement/releases/latest/download/ApexMovement.exe)，直接运行。已在 Windows 11、.NET Framework 4.8 系列上测试。复盘使用默认浏览器。上游来源说明见[第三方声明](THIRD_PARTY_NOTICES.md)。
 
-```powershell
-pwsh -NoProfile -File .\build.ps1
-pwsh -NoProfile -File .\tests\run.ps1
-```
-
-1. 在可写目录中保留完整的 `artifacts\bin` 文件夹，运行 `ApexMovement.exe`。默认英文。未录制时可右键选择 **Language → 简体中文**，偏好会保存在程序目录。新复盘使用这次录制的语言，已有 HTML 不变。首次打开若没有布局，右键选择 **Load Keyboard**，例如 `joao7yt / fps` 和 `clean-black_clean-white`。
+1. 首次启动使用内置的 `joao7yt / fps` 布局和 `clean-black_clean-white` 样式。右键选择 **Load Keyboard** 切换布局。默认英文。未录制时可在 **Language → 简体中文** 切换语言。新复盘使用录制时的语言，已有 HTML 不变。
 2. 在 **Recording keybinds / 录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。Superglide 单独设置，默认空格和左 Ctrl、144 FPS。
 3. 右键选择 **Start recording / 启动录制**，或勾选 **Auto-record when Apex starts / 检测到 Apex 时自动录制**（默认关闭）。启用时若 Apex 已在运行会立即开始。黄点表示等待游戏，蓝点表示游戏在后台，红点表示正在记录游戏前台输入。
 4. 退出 Apex 或选择 **Stop recording / 关闭录制** 会保存并打开本地 HTML。切出游戏只暂停前台采集。手动停止后，本次游戏进程不会自动重录，仍可手动开始。也可以使用 **查看最近复盘** 或 **打开录制目录**。
 5. 不开游戏时可直接进入 **训练场**。Enter 开始，Esc 停止或退出，长按 R 清空训练统计。首次从浏览器跳转可能需要确认打开本地应用。
+
+新安装的数据存放在 `%LOCALAPPDATA%\ApexMovement`。升级时退出旧程序，将新版 EXE 放在原目录即可继续使用原有设置和录制。自定义布局可以覆盖同名内置资源。自行编译请参阅[构建说明](docs/BUILD.md)，产物为 `artifacts\single\ApexMovement.exe`。
 
 **副开火键按下占比**　录制前在右键菜单勾选 **Track secondary fire key share / 统计副开火键按下占比**（默认关闭）。复盘按全场 Apex 前台的副键按下次数 ÷ 主副开火键总按下次数计算，包含未保留的片段。两键分别计数，按住不重复计数。该比例反映按键使用情况，无法推断实际发射的子弹数。
 

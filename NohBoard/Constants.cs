@@ -1,5 +1,6 @@
-﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
-// Use a separate configuration file next to the executable.
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+// Keep existing configuration files when upgrading in place.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
 /*
@@ -23,6 +24,7 @@ namespace ThoNohT.NohBoard
 {
     using System;
     using System.Drawing;
+    using System.IO;
     using System.Windows.Forms;
 
     /// <summary>
@@ -68,12 +70,22 @@ namespace ThoNohT.NohBoard
         /// <summary>
         /// The filename of the settings file.
         /// </summary>
-        public static string SettingsFilename => System.IO.Path.Combine(ExePath,"ApexMovement.json");
+        public static string SettingsFilename => System.IO.Path.Combine(DataPath,"ApexMovement.json");
 
         /// <summary>
-        /// Returns the path this executable is running in.
+        /// User data stays beside an existing installation. A fresh copy uses LocalAppData.
         /// </summary>
-        public static string ExePath => AppDomain.CurrentDomain.BaseDirectory;
+        public static string DataPath { get; } = ResolveDataPath();
+
+        private static string ResolveDataPath()
+        {
+            string root=AppDomain.CurrentDomain.BaseDirectory;
+            foreach(var name in new[]{"ApexMovement.json","ApexMovement.bindings.json","ApexMovement.preferences.json","ApexMovement.tap.json"})
+                if(File.Exists(Path.Combine(root,name)))return root;
+            if(Directory.Exists(Path.Combine(root,"Recordings")) || Directory.Exists(Path.Combine(root,KeyboardsFolder)))return root;
+            return Directory.CreateDirectory(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ApexMovement")).FullName;
+        }
 
         /// <summary>
         /// The brush to use for the background of highlighted elements.

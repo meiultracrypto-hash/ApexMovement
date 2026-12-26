@@ -1,3 +1,4 @@
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 // Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
 // Clean the edges of mouse artwork when drawing on a transparent canvas.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
@@ -45,7 +46,11 @@ namespace ThoNohT.NohBoard.Extra
         {
             var specificPath = FileHelper.GetStyleImagePath(filename);
             if (!Buffer.ContainsKey(specificPath))
-                Buffer.Add(specificPath, Image.FromFile(specificPath));
+            {
+                using (var stream = BundledFiles.Open(specificPath))
+                using (var image = Image.FromStream(stream))
+                    Buffer.Add(specificPath, new Bitmap(image));
+            }
 
             var original = Buffer[specificPath];
             if (!TransparentCanvas || GlobalSettings.Settings.LoadedGlobalStyle ||

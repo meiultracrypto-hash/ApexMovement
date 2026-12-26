@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -53,9 +54,9 @@ namespace ThoNohT.NohBoard.Extra
         /// <returns>The deserialized object.</returns>
         public static T Deserialize<T>(string filename) where T: class
         {
-            if (!File.Exists(filename)) return null;
+            if (!BundledFiles.Exists(filename)) return null;
 
-            using (var fileStream = new FileStream(filename, FileMode.Open))
+            using (var fileStream = BundledFiles.Open(filename))
             {
                 var serializer = new DataContractJsonSerializer(typeof(T));
                 using (var reader = JsonReaderWriterFactory.CreateJsonReader(
@@ -124,7 +125,7 @@ namespace ThoNohT.NohBoard.Extra
         /// <returns>The specified <see cref="DirectoryInfo"/>.</returns>
         public static DirectoryInfo FromKbs(params string[] parts)
         {
-            var array = new List<string> { Constants.ExePath, Constants.KeyboardsFolder };
+            var array = new List<string> { Constants.DataPath, Constants.KeyboardsFolder };
             array.AddRange(parts);
             return new DirectoryInfo(Path.Combine(array.ToArray()));
         }
@@ -136,7 +137,7 @@ namespace ThoNohT.NohBoard.Extra
         /// <returns>A value indicating whether the image exists.</returns>
         public static bool StyleImageExists(string fileName)
         {
-            return File.Exists(GetStyleImagePath(fileName));
+            return BundledFiles.Exists(GetStyleImagePath(fileName));
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+/*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -212,7 +213,7 @@ namespace ThoNohT.NohBoard.Keyboard
 
             var currentPath = global ? Constants.GlobalStylesFolder : $"{cDef.Category}/{cDef.Name}";
 
-            if (!File.Exists(filePath))
+            if (!BundledFiles.Exists(filePath))
                 throw new Exception($"Style file not found for {currentPath}/{name}.");
 
             var kbStyle = FileHelper.Deserialize<KeyboardStyle>(filePath);

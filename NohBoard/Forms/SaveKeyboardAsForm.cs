@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
 /*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
@@ -62,10 +63,7 @@ namespace ThoNohT.NohBoard.Forms
         {
             var root = FileHelper.FromKbs();
 
-            // If there are no keyboard files, no initialization is required.
-            if (!root.Exists) return;
-
-            this.CategoryCombo.Items.AddRange(root.EnumerateDirectories().Select(x => (object)x.Name).ToArray());
+            this.CategoryCombo.Items.AddRange(BundledFiles.Folders(root).Select(x => (object)x.Name).ToArray());
 
             this.CategoryCombo.Text = GlobalSettings.Settings.LoadedCategory;
             this.DefinitionCombo.Text = GlobalSettings.Settings.LoadedKeyboard;
@@ -78,10 +76,8 @@ namespace ThoNohT.NohBoard.Forms
         private void PopulateKeyboards(string category)
         {
             var root = FileHelper.FromKbs(category);
-            if (!root.Exists) return;
-
             this.DefinitionCombo.Items.Clear();
-            this.DefinitionCombo.Items.AddRange(root.EnumerateDirectories().Select(x => (object)x.Name).ToArray());
+            this.DefinitionCombo.Items.AddRange(BundledFiles.Folders(root).Select(x => (object)x.Name).ToArray());
         }
 
         /// <summary>
@@ -119,7 +115,7 @@ namespace ThoNohT.NohBoard.Forms
             }
 
             // Check if the name already exists.
-            if (FileHelper.FromKbs(this.SelectedCategory, this.SelectedDefinition).Exists)
+            if (BundledFiles.Exists(FileHelper.FromKbs(this.SelectedCategory, this.SelectedDefinition, Constants.DefinitionFilename).FullName))
             {
                 var result = MessageBox.Show(
                     $"Keyboard {this.SelectedCategory}/{this.SelectedDefinition} already exists, " +

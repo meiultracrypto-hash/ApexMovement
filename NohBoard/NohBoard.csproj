@@ -1,4 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- ApexMovement, 2026-12-26: link Clipper and Hooking sources and embed the layout and notice files. -->
 <!-- ApexMovement, 2026-12-22: add the project icon and license viewer. -->
 <!-- ApexMovement, 2026-12-22: compile checked-in version sources without gotri or ValueTuple. -->
 <!--
@@ -284,14 +285,39 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\clipper_library\clipper_library.csproj">
-      <Project>{9b062971-a88e-4a3d-b3c9-12b78d15fa66}</Project>
-      <Name>clipper_library</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\Hooking\Hooking.csproj">
-      <Project>{bd97715c-f215-4464-aa84-ad0c5fb5f0dc}</Project>
-      <Name>Hooking</Name>
-    </ProjectReference>
+    <Compile Include="..\Hooking\CircleBuffer.cs"><Link>Hooking\CircleBuffer.cs</Link></Compile>
+    <Compile Include="..\Hooking\Interop\FunctionImports.cs"><Link>Hooking\Interop\FunctionImports.cs</Link></Compile>
+    <Compile Include="..\Hooking\Interop\HookManager.cs"><Link>Hooking\Interop\HookManager.cs</Link></Compile>
+    <Compile Include="..\Hooking\StateBase.cs"><Link>Hooking\StateBase.cs</Link></Compile>
+    <Compile Include="..\Hooking\KeyboardState.cs"><Link>Hooking\KeyboardState.cs</Link></Compile>
+    <Compile Include="..\Hooking\MouseKeyCode.cs"><Link>Hooking\MouseKeyCode.cs</Link></Compile>
+    <Compile Include="..\Hooking\MouseScrollKeyCode.cs"><Link>Hooking\MouseScrollKeyCode.cs</Link></Compile>
+    <Compile Include="..\Hooking\MouseState.cs"><Link>Hooking\MouseState.cs</Link></Compile>
+    <Compile Include="..\Hooking\Interop\Defines.cs"><Link>Hooking\Interop\Defines.cs</Link></Compile>
+    <Compile Include="..\Hooking\Interop\Structs.cs"><Link>Hooking\Interop\Structs.cs</Link></Compile>
+    <Compile Include="..\Hooking\Interop\HookManager.Public.cs"><Link>Hooking\Interop\HookManager.Public.cs</Link></Compile>
+    <Compile Include="..\clipper_library\clipper.cs"><Link>clipper_library\clipper.cs</Link></Compile>
+    <Compile Include="Extra\BundledFiles.cs" />
+    <EmbeddedResource Include="..\keyboards\**\*.json">
+      <LogicalName>Bundle\keyboards\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\keyboards\**\*.png">
+      <LogicalName>Bundle\keyboards\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\keyboards\**\*.style">
+      <LogicalName>Bundle\keyboards\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\LICENSES\*.txt">
+      <LogicalName>Bundle\LICENSES\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\AUTHORS.md"><LogicalName>Bundle\AUTHORS.md</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\LICENSE"><LogicalName>Bundle\LICENSE</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\THIRD_PARTY_NOTICES.md"><LogicalName>Bundle\THIRD_PARTY_NOTICES.md</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\docs\PRIVACY.md"><LogicalName>Bundle\docs\PRIVACY.md</LogicalName></EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <Content Include="ApexMovement.ico" />

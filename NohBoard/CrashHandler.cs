@@ -1,4 +1,5 @@
-﻿/*
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+/*
 Copyright (C) 2018 by Eric Bataille <e.c.p.bataille@gmail.com>
 
 This program is free software: you can redistribute it and/or modify
@@ -133,12 +134,12 @@ namespace ThoNohT.NohBoard
             var counter = 1;
             var fileName = $"{DateTime.Now:yyyyMMdd-hhmmss.fffffff}{counter}.log";
 
-            while (File.Exists(Path.Combine("logs", fileName))) {
+            while (File.Exists(Path.Combine(Constants.DataPath, "logs", fileName))) {
                 counter += 1;
                 fileName = $"A{counter}";
             }
 
-            var file = new FileInfo(Path.Combine("logs", fileName));
+            var file = new FileInfo(Path.Combine(Constants.DataPath, "logs", fileName));
 
             if (!file.Directory.Exists) file.Directory.Create();
 

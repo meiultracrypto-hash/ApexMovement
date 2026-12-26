@@ -1,4 +1,5 @@
-﻿namespace ThoNohT.NohBoard.Movement
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+namespace ThoNohT.NohBoard.Movement
 {
     using System;
     using System.Drawing;
@@ -20,7 +21,7 @@
         internal static bool CanBindGlide(int code){
             return code>0&&code<=Up&&code!=255&&code!=13&&code!=27&&code!=82;
         }
-        internal static string FileName {get{return Path.Combine(Constants.ExePath,"ApexMovement.bindings.json");}}
+        internal static string FileName {get{return Path.Combine(Constants.DataPath,"ApexMovement.bindings.json");}}
         internal static int VirtualKey(int vk,int scan,bool ext)
         {
             if(vk==16)return scan==54?161:160;

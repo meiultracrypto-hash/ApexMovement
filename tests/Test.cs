@@ -134,6 +134,14 @@ class Test {
         var bg=new Form{StartPosition=FormStartPosition.Manual, Bounds=new Rectangle(10,10,780,580),BackColor=Color.Pink};
         bg.Show();
         f=new MainForm();f.Show();Pump();Print();
+        using(var selector=new LoadKeyboardForm()){
+            selector.Show(f);Pump();
+            var fields=BindingFlags.Instance|BindingFlags.NonPublic;
+            var list=(ListBox)typeof(LoadKeyboardForm).GetField("DefinitionsList",fields).GetValue(selector);
+            var styles=(ListBox)typeof(LoadKeyboardForm).GetField("StyleList",fields).GetValue(selector);
+            Check(list.Items.Contains("fps") && styles.Items.Count>=13,"bundled layouts and styles in selector");
+            selector.Close();
+        }
         TestLifecycle();
         bool notices=false;
         using(var timer=new System.Windows.Forms.Timer{Interval=100}) {
@@ -143,7 +151,7 @@ class Test {
                 timer.Stop();
                 var tabs=dialog.Controls.OfType<TabControl>().Single();
                 var documents=tabs.TabPages.Cast<TabPage>().Select(x=>x.Controls[0].Text).ToArray();
-                notices=documents.Length==3 && documents[0].Contains("GNU GENERAL PUBLIC LICENSE") &&
+                notices=documents.Length==4 && documents[3].Contains("ApexMovement.tap.json") && documents[2].Contains("BSL-1.0.txt") && documents[0].Contains("GNU GENERAL PUBLIC LICENSE") &&
                     documents[1].Contains("Eric") && documents[2].Contains("Clipper");
                 dialog.Close();
             };

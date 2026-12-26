@@ -2,20 +2,23 @@
 param([switch]$Desktop, [switch]$Browser)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$bin = Join-Path $root 'artifacts/bin'
+$bin = Join-Path $root 'artifacts/single'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 $work = Join-Path $root ('artifacts/tests/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 Write-Host "Isolated test directory $work"
-foreach ($file in 'ApexMovement.exe','NohBoard.Hooking.dll','clipper_library.dll','keyboards','LICENSE','AUTHORS.md','THIRD_PARTY_NOTICES.md') {
-    Copy-Item -LiteralPath (Join-Path $bin $file) -Destination $work -Recurse
-}
+Copy-Item -LiteralPath "$bin/ApexMovement.exe" -Destination $work
+# Select the legacy writable data location for isolated test fixtures.
+[void][IO.Directory]::CreateDirectory("$work/Recordings")
 function Build-Test([string]$target, [string[]]$sources) {
-    & $csc /nologo /codepage:65001 /platform:x86 /r:ApexMovement.exe /r:NohBoard.Hooking.dll "/out:$target.exe" @sources
+    & $csc /nologo /codepage:65001 /platform:x86 /r:ApexMovement.exe "/out:$target.exe" @sources
     if ($LASTEXITCODE) { throw "$target compilation failed" }
 }
 Push-Location -LiteralPath $work
 try {
+    Build-Test Bundle @("$PSScriptRoot\Bundle.cs")
+    & .\Bundle.exe "$root"
+    if ($LASTEXITCODE) { throw 'Single file asset verification failed' }
     # Exercise the English default first. Preserve the original Chinese regression suite.
     Build-Test Demo @("$PSScriptRoot\Demo.cs")
     & .\Demo.exe en

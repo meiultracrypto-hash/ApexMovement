@@ -1,3 +1,4 @@
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 namespace ThoNohT.NohBoard
 {
     using System;
@@ -13,7 +14,7 @@ namespace ThoNohT.NohBoard
         [DataMember] internal bool AutoRecord;
         [DataMember] internal bool TrackFireKeys;
         [DataMember] internal string Language = "en";
-        private static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ApexMovement.preferences.json");
+        private static readonly string FileName = Path.Combine(Constants.DataPath,"ApexMovement.preferences.json");
         internal static Ui Current { get; private set; } = Load();
         internal static bool Chinese => Current.Language=="zh-CN";
         internal static string T(string en,string zh) => Chinese ? zh : en;

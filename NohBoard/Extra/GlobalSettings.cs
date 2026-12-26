@@ -1,4 +1,5 @@
-﻿// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// Modified for ApexMovement by meiultracrypto-hash (NohBoard v1.3.0).
 // Store transparency and automatic frame visibility preferences.
 // Local snapshot last modified 2026-12-19. Imported and documented 2026-12-22.
 // Earlier individual edit dates are unavailable. See THIRD_PARTY_NOTICES.md.
@@ -251,7 +252,10 @@ namespace ThoNohT.NohBoard.Extra
             // Only load if the file exists.
             if (!File.Exists(Constants.SettingsFilename))
             {
-                Settings = new GlobalSettings();
+                Settings = new GlobalSettings {
+                    LoadedCategory="joao7yt", LoadedKeyboard="fps", LoadedStyle="clean-black_clean-white",
+                    TransparentBackground=true
+                };
                 return true;
             }
 

@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
+﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+// ApexMovement, 2026-12-23: add Simplified Chinese control labels.
 /*
 Copyright (C) 2016 by Eric Bataille <e.c.p.bataille@gmail.com>
 
@@ -86,11 +87,8 @@ namespace ThoNohT.NohBoard.Forms
 
             var root = new DirectoryInfo(this.rootPath);
 
-            // If there are no style files, no initialization is required.
-            if (!root.Exists) return;
-
             this.StyleCombo.Items.AddRange(
-                root.EnumerateFiles().Where(x => x.Extension == KeyboardStyle.StyleExtension)
+                BundledFiles.Files(root).Where(x => x.Extension == KeyboardStyle.StyleExtension)
                     .Select(x => (object)x.Name.Substring(0, x.Name.Length - KeyboardStyle.StyleExtension.Length))
                     .ToArray());
 
@@ -114,7 +112,7 @@ namespace ThoNohT.NohBoard.Forms
                 return;
 
             // Check if the name already exists.
-            if (File.Exists(Path.Combine(this.rootPath, $"{this.SelectedStyle}{KeyboardStyle.StyleExtension}")))
+            if (BundledFiles.Exists(Path.Combine(this.rootPath, $"{this.SelectedStyle}{KeyboardStyle.StyleExtension}")))
             {
                 var result = MessageBox.Show(
                     $"Style {this.SelectedStyle} already exists, do you want to overwrite it?",

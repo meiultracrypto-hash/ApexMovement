@@ -1,6 +1,6 @@
 # Windows 构建与验证
 
-推荐在可写且全新的目录里解压源码。构建脚本从三个项目文件读取源文件、程序集引用和资源清单。它使用 PowerShell 自带的 Roslyn 编译程序集，使用 Windows .NET Framework 的 C# 编译器生成资源工具。无需旧版程序、预编译项目 DLL、Git 历史、Visual Studio 或 NuGet 还原。
+推荐在可写且全新的目录里解压源码。构建脚本从主项目读取源文件、程序集引用和资源清单。它使用 PowerShell 自带的 Roslyn 编译程序集，使用 Windows .NET Framework 的 C# 编译器生成资源工具。无需旧版程序、预编译项目 DLL、Git 历史、Visual Studio 或 NuGet 还原。
 
 ## 环境
 
@@ -13,15 +13,15 @@ pwsh -NoProfile -File .\build.ps1
 pwsh -NoProfile -File .\tests\run.ps1
 ```
 
-构建结果在 `artifacts\bin`，中间文件在 `artifacts\obj`。主程序、NohBoard.Hooking 和 Clipper 从源码生成。主程序嵌入 17 个项目声明的窗体及控件资源、复盘模板和训练图集。启动完整叠层需要一起保留 DLL 和 `keyboards` 目录。
+运行时只需 `artifacts\single\ApexMovement.exe`，中间文件在 `artifacts\obj`。Hooking 和 Clipper 源码直接参与主程序编译。窗体、训练图集、复盘模板、布局、样式、图片、许可证、贡献者和隐私说明内嵌在程序集里。程序直接读取这些资源，保存自定义布局时才写出用户修改。
 
-构建会覆盖输出目录下的同名项目文件。请将实际使用的副本放在单独目录，避免本地布局改动被覆盖。旧项目的 `KeyboardState.CheckKeys` 有提前返回，编译器会给出 CS0162 警告。本次保留原来的按键处理行为。
+新安装将配置与复盘放在 `%LOCALAPPDATA%\ApexMovement`。已有安装沿用原目录。旧项目的 `KeyboardState.CheckKeys` 有提前返回，编译器会给出 CS0162 警告，原有按键处理行为保持不变。
 
 ## 测试层次
 
 | 命令 | 范围 |
 |---|---|
-| `pwsh -File .\tests\run.ps1` | 输入判定、分组、合成 40 分钟存储和示例 HTML |
+| `pwsh -File .\tests\run.ps1` | 单文件依赖、内置资源逐字节比对、布局读取及覆盖、输入判定、分组、合成 40 分钟存储和示例 HTML |
 | `pwsh -File .\tests\run.ps1 -Desktop` | 追加隔离桌面上的 WinForms 显示、许可、按键设置、模拟录制、训练与跳转测试 |
 | `pwsh -File .\tests\run.ps1 -Browser` | 包含前两项，再由 Playwright 检查 HTML 图表、导航、筛选和空数据 |
 

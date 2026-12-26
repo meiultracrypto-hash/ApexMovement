@@ -1,3 +1,4 @@
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 namespace ThoNohT.NohBoard.Movement
 {
     using System;
@@ -14,7 +15,7 @@ namespace ThoNohT.NohBoard.Movement
     {
         internal const int DefaultMs=40, BurstMs=75;
         private const int Window=12, MinReviews=3, MinSamples=20, Step=2;
-        private static readonly string FileName=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ApexMovement.tap.json");
+        private static readonly string FileName=Path.Combine(Constants.DataPath,"ApexMovement.tap.json");
         [DataMember] private int threshold=DefaultMs;
         [DataMember] private List<int[]> history=new List<int[]>();
 
