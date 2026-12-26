@@ -1,4 +1,5 @@
-﻿namespace ThoNohT.NohBoard.Movement
+﻿// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
+namespace ThoNohT.NohBoard.Movement
 {
     using System;
     using System.Collections.Generic;
@@ -65,7 +66,9 @@
                 if(bindings.codes[Array.IndexOf(Bindings.Roles,"Fire")*2+1]!=0)
                     analyzer.Data.secondaryFirePresses=0;
             }
-            analyzer.Data.sgCounts=glides.Counts;
+            analyzer.Data.showFire=Ui.Current.FireShare;
+            analyzer.Data.hasTapStats=Ui.Current.TapStats;
+            if(Ui.Current.GlideStats)analyzer.Data.sgCounts=glides.Counts;
             analyzer.Data.sgFps=bindings.sgFps;
             analyzer.Data.sgJump=Bindings.Display(bindings.sgJump);
             analyzer.Data.sgCrouch=Bindings.Display(bindings.sgCrouch);
@@ -157,7 +160,7 @@
         {
             if(code<=0||code==255)return;
             // No recording slice, Lurch or action binding is required for an SG candidate.
-            if(code==bindings.sgJump || code==bindings.sgCrouch)
+            if(analyzer.Data.sgCounts!=null && (code==bindings.sgJump || code==bindings.sgCrouch))
                 glides.Edge(code==bindings.sgJump,down,delta!=0,unchecked((int)t));
             int pos=Array.IndexOf(bindings.codes,code);
             if(pos<0)return;
@@ -177,6 +180,7 @@
                 return;
             }
             // Count physical presses after repeat filtering, before merging held bindings.
+            if(role=="Fire" && pos%2==1 && analyzer.Data.secondaryFirePresses.HasValue)analyzer.Secondary(t,down);
             if(down && role=="Fire" && analyzer.Data.primaryFirePresses.HasValue)
             {
                 if(pos%2==0)analyzer.Data.primaryFirePresses++;

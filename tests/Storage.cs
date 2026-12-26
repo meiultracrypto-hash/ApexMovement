@@ -67,7 +67,42 @@ class Storage {
       }
       a.Finish(2400000+1920);
       save.Invoke(report,new object[]{a.Data,true});
-      if(a.Total!=204 || a.Data.slices.Count!=7 || !File.ReadAllText(filename).Contains("\"finished\":true") || File.Exists(filename+".tmp")) throw new Exception("unexpected result");
+      if(a.Total!=268 || a.Data.slices.Count!=9 || !File.ReadAllText(filename).Contains("\"finished\":true") || File.Exists(filename+".tmp")) throw new Exception("unexpected result");
+      var flags=BindingFlags.Static|BindingFlags.NonPublic;
+      var load=typeof(Performance).GetMethod("Load",flags);
+      var done=typeof(Performance).GetMethod("Complete",flags);
+      var count=((Performance)load.Invoke(null,null)).actions;
+      if(a.Data.performance.actions!=268 || a.Data.history.actions!=count)throw new Exception("history snapshot");
+      for(int i=0;i<2;i++)done.Invoke(null,new object[]{a.Data});
+      if(((Performance)load.Invoke(null,null)).actions!=count+268)throw new Exception("history retry");
+      var check=t.GetMethod("CheckCapacity",flags);
+      var folder=Path.GetDirectoryName(filename);
+      var free=100000000L-(long)t.GetMethod("Used",flags).Invoke(null,new object[]{folder});
+      check.Invoke(null,new object[]{folder,free});
+      try{check.Invoke(null,new object[]{folder,free+1});throw new Exception("capacity exceeded");}
+      catch(TargetInvocationException ex){if(!(ex.InnerException is IOException))throw;}
+      if(!File.Exists(filename))throw new Exception("lost report");
+      var ui=typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Ui");
+      var pref=ui.GetMethod("Save",flags);
+      foreach(var dir in new[]{Path.GetFullPath("Custom"),""}){
+        pref.Invoke(null,new object[]{false,true,false,null,null,null,dir});
+        var actual=(string)t.GetProperty("Folder",flags).GetValue(null);
+        if(Path.GetFullPath(actual)!=Path.GetFullPath(dir==""?folder:dir))throw new Exception("folder fallback");
+      }
+      var secondary=typeof(Analyzer).GetMethod("Secondary",BindingFlags.Instance|BindingFlags.NonPublic);
+      foreach(long at in new long[]{1,100,409,410}){
+        var b=new Analyzer();
+        b.Input(0,"Fire","down");
+        if(at==1)secondary.Invoke(b,new object[]{at,true});
+        b.Input(5,"A","down");b.Input(10,"↓","wheel",-120);b.Input(39,"S","down");
+        b.Input(45,"A","up");b.Input(60,"D","down");b.Input(75,"↑","wheel",120);
+        if(at!=1)secondary.Invoke(b,new object[]{at,true});
+        secondary.Invoke(b,new object[]{at+120,false});
+        b.Finish(900);
+        var action=b.Data.slices[0].attempts[0];
+        if(!action.complete||!action.fired||action.secondaryFire!=(at<410))throw new Exception("secondary overlap "+at);
+      }
+      Console.WriteLine("PASS profile retry, 100 MB boundary, custom folder and secondary fire overlap");
       Console.WriteLine("PASS checkpoint replace x2, final tail, simulated 40 min, "+a.Total+" retained events, "+new FileInfo(filename).Length+" bytes");
     }catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}
   }

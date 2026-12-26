@@ -1,4 +1,5 @@
-﻿﻿namespace ThoNohT.NohBoard.Forms
+﻿// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
+namespace ThoNohT.NohBoard.Forms
 {
     using System;
     using System.Diagnostics;
@@ -18,9 +19,28 @@
         private Report report;
         private int savedSlices;
         private string recStatus="";
-        private bool pendingSave;
+        private bool pendingSave, storageBlocked;
+        private readonly ToolStripMenuItem storageHint=new ToolStripMenuItem {Enabled=false};
+
+        private void StorageStatus(bool blocked)
+        {
+            storageBlocked=blocked;
+            storageHint.Visible=blocked;
+            storageHint.Text=Ui.T("Move old reviews or choose another folder","请移走旧复盘或选择其他目录");
+            if(blocked)
+                recordItem.Text=pendingSave
+                    ? Ui.T("Retry save   ·   Review pending, insufficient space","重试保存   ·   空间不足，复盘待保存")
+                    : Ui.T("Retry recording   ·   Insufficient space","重试录制   ·   空间不足");
+            else if(pendingSave)recordItem.Text=Ui.T("Retry saving review","重新保存复盘");
+            else if(input==null)recordItem.Text=Ui.T("Start recording","启动录制");
+            Invalidate();
+        }
+
         private readonly ToolStripMenuItem autoRecordItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem fireStatsItem=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem profileItem=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem optional=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem location=new ToolStripMenuItem();
         private readonly ToolStripMenuItem languageItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem englishItem=new ToolStripMenuItem("English");
         private readonly ToolStripMenuItem chineseItem=new ToolStripMenuItem("简体中文");
@@ -53,11 +73,41 @@
             });
             MainMenu.Items.Insert(2,train);
             MainMenu.Items.Insert(1,autoRecordItem);
-            MainMenu.Items.Insert(2,fireStatsItem);
+            MainMenu.Items.Insert(2,optional);
+            var fire=new ToolStripMenuItem();
+            var tap=new ToolStripMenuItem();
+            var sg=new ToolStripMenuItem();
+            optional.DropDownItems.AddRange(new ToolStripItem[]{fire,fireStatsItem,tap,sg});
+            var pick=new ToolStripMenuItem();
+            var reset=new ToolStripMenuItem();
+            location.DropDownItems.AddRange(new ToolStripItem[]{storageHint,pick,reset});
+            MainMenu.Items.Insert(7,location);
             MainMenu.Items.Insert(7,languageItem);
+            MainMenu.Items.Insert(5,profileItem);
+            profileItem.Click+=(s,e)=>{
+                menuOpen=false;
+                try { launchReview(Report.ProfilePage()); }
+                catch(Exception ex) when(ex is IOException || ex is UnauthorizedAccessException ||
+                    ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+                {
+                    profileItem.Text=Ui.T("Lurch Profile · Unable to open","Lurch 档案 · 无法打开");
+                    profileItem.ToolTipText=ex.Message;
+                }
+            };
             languageItem.DropDownItems.AddRange(new ToolStripItem[]{englishItem,chineseItem});
             Action apply=()=>{
                 autoRecordItem.Checked=Ui.Current.AutoRecord;
+                profileItem.Text=Ui.T("Lurch Profile","Lurch 档案");
+                optional.Text=Ui.T("Optional statistics","可选统计");
+                fire.Text=Ui.T("Firing during Lurch","Lurch 开火参与度");
+                fire.Checked=Ui.Current.FireShare;
+                tap.Text=Ui.T("Tap Strafe · W conflicts","Tap Strafe · W 冲突");
+                tap.Checked=Ui.Current.TapStats;
+                sg.Text="Superglide";
+                sg.Checked=Ui.Current.GlideStats;
+                pick.Text=Ui.T("Choose folder…","选择目录…");
+                reset.Text=Ui.T("Restore default location","恢复默认位置");
+                location.Text=Ui.T("Review storage","复盘存储")+"   "+Report.Usage();
                 fireStatsItem.Checked=Ui.Current.TrackFireKeys;
                 fireStatsItem.Text=Ui.T("Track secondary fire key share","统计副开火键按下占比");
                 fireStatsItem.ToolTipText=Ui.T("Secondary presses divided by all fire key presses while Apex has focus.",
@@ -70,7 +120,7 @@
                 train.Text=Ui.T("Training…","训练场…");
                 latest.Text=Ui.T("Open latest review","查看最近复盘");
                 folder.Text=Ui.T("Open recordings folder","打开录制目录");
-                if(input==null && !pendingSave)recordItem.Text=Ui.T("Start recording","启动录制");
+                StorageStatus(storageBlocked);
                 LocalizeMenu();
             };
             Action<bool,bool,bool> change=(auto,zh,track)=>{
@@ -80,6 +130,26 @@
                 apply();
                 MonitorGame();
             };
+            Action<bool?,bool?,bool?,string> options=(f,t,g,path)=>{
+                menuOpen=false;
+                if(input!=null || pendingSave && path==null)return;
+                try
+                {
+                    if(!string.IsNullOrEmpty(path))Directory.CreateDirectory(path);
+                    Ui.Save(Ui.Current.AutoRecord,Ui.Chinese,Ui.Current.TrackFireKeys,f,t,g,path);
+                    if(path!=null)storageBlocked=false;
+                    apply();
+                }
+                catch(Exception ex){MessageBox.Show(this,ex.Message,Ui.T("Cannot save preferences","无法保存偏好设置"));}
+            };
+            fire.Click+=(s,e)=>options(!fire.Checked,null,null,null);
+            tap.Click+=(s,e)=>options(null,!tap.Checked,null,null);
+            sg.Click+=(s,e)=>options(null,null,!sg.Checked,null);
+            pick.Click+=(s,e)=>{
+                using(var dlg=new FolderBrowserDialog{Description=Ui.T("Choose a review folder (100 MB limit)","选择复盘存放目录（上限 100 MB）"),SelectedPath=Report.Folder})
+                    if(dlg.ShowDialog(this)==DialogResult.OK)options(null,null,null,dlg.SelectedPath);
+            };
+            reset.Click+=(s,e)=>options(null,null,null,"");
             englishItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,false,Ui.Current.TrackFireKeys);
             chineseItem.Click+=(s,e)=>change(Ui.Current.AutoRecord,true,Ui.Current.TrackFireKeys);
             fireStatsItem.Click+=(s,e)=>{
@@ -95,13 +165,19 @@
                 if(input!=null||pendingSave)return;
                 using(var editor=new BindingDialog())editor.ShowDialog(this);
             };
-            MainMenu.Opening+=(s,e)=>latest.Enabled=Directory.Exists(Report.Folder) &&
-                Directory.EnumerateFiles(Report.Folder,"Apex-*.html").Any();
+            MainMenu.Opening+=(s,e)=>{
+                try{latest.Enabled=Directory.Exists(Report.Folder) && Directory.EnumerateFiles(Report.Folder,"Apex-*.html").Any();}
+                catch(Exception){latest.Enabled=false;}
+                location.Enabled=input==null;
+                location.Text=Ui.T("Review storage","复盘存储")+"   "+Report.Usage();
+                location.ToolTipText=Report.Folder;
+                reset.Enabled=!string.IsNullOrEmpty(Ui.Current.RecordingFolder);
+            };
             MainMenu.Opening+=(s,e)=>
             {
-                train.Enabled=bindingItem.Enabled=fireStatsItem.Enabled=languageItem.Enabled=input==null && !pendingSave;
+                train.Enabled=bindingItem.Enabled=optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=input==null && !pendingSave;
                 if(input!=null) UpdateRecording();
-                else if(!pendingSave)
+                else if(!pendingSave && !storageBlocked)
                 {
                     var game=new ApexPresence();
                     game.Refresh();
@@ -181,6 +257,8 @@
             try
             {
                 report=new Report();
+                Report.CheckCapacity(Report.Folder,1);
+                StorageStatus(false);
                 analysis=new Analyzer();
                 TapProfile.Load().Apply(analysis.Data);
                 savedSlices=0;
@@ -188,15 +266,16 @@
                 // An automatic launch has already seen this game. If the process
                 // exits during setup, do not leave a recorder waiting indefinitely.
                 if(automatic)input.ExpectGame();
-                fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=false;
+                optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=false;
                 recordingTick.Interval=250;
                 recordingTick.Start();
                 UpdateRecording();
             }
             catch(Exception ex)
             {
-                input?.Dispose();input=null;Unwatch();fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
+                input?.Dispose();input=null;Unwatch();optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord;
+                if(Report.IsFull(ex)){StorageStatus(true);return;}
                 MessageBox.Show(this,ex.Message,Ui.T("Cannot start recording","无法启动录制"));
             }
         }
@@ -250,26 +329,39 @@
             {
                 report.Save(analysis.Data,true);
                 pendingSave=false;
-                fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
+                StorageStatus(false);
+                optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord && !closing;
                 recordItem.Text=Ui.T("Start recording","启动录制");
                 bool learned=TapProfile.Load().Complete(analysis.Data);
+                bool historySaved=Performance.Complete(analysis.Data);
                 analysis=null;
+                if(!historySaved)MessageBox.Show(this,Ui.T("Review saved. Could not update the Lurch profile.","复盘已保存，未能更新 Lurch 档案。"));
                 if(!learned)MessageBox.Show(this,Ui.T("Review saved. The W release threshold could not be updated.","复盘已保存，W 释放阈值未能更新。"));
             }
             catch(Exception ex)
             {
+                if(Report.IsFull(ex)){StorageStatus(true);return false;}
                 recordItem.Text=Ui.T("Retry saving review","重新保存复盘");
                 MessageBox.Show(this,Ui.T("Recording stopped. Resolve the save error and retry.","录制已停止。请解决保存问题后重试。")+Environment.NewLine+ex.Message,Ui.T("Cannot save review","复盘保存失败"));
                 return false;
             }
-            if(open)OpenReview(false,report.FileName);
+            if(open)OpenReview(false,report.Destination);
             return true;
         }
 
         private void DrawRecording(Graphics g)
         {
-            if(input==null)return;
+            if(input==null)
+            {
+                // No modal, sound, animation or focus change while a game is active.
+                if(storageBlocked || pendingSave)
+                {
+                    g.FillEllipse(Brushes.Black,6,6,11,11);
+                    g.DrawEllipse(Pens.LightSteelBlue,8,8,7,7);
+                }
+                return;
+            }
             // On the supplied FPS layout this sits above Tab, away from the keys.
             g.FillEllipse(Brushes.Black,5,5,14,14);
             g.FillEllipse(input.Active?Brushes.Tomato:input.Running?Brushes.DeepSkyBlue:Brushes.Gold,7,7,10,10);

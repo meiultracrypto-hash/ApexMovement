@@ -214,7 +214,14 @@
     <Compile Include="Movement\GameInput.cs" />
     <Compile Include="Movement\Bindings.cs" />
     <Compile Include="Movement\Report.cs" />
+    <Compile Include="Movement\Performance.cs" />
     <Compile Include="Movement\MainForm.Recording.cs" />
+    <EmbeddedResource Include="Movement\Session.js">
+      <LogicalName>Movement.Session.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Movement\Session.css">
+      <LogicalName>Movement.Session.css</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Movement\Review.html">
       <LogicalName>Movement.Review.html</LogicalName>
     </EmbeddedResource>

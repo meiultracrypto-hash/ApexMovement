@@ -36,6 +36,7 @@ class Demo
     }
     static void Main(string[] args){
         bool english=args.Length!=0;
+        a.Data.showFire=true;
         a.Data.sgJump=english?"Space":"空格";a.Data.sgCrouch=english?"Left Ctrl":"左 Ctrl";a.Data.sgFps=144;
         if(english){a.Data.primaryFirePresses=0;a.Data.secondaryFirePresses=0;}
         a.Data.sgCounts=new int[67];

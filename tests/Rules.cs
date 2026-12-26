@@ -112,7 +112,7 @@ class Rules {
         Check(a.Data.tapAttempts==2&&a.Data.tapConflicts==1,"later jump cannot rescue earlier tap");
         a=new Analyzer();Batch(a,100);Batch(a,300100);Batch(a,600100);
         a.Input(900010,"W","down");a.Input(900015,"Space","down");a.Input(900414,"↑","wheel");a.Finish(1201000);
-        Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.All(s=>s.id!=3),"tap includes Lurch and discarded slice exactly once");
+        Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.Any(s=>s.id==3),"tap includes Lurch and non-Lurch page exactly once");
     }
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
         CancellationRules();
@@ -154,9 +154,9 @@ class Rules {
         a=new Analyzer();int[] counts={2,0,3,1,1,1,1,1,0,2};
         for(int i=0;i<counts.Length;i++)for(int j=0;j<counts[i];j++)Batch(a,300000L*i+1100*j);
         a.Finish(9*300000+3000);
-        Check(string.Join(",",a.Data.slices.Select(s=>s.id))=="0,2,3,4,5,6,8,9" && a.Data.slices.Last().duration==3000,"four choose three / stable ties / partial tail");
+        Check(string.Join(",",a.Data.slices.Select(s=>s.id))=="0,1,2,3,4,5,6,7,8,9" && a.Data.slices.Last().duration==3000,"all pages / partial tail");
         a=new Analyzer();Batch(a,1199999);a.Tick(1200001);Batch(a,1200410);a.Tick(1200750);a.Finish(1200900);
-        Check(a.Total==2 && a.Data.slices.Count==4 && a.Data.slices[2].id==3,"cross-group grace");
+        Check(a.Total==2 && a.Data.slices.Count==5 && a.Data.slices[3].id==3,"cross-group grace");
         a=new Analyzer();a.Input(0,"A","down");a.Input(100,"D","down");a.Input(130,"Space","down");a.Input(137,"D","up");a.Finish(900);
         Check(a.Total==0 && !a.Data.slices[0].attempts.Any(),"lurchless air strafe");
         a=new Analyzer();a.Input(0,"D","down");a.Input(0,"W","down");a.Input(0,"↓","wheel");a.Input(10,"W","up");a.Input(60,"↓","wheel");a.Input(70,"D","up");a.Input(75,"A","down");a.Input(435,"↑","wheel");a.Finish(557);
@@ -202,7 +202,7 @@ class Rules {
         a=new Analyzer();a.Input(0,"A","down");a.Input(0,"↓","wheel");a.Input(10,"S","down");a.Input(20,"↑","wheel");a.Input(60,"A","up");a.Input(425,"D","down");a.Input(530,"Space","down");a.Finish(1000);
         x=First(a);
         Check(x.endedBy=="Space" && x.events.All(e=>e.key!="X"||e.note=="") && x.events.Any(e=>e.issue=="lateTurn" && e.state=="context"),"opposite mouse does not confirm air, next jump noted");
-        a=new Analyzer();Batch(a,1199990);a.Tick(1200760);Check(a.Completed==0,"wait before closing long tail");a.Finish(1201000);
+        a=new Analyzer();Batch(a,1199990);a.Tick(1200760);Check(a.Completed==3,"wait before closing long tail");a.Finish(1201000);
         Check(a.Total==1 && a.Data.slices.Any(s=>s.id==3),"long tail group retained");
         foreach(int gap in new[]{800,801}){
             a=new Analyzer();a.Input(20,"Space","down");a.Input(30,"Space","up");Batch(a,20+gap);a.Finish(1800);
@@ -267,7 +267,7 @@ class Rules {
         Check(a.Data.lurchCount==1&&a.Data.firingLurchCount==1,"focus cuts window, unrelated fire excluded");
         a=new Analyzer();for(int j=0;j<4;j++){int t=j*300000;if(j==3)a.Input(t,"Fire","down");Batch(a,t+100);}
         a.Finish(1200000);
-        Check(a.Data.slices.Count==3 && a.Total==3 && a.Data.firingLurchCount==1 && a.Data.lurchCount==4,"discarded slice counted in full-session ratio");
+        Check(a.Data.slices.Count==4 && a.Total==4 && a.Data.firingLurchCount==1 && a.Data.lurchCount==4,"every page counted in full-session ratio");
         a=new Analyzer();Batch(a,50);a.Input(450,"Fire","down");a.Finish(501);
         Check(a.Data.lurchCount==1&&a.Data.firingLurchCount==0,"400 ms excluded");
         a=new Analyzer();Batch(a,50);a.Input(449,"Fire","down");a.Input(450,"Fire","up");Batch(a,700);
@@ -294,6 +294,6 @@ class Rules {
         a=new Analyzer();a.Input(0,"A","down");a.Input(200,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(850,"Ctrl","down");Batch(a,1100);a.Finish(1900);
         Check(First(a).move.name=="Slidejump" && First(a).events.All(e=>e.issue!="deadslide"),"short slide gap does not add a warning");
         a=new Analyzer();a.Finish(1200000);
-        Check(a.Data.slices.Count==3 && a.Data.slices.Last().id==2,"no phantom tail");
+        Check(a.Data.slices.Count==4 && a.Data.slices.Last().id==3,"no phantom tail");
     }
 }

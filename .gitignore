@@ -115,5 +115,7 @@ ApexMovement.json
 ApexMovement.bindings.json
 ApexMovement.preferences.json*
 ApexMovement.tap.json*
+ApexMovement.profile.json*
 node_modules/
 __pycache__/
+ApexMovement.profile.html

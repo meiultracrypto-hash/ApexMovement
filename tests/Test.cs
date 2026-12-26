@@ -124,7 +124,30 @@ class Test {
             WaitFor(()=>!recording() && opened==3,"auto stop opens one review");
         }
         Menu("autoRecordItem");
+        // Simulate a full review folder in the isolated fixture. A modal would block this test.
+        using(var quota=new System.IO.FileStream(@"Recordings\Apex-quota.html",System.IO.FileMode.CreateNew,
+            System.IO.FileAccess.Write,System.IO.FileShare.ReadWrite|System.IO.FileShare.Delete,4096,System.IO.FileOptions.DeleteOnClose)){
+            quota.SetLength(100000000);
+            Menu("recordItem");
+            Check(!recording() && (bool)get("storageBlocked") && !(bool)get("pendingSave") && opened==3,"silent full folder on start");
+            quota.SetLength(0);
+            Menu("recordItem");
+            Check(recording() && !(bool)get("storageBlocked"),"retry after making room");
+            quota.SetLength(100000000);
+            Menu("recordItem");
+            Check(!recording() && (bool)get("storageBlocked") && (bool)get("pendingSave") && opened==3,"silent full folder on save");
+            quota.SetLength(0);
+            Menu("recordItem");
+            Check(!(bool)get("pendingSave") && !(bool)get("storageBlocked") && opened==4,"retry pending review once");
+        }
+        Check(((ToolStripMenuItem)get("profileItem")).Text=="Lurch Profile","English profile menu");
         ((ToolStripMenuItem)get("chineseItem")).PerformClick();
+        string before=System.IO.File.ReadAllText("ApexMovement.profile.json");
+        Check(((ToolStripMenuItem)get("profileItem")).Text=="Lurch 档案","localized profile menu");
+        Menu("profileItem");
+        Menu("profileItem");
+        Check(opened==6 && System.IO.File.ReadAllText("ApexMovement.profile.html").Contains("\"profileOnly\":true")
+            && before==System.IO.File.ReadAllText("ApexMovement.profile.json"),"profile view never changes counters");
         Check(!auto.Checked && auto.Text.Contains("自动录制") && Drill.Title(2,true)=="右→左前旋","Simplified Chinese switch");
     }
     static void Run(){
@@ -301,6 +324,11 @@ class Test {
         Check(analyzer.Data.primaryFirePresses==1 && analyzer.Data.secondaryFirePresses==3 &&
               analyzer.Data.firingLurchCount==0,"fire counts across overlap, repeats, focus changes and discarded clips");
         Check(option.Enabled,"fire share editable after stop");
+        Check(analyzer.Data.sgCounts==null && !analyzer.Data.showFire && !analyzer.Data.hasTapStats,"optional metrics default off");
+        var options=(ToolStripMenuItem)typeof(MainForm).GetField("optional",priv).GetValue(f);
+        options.DropDownItems[0].PerformClick();
+        options.DropDownItems[2].PerformClick();
+        options.DropDownItems[3].PerformClick();
         saved.adsToggle=saved.crouchToggle=true;
         saved.codes[0]=257;saved.codes[2]=256;saved.codes[7]=75;saved.Save();
         Menu("recordItem");

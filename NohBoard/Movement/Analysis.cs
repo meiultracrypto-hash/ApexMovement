@@ -1,4 +1,5 @@
-﻿namespace ThoNohT.NohBoard.Movement
+﻿// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
+namespace ThoNohT.NohBoard.Movement
 {
     using System;
     using System.Collections.Generic;
@@ -31,6 +32,8 @@
         public bool combatTracked, holstered;
         public string combat;
         public int firingMs;
+        public bool fired, secondaryFire, complete;
+        internal long secondaryAt=long.MaxValue;
         public Maneuver move;
         public string kind, setup, swap, origin, finish, route, spin;
         public int link;
@@ -54,13 +57,15 @@
     {
         public string started;
         public long duration;
-        public bool gameSeen, finished;
+        public bool gameSeen, finished, profileOnly;
         public string detectedGame;
         public long activeMs;
         public int movementInputs, jumpInputs;
         public string[] primaryKeys;
         public bool hasCombat;
-        public bool hasTapStats;
+        public bool hasTapStats, showFire;
+        public Performance history, performance;
+        internal bool archived;
         public int tapAttempts, tapConflicts, tapExcluded, tapReviews, tapSamples;
         public int tapReleaseMs=TapProfile.DefaultMs;
         internal readonly int[] releaseBins=new int[TapProfile.BurstMs+1];
@@ -84,6 +89,14 @@
         private readonly List<Tuple<long,Stroke>> lead = new List<Tuple<long,Stroke>>();
         private readonly List<Slice> group = new List<Slice>();
         private Attempt pending;
+        private bool secondaryHeld;
+        // Physical fire edges are reported before the two bindings are merged.
+        internal void Secondary(long ms, bool down)
+        {
+            Tick(ms);
+            secondaryHeld=down;
+            if(down && pending!=null)pending.secondaryAt=Math.Min(now,pending.secondaryAt);
+        }
         public const int ChainMs=800;
         private long? previousMatch;
         private long now;
@@ -140,8 +153,8 @@
             now = Math.Max(now,ms);
             if (pending != null && now > pending.at + pending.last + Trail) Seal(pending.at + pending.last + Trail,"timeout");
             if(groundCrouch.HasValue && now-groundCrouch.Value>Trail)FinishGround();
-            // Let late events finish before ranking a group whose last jump straddled the cut.
-            while (now >= (completed + 4L) * Period + JumpSpan + Trail + 1) Commit(4, (completed + 4L) * Period);
+            // Let late events finish before checkpointing. Internal pages never affect retention.
+            while (now >= (completed + 1L) * Period + JumpSpan + Trail + 1) Commit(1, (completed + 1L) * Period);
         }
 
         public void ResetFocus(long ms)
@@ -152,14 +165,14 @@
             lastMotionKey=groundCrouch=null;
             lastJump=lastDuckRelease=weaponTime=previousMatch=null;
             lastJumpKey=null;
-            held.Clear(); sources.Clear();
+            held.Clear(); sources.Clear(); secondaryHeld=false;
             lead.Clear();
         }
 
         public void Finish(long ms)
         {
             ResetFocus(ms);
-            var remaining = (int)((now + Period - 1) / Period) - completed;
+            var remaining = Math.Max((int)((now + Period - 1) / Period),group.Select(s=>s.id+1).DefaultIfEmpty(0).Max()) - completed;
             while (remaining > 0)
             {
                 int size = Math.Min(remaining,4);
@@ -181,8 +194,7 @@
         {
             var candidates = Enumerable.Range(completed, size).Select(GetSlice).ToList();
             foreach (var s in candidates) s.duration = Math.Min(Period,until - (long)s.id*Period);
-            var kept = candidates.OrderByDescending(s => s.Count).ThenBy(s => s.id).Take(3).OrderBy(s => s.id);
-            Data.slices.AddRange(kept);
+            Data.slices.AddRange(candidates);
             foreach (var s in candidates) group.Remove(s);
             completed += size;
             Data.duration = Math.Min(until, (long)completed*Period);
@@ -224,7 +236,7 @@
                     // change this classification, even when it ends this attempt.
                     long gap=lastJump.HasValue ? now-lastJump.Value : -1;
                     pending = new Attempt {
-                        at=now, combatTracked=true, holstered=weapon=="3", setup=Setup(), priorGap=gap, priorKey=lastJumpKey
+                        at=now, secondaryAt=secondaryHeld?now:long.MaxValue, combatTracked=true, holstered=weapon=="3", setup=Setup(), priorGap=gap, priorKey=lastJumpKey
                     };
                     LaunchMove(pending);
                     lastJump=now; lastJumpKey=key;
@@ -273,12 +285,14 @@
             if(!keep && a.move!=null)GetSlice((int)(a.at/Period)).moves.Add(a.move);
             if(keep && a.matched)
             {
-                // Count each matched jump once, before the three-of-four slice cut.
+                // Count each matched jump once.
                 // Also count a down/up pair with identical millisecond timestamps.
                 Data.lurchCount++;
                 int limit=Math.Min(400,a.end);
-                if(a.firingMs>0 || a.events.Any(e=>e.key=="Fire" && e.action=="down" && e.t>=0 && e.t<limit))
-                    Data.firingLurchCount++;
+                a.secondaryFire=a.secondaryAt<a.at+limit;
+                a.fired=a.secondaryFire || a.firingMs>0 || a.events.Any(e=>e.key=="Fire" && e.action=="down" && e.t>=0 && e.t<limit);
+                if(a.fired)Data.firingLurchCount++;
+                a.complete=Performance.IsComplete(a);
             }
             // Store links on the newer attempt only. The previous slice may already be serializing.
             a.link=keep && a.matched && previousMatch.HasValue && a.at-previousMatch.Value<=ChainMs ? 1 : -1;
@@ -312,7 +326,7 @@
 
         internal const int RecoveryCount=2;
 
-        // Count before clip selection. A wheel return requires opposite physical
+        // Filter incidental wheel returns even when optional counters are off. A wheel return requires opposite physical
         // wheel motions. Space jumps and remapped keyboard pulses are unaffected.
         private static bool CountTap(Session session,Attempt a)
         {
@@ -349,14 +363,15 @@
                 int delay=release==null?int.MaxValue:release.t-lastBlocked.t;
                 if(blocked==pulses && delay>session.tapReleaseMs)
                 {
-                    session.tapExcluded++;
+                    if(session.hasTapStats)session.tapExcluded++;
                     if(a.move!=null)a.move.excludedTap=true;
                     return false;
                 }
                 // Independent of the current cutoff, one observation per jump.
-                if(release!=null && nextValid!=null && release.t<=nextValid.t &&
+                if(session.hasTapStats && release!=null && nextValid!=null && release.t<=nextValid.t &&
                     nextValid.t-lastBlocked.t<=TapProfile.BurstMs)session.releaseBins[delay]++;
             }
+            if(!session.hasTapStats)return true;
             session.tapAttempts++;
             if(blocked!=0 && validAfter<RecoveryCount)session.tapConflicts++;
             return true;

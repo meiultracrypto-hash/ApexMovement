@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+﻿// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 namespace ThoNohT.NohBoard.Movement
 {
     using System;
@@ -10,7 +11,36 @@ namespace ThoNohT.NohBoard.Movement
 
     internal sealed class Report
     {
-        public static readonly string Folder = Path.Combine(Constants.DataPath,"Recordings");
+        private sealed class CapacityException : IOException
+        {
+            internal CapacityException(string message) : base(message) {}
+        }
+
+        internal static bool IsFull(Exception error)
+        {
+            // Include Windows ERROR_DISK_FULL and ERROR_HANDLE_DISK_FULL.
+            return error is CapacityException || error is IOException &&
+                (error.HResult==unchecked((int)0x80070070) || error.HResult==unchecked((int)0x80070027));
+        }
+        internal const long Limit=100000000;
+        internal static string Folder => string.IsNullOrWhiteSpace(Ui.Current.RecordingFolder)
+            ? Path.Combine(Constants.DataPath,"Recordings") : Path.GetFullPath(Ui.Current.RecordingFolder);
+        internal static long Used(string folder)
+        {
+            return Directory.Exists(folder)?new DirectoryInfo(folder).EnumerateFiles("Apex-*.html").Sum(f=>f.Length):0;
+        }
+        internal static void CheckCapacity(string folder,long additional)
+        {
+            if(Used(folder)+additional>Limit)
+                throw new CapacityException(Ui.T("100 MB review limit reached. Move existing reviews or choose another folder. No files were removed.",
+                    "复盘已达 100 MB 上限。请移走已有复盘或更换录制目录。未删除任何文件。"));
+        }
+        internal static string Usage()
+        {
+            try{return (Used(Folder)/1000000d).ToString("0.00")+" / 100 MB";}
+            catch(Exception){return Ui.T("Unavailable","不可用");}
+        }
+        internal string Destination => Path.Combine(Folder,Path.GetFileName(FileName));
         public readonly string FileName;
         private Task writing=Task.FromResult(0);
         public Report()
@@ -20,11 +50,14 @@ namespace ThoNohT.NohBoard.Movement
         }
         public void Save(Session data,bool wait)
         {
+            if(data.history==null)data.history=Performance.Load();
+            Directory.CreateDirectory(Folder);
+            var target=Destination;
             // Only closed slices are copied. Never serialize the rolling input buffer.
             var snapshot=new Session {started=data.started, duration=data.duration, finished=data.finished,
                                      gameSeen=data.gameSeen, detectedGame=data.detectedGame,
                                      activeMs=data.activeMs, movementInputs=data.movementInputs,
-                                     hasTapStats=data.hasTapStats,tapAttempts=data.tapAttempts,tapConflicts=data.tapConflicts,
+                                     showFire=data.showFire,history=data.history,hasTapStats=data.hasTapStats,tapAttempts=data.tapAttempts,tapConflicts=data.tapConflicts,
                                      tapReleaseMs=data.tapReleaseMs,tapReviews=data.tapReviews,
                                      tapSamples=data.tapSamples,tapExcluded=data.tapExcluded,
                                      sgCounts=data.sgCounts==null?null:data.sgCounts.ToArray(),sgFps=data.sgFps,
@@ -37,16 +70,39 @@ namespace ThoNohT.NohBoard.Movement
             writing=Task.Run(() =>
             {
                 try {previous.GetAwaiter().GetResult();} catch { /* The new snapshot supersedes the previous one. */ }
-                Write(snapshot,FileName);
+                if(!snapshot.finished)
+                {
+                    var matches=snapshot.slices.SelectMany(s=>s.attempts).Where(a=>a.matched).ToList();
+                    snapshot.lurchCount=matches.Count;
+                    snapshot.firingLurchCount=matches.Count(a=>a.fired);
+                }
+                Write(snapshot,target);
+                if(wait)data.performance=snapshot.performance;
             });
             if(wait) writing.GetAwaiter().GetResult();
         }
         public void CheckWrite() { if(writing.IsFaulted) writing.GetAwaiter().GetResult(); }
+        internal static string ProfilePage()
+        {
+            var path=Path.Combine(Constants.DataPath,"ApexMovement.profile.html");
+            var snapshot=new Session { started="", finished=true, profileOnly=true, performance=Performance.Load() };
+            Render(snapshot,path);
+            return path;
+        }
         internal static void Write(Session data,string path)
+        {
+            data.performance=new Performance();
+            data.performance.Add(data);
+            Render(data,path);
+        }
+        private static void Render(Session data,string path)
         {
             string template;
             using(var reader=new StreamReader(typeof(Report).Assembly.GetManifestResourceStream("Movement.Review.html")))
                 template=reader.ReadToEnd();
+            foreach(var extension in new[]{"js","css"})
+                using(var reader=new StreamReader(typeof(Report).Assembly.GetManifestResourceStream("Movement.Session."+extension)))
+                    template=template.Replace("__SESSION_"+extension.ToUpperInvariant()+"__",reader.ReadToEnd());
             // Expand trusted bilingual template text only, before inserting session JSON.
             template=System.Text.RegularExpressions.Regex.Replace(template,@"⟦([^|⟧]*)\|([^⟧]*)⟧",
                 match=>Ui.T(match.Groups[1].Value,match.Groups[2].Value));
@@ -56,10 +112,18 @@ namespace ThoNohT.NohBoard.Movement
                 new DataContractJsonSerializer(typeof(Session),new DataContractJsonSerializerSettings{MaxItemsInObjectGraph=int.MaxValue}).WriteObject(ms,data);
                 json=Encoding.UTF8.GetString(ms.ToArray()).Replace("<","\\u003c");
             }
-            var tmp=path+".tmp";
-            File.WriteAllText(tmp,template.Replace("__SESSION_DATA__",json),new UTF8Encoding(false));
-            if(File.Exists(path)) File.Replace(tmp,path,null);
-            else File.Move(tmp,path);
+            var html=template.Replace("__SESSION_DATA__",json);
+            var encoding=new UTF8Encoding(false);
+            var tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            var dir=Path.GetDirectoryName(Path.GetFullPath(path));
+            if(!data.profileOnly)CheckCapacity(dir,encoding.GetByteCount(html)-(File.Exists(path)?new FileInfo(path).Length:0));
+            try
+            {
+                File.WriteAllText(tmp,html,encoding);
+                if(File.Exists(path))File.Replace(tmp,path,null);
+                else File.Move(tmp,path);
+            }
+            finally{if(File.Exists(tmp))File.Delete(tmp);}
         }
     }
 }
