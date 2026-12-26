@@ -124,7 +124,6 @@ section{padding:20px;margin:0 0 16px}.legend{gap:18px;font-size:13px}.good{--c:v
 #tapAdaptive{color:var(--ice);font-weight:600}
 .rtHelp{margin:3px 0 8px 24px;font-size:12px;line-height:1.65;color:var(--muted)}
 .rtHelp summary{color:var(--ice);cursor:pointer}
-.rtHelp a{color:var(--ice)}
 #fireKeys .tapBar i{background:var(--good)}
 #sgReview{margin-top:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
 #sgReview summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;list-style:none;cursor:pointer;padding:11px 16px;color:var(--muted);font-size:13px}
@@ -447,9 +446,8 @@ function drillLink(key,hits){
  const hand=key==='blocked'||key==='null';
  return '<a class="drillLink" href="apexmovement://train/'+(hand?'free':'turn')+'/'+start+'/'+(cw?'cw':'ccw')+'" title="⟦Launch the latest ApexMovement before first use|首次使用请先启动新版 ApexMovement⟧">'+(hand?'⟦Free practice|自由训练⟧':'⟦Left hand|左手训练⟧')+' ↗</a>';
 }
-const rtHelp=`<details class="rtHelp"><summary>⟦Magnetic keyboard · Release W sooner with Rapid Trigger|磁轴键盘 · 用 Rapid Trigger 让 W 更早复位⟧</summary>
-⟦In Wootility, select your forward key (W by default), enable Rapid Trigger and turn on Split Sensitivity. Gradually lower the upstroke distance so a small lift releases W before scrolling. The downstroke distance controls how far you press again to reactivate W. Leave it unchanged at first. If W releases unintentionally, increase the upstroke distance.|在 Wootility 中为前进键（默认 W）开启 Rapid Trigger，启用 Split Sensitivity（分开调整按下和抬起）。逐步减小抬起复位所需的行程，让 W 在上滚前更早松开。按下行程控制复位后再次触发所需的距离，可先保持不变。若长按时意外断触，调大抬起行程。⟧
-<a href="https://help.wooting.io/article/102-what-is-the-rapid-trigger-feature" target="_blank" rel="noreferrer">⟦Wooting guide|Wooting 官方说明⟧ ↗</a></details>`;
+const rtHelp=`<details class="rtHelp"><summary>⟦Rapid Trigger · Release W sooner|快速触发（RT）· 让 W 更早复位⟧</summary>
+⟦If your keyboard supports per-key Rapid Trigger (RT), enable it for your forward key (W by default). If press and release can be set separately, gradually shorten the release travel so W resets before you scroll. Leave the reactivation distance unchanged at first. With a shared setting, shorter travel also makes W easier to trigger again. Increase the distance if you get accidental releases or repeat presses.|如果键盘支持单键快速触发（RT），请为前进键（默认 W）开启。支持分开调节时，逐步缩短抬起复位行程，让 W 在上滚前更早松开，按下再触发行程先保持不变。若按下和抬起共用一个设置，缩短行程也会让 W 更容易再次触发。出现断触或误触时，适当调大行程。⟧</details>`;
 let rankData=[],rankKey='',cursor=0;
 let moveFilter='',picked=null,moveRows=[];
 const motionTypes=['Slidejump','Jumpslide','Bhop','Slidehop','⟦Slide|滑铲⟧'];

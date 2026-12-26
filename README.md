@@ -50,7 +50,7 @@ pwsh -NoProfile -File .\tests\run.ps1
 
 默认 40 ms。每场只使用最后一次重叠后松开 W、且 75 ms 内出现有效前进的同段滚轮样本，每跳最多一次。最近 12 场有样本的已保存复盘中，至少 3 场且合计至少 20 个样本后，阈值逐步靠近释放延迟的第 90 百分位，每场最多变化 2 ms，范围 20–65 ms。下场起生效，不回算旧报告。个人记录的重置方式见[隐私说明](docs/PRIVACY.md)。
 
-问题排行中展开「W 未松开」下方的磁轴键盘建议，可查看 [Rapid Trigger](https://help.wooting.io/article/102-what-is-the-rapid-trigger-feature) 的抬起复位设置和 [Split Sensitivity](https://wooting.io/wootility/changelogs/5.3.0) 说明。
+问题排行中展开「W 未松开」下方的快速触发（RT）建议，可查看独立调节和共用灵敏度两种设置的调整方法。
 
 **生效方向**　时间轴上的荧光黄绿色圆角框表示按输入推算仍有方向分量的按键。换向时仍生效的键沿用原框，失效后恢复才分段。上滚按瞬时脉冲显示，S 框上的缺口仅用于对齐滚轮刻度。框线不代表游戏内实际位移或 Lurch 强度。
 

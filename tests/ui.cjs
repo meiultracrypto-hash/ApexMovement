@@ -11,7 +11,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.innerText('.legend .effective'),'Active direction');
  assert.match(await p.innerText('#tapAdaptive'),/Adaptive rate.*40 ms/);
  await p.click('.rtHelp summary');
- assert.match(await p.innerText('.rtHelp'),/Split Sensitivity.*upstroke.*downstroke/s);
+ assert.match(await p.innerText('.rtHelp'),/Rapid Trigger.*release travel.*reactivation distance.*shared setting/s);
  await p.click('.rtHelp summary');
  assert.equal(await p.innerText('[data-cause="null"] span'),'Direction cancellation');
  assert.equal(await p.innerText('#fireKeyPct'),'—');
@@ -69,7 +69,8 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.match(await p.innerText('#tapHistory'),/学习中.*已排除疑似回正 0 次/);
  assert(await p.evaluate(()=>!('releaseBins' in data)&&document.querySelector('.rtHelp').previousElementSibling.querySelector('[data-cause="blocked"]')));
  await p.click('.rtHelp summary');
- assert.match(await p.innerText('.rtHelp'),/Rapid Trigger.*抬起复位.*再次触发/s);
+ assert.match(await p.innerText('.rtHelp'),/快速触发.*抬起复位.*共用.*再次触发/s);
+ assert.equal(await p.locator('.rtHelp a').count(),0);
  await p.locator('#ranks').screenshot({path:path.join(process.cwd(),'rt-help.png')});
  await p.click('.rtHelp summary');
  await p.locator('#tapStats').screenshot({path:path.join(process.cwd(),'tap.png')});
