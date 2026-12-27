@@ -216,6 +216,7 @@
     <Compile Include="Movement\Report.cs" />
     <Compile Include="Movement\Performance.cs" />
     <Compile Include="Movement\MainForm.Recording.cs" />
+    <Compile Include="Movement\MainForm.Tray.cs" />
     <EmbeddedResource Include="Movement\Session.js">
       <LogicalName>Movement.Session.js</LogicalName>
     </EmbeddedResource>

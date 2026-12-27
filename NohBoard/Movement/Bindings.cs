@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
+﻿// ApexMovement, 2026-12-27: direct pre-recording Superglide setup.
+// ApexMovement, 2026-12-26: support single-file startup, embedded assets and user data paths.
 namespace ThoNohT.NohBoard.Movement
 {
     using System;
@@ -133,7 +134,7 @@ namespace ThoNohT.NohBoard.Movement
             status.Bounds=new Rectangle(24,556,690,32);status.TextAlign=ContentAlignment.MiddleLeft;
             Controls.Add(status);
             MakeButton(Ui.T("Defaults","恢复默认"),24,598,130,()=>{draft=new Bindings();RefreshKeys();});
-            MakeButton(Ui.T("Superglide keys","Superglide 键位"),166,598,174,()=>{
+            MakeButton(Ui.T("SG keys and FPS","SG 键位与帧率"),166,598,174,()=>{
                 using(var form=new GlideBindingDialog(draft))form.ShowDialog(this);
             }).Name="glideBindings";
             MakeButton(Ui.T("Cancel","取消"),430,598,125,()=>DialogResult=DialogResult.Cancel);
@@ -196,7 +197,9 @@ namespace ThoNohT.NohBoard.Movement
         private readonly Label help=new Label();
         private int armed=-1;
         private readonly Color stone=Color.FromArgb(43,55,70);
-        internal GlideBindingDialog(Bindings target,int key=-1){
+        internal readonly CheckBox IncludeInReviews=new CheckBox{Name="sgTrack",AutoSize=true};
+        internal GlideBindingDialog(Bindings target,int key=-1):this(target,key,false){}
+        internal GlideBindingDialog(Bindings target,int key,bool recording){
             codes=new[]{target.sgJump,target.sgCrouch};
             Text=Ui.T("Superglide   /   Keys and FPS","Superglide   /   键位与帧率");StartPosition=FormStartPosition.CenterParent;
             FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
@@ -220,6 +223,16 @@ namespace ThoNohT.NohBoard.Movement
             ok.Click+=(s,e)=>{target.sgJump=codes[0];target.sgCrouch=codes[1];target.sgFps=(int)hz.Value;DialogResult=DialogResult.OK;};
             var cancel=new Button{Text=Ui.T("Cancel","取消"),Bounds=new Rectangle(181,193,143,38),DialogResult=DialogResult.Cancel,BackColor=stone,FlatStyle=FlatStyle.Flat};
             cancel.FlatAppearance.BorderSize=0;Controls.Add(cancel);CancelButton=cancel;AcceptButton=ok;
+            if(recording){
+                ClientSize=new Size(505,290);
+                ok.Top+=37;cancel.Top+=37;
+                IncludeInReviews.Text=Ui.T("Include Superglide in reviews","在复盘中统计 Superglide");
+                IncludeInReviews.Checked=Ui.Current.GlideStats;
+                IncludeInReviews.Location=new Point(24,186);
+                Controls.Add(IncludeInReviews);
+                StartPosition=FormStartPosition.CenterScreen;
+                Shown+=(s,e)=>{hz.Focus();hz.Select(0,hz.Text.Length);};
+            }
             Arm(key);
             Shown+=(s,e)=>Application.AddMessageFilter(this);
             FormClosed+=(s,e)=>Application.RemoveMessageFilter(this);
@@ -231,7 +244,7 @@ namespace ThoNohT.NohBoard.Movement
                 fields[k].Text=k==i?Ui.T("Press a key…","按下新键…"):Bindings.Display(codes[k]);
                 fields[k].BackColor=k==i?Color.IndianRed:stone;
             }
-            help.Text=i<0?Ui.T("Training and recording share these keys. Other bindings are unchanged.\nClick a key to rebind. Only pairs within 33 ms count.","训练与实战共用此组合，不改变其他键位。\n点击键名后按新键，间隔不超过 33 ms 才计入。"):Ui.T("Press a key, click a mouse button or scroll. Press Esc to cancel.","按下键盘或鼠标按键，或滚动滚轮。Esc 取消绑定。");
+            help.Text=i<0?Ui.T("Training and reviews share these keys and FPS.\nClick a key to rebind. Only pairs within 33 ms count.","训练场和复盘共用这组键位与帧率，填写游戏实际帧率。\n点击键名后按新键，间隔不超过 33 ms 才计入。"):Ui.T("Press a key, click a mouse button or scroll. Press Esc to cancel.","按下键盘或鼠标按键，或滚动滚轮。Esc 取消绑定。");
         }
         public bool PreFilterMessage(ref Message msg){
             if(armed<0||!ContainsFocus)return false;

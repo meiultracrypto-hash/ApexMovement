@@ -73,6 +73,23 @@ class Test {
         for(int i=0;i<36 && !condition();i++)Pump();
         Check(condition(),name);
     }
+    static void ConfigureGlide(int fps,bool stats,bool accept){
+        bool handled=false;
+        using(var timer=new System.Windows.Forms.Timer{Interval=25}){
+            timer.Tick+=(s,e)=>{
+                var panel=Application.OpenForms.Cast<Form>().FirstOrDefault(x=>x.Controls["sgTrack"]!=null);
+                if(panel==null)return;
+                timer.Stop();
+                ((NumericUpDown)panel.Controls["sgFps"]).Value=fps;
+                ((CheckBox)panel.Controls["sgTrack"]).Checked=stats;
+                handled=true;
+                if(accept)((Button)panel.Controls["sgAccept"]).PerformClick();
+                else panel.Close();
+            };
+            timer.Start();Menu("glideSetupItem");
+        }
+        Check(handled,"direct Superglide setup");
+    }
     static void TestLifecycle(){
         var flags=BindingFlags.Instance|BindingFlags.NonPublic;
         Func<string,object> get=k=>typeof(MainForm).GetField(k,flags).GetValue(f);
@@ -90,6 +107,13 @@ class Test {
             }
             trainer.Close();
         }
+        var tray=(NotifyIcon)get("trayIcon");
+        var restore=(ToolStripMenuItem)get("trayRestore");
+        var toggle=(ToolStripMenuItem)get("trayRecord");
+        var setup=(ToolStripMenuItem)get("glideSetupItem");
+        ConfigureGlide(165,true,true);
+        ConfigureGlide(240,false,false);
+        Check(Bindings.Load().sgFps==165 && setup.Text.Contains("165 FPS"),"SG save and cancel before recording");
         int opened=0;
         typeof(MainForm).GetField("launchReview",flags).SetValue(f,(Action<string>)(path=>{
             Check(!recording() && System.IO.File.ReadAllText(path).Contains("\"finished\":true"),"review finalized before opening");opened++;
@@ -97,17 +121,39 @@ class Test {
         Func<System.Diagnostics.Process> start=()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("GameFixture.exe"){
             UseShellExecute=false,RedirectStandardInput=true,CreateNoWindow=true});
         Action<System.Diagnostics.Process> exit=p=>{p.StandardInput.Close();Check(p.WaitForExit(2000),"fixture stopped");};
-        Menu("recordItem");
+        var original=f.Bounds;
+        f.WindowState=FormWindowState.Minimized;
+        WaitFor(()=>tray.Visible && !f.Visible,"native minimize to tray");
+        Check(tray.Text.Contains("Not recording"),"idle tray");
+        toggle.PerformClick();
+        var recorded=((Analyzer)get("analysis")).Data;
+        Check(recorded.sgFps==165 && recorded.sgCounts!=null && !setup.Enabled,"recorded SG FPS and review switch");
+        Check(tray.Text.Contains("Waiting for Apex"),"waiting tray");
+        restore.PerformClick();Pump();
+        Check(f.Visible && !tray.Visible && f.WindowState==FormWindowState.Normal && f.Bounds==original,"tray restore bounds");
+        Menu("minimizeItem");
+        Check(!f.Visible && tray.Visible && ((Analyzer)get("analysis")).Data==recorded,"tray keeps one active recorder");
         Check(recording() && opened==0,"manual wait does not stop before game starts");
         using(var game=start()){
             WaitFor(()=>((ToolStripMenuItem)get("recordItem")).Text.Contains("Switch to Apex"),"background game detected");
+            Check(tray.Text.Contains("Paused"),"tray reports background game");
+            var raw=get("input");
+            raw.GetType().GetMethod("SetActivity",flags).Invoke(raw,new object[]{0L,IntPtr.Zero,true});
+            typeof(MainForm).GetMethod("UpdateTray",flags).Invoke(f,null);
+            Check(tray.Text.Contains("Recording"),"tray reports foreground recording");
+            raw.GetType().GetMethod("SetActivity",flags).Invoke(raw,new object[]{1L,IntPtr.Zero,false});
             exit(game);
             WaitFor(()=>!recording() && opened==1,"game exit opens manual review once");
         }
+        Check(tray.Visible && tray.Text.Contains("Not recording"),"game exit resets tray state");
+        restore.PerformClick();Pump();
+        ConfigureGlide(144,false,true);
         using(var game=start()){
             Menu("autoRecordItem");
             WaitFor(recording,"enable auto with existing game");
-            Menu("recordItem");
+            Menu("minimizeItem");toggle.PerformClick();
+            Check(!recording() && !f.Visible && tray.Visible,"stop from tray");
+            restore.PerformClick();Pump();
             for(int i=0;i<9;i++)Pump();
             Check(!recording() && opened==2,"manual stop stays stopped for this process");
             exit(game);
@@ -134,7 +180,10 @@ class Test {
             Menu("recordItem");
             Check(recording() && !(bool)get("storageBlocked"),"retry after making room");
             quota.SetLength(100000000);
-            Menu("recordItem");
+            Menu("minimizeItem");
+            toggle.PerformClick();
+            Check(tray.Text.Contains("Review pending") && !f.Visible,"silent storage status in tray");
+            restore.PerformClick();Pump();
             Check(!recording() && (bool)get("storageBlocked") && (bool)get("pendingSave") && opened==3,"silent full folder on save");
             quota.SetLength(0);
             Menu("recordItem");
@@ -190,6 +239,13 @@ class Test {
         Check(GetLayeredWindowAttributes(f.Handle,out col,out alpha,out flags) && (flags&1)!=0 && col==0x020001,"native transparent key");
         Probe(); Menu("autoHideItem"); Probe();
         Check(Client()==r && f.Bounds==r,"frameless with fixed client position");
+        Menu("minimizeItem");
+        var hiddenIcon=(NotifyIcon)typeof(MainForm).GetField("trayIcon",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(f);
+        Check(!f.Visible && hiddenIcon.Visible && hiddenIcon.Text.Contains("未录制"),"frameless localized tray state");
+        typeof(NotifyIcon).GetMethod("OnMouseClick",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(hiddenIcon,
+            new object[]{new MouseEventArgs(MouseButtons.Left,1,0,0,0)});
+        Pump();
+        Check(f.Visible && !hiddenIcon.Visible && f.Bounds==r && Client()==r,"tray click preserves transparent frameless overlay");
         Console.WriteLine("bg={0} blank={1} key={2}",bg.Handle,WindowFromPoint(blank),WindowFromPoint(key));
                 var dc=GetDC(f.Handle);
         Check(GetLayeredWindowAttributes(f.Handle,out col,out alpha,out flags) && (flags&1)!=0 && GetPixel(dc,3,4)==col && GetPixel(dc,61,21)!=col && GetPixel(dc,374,40)!=col,"layer color matches blank only; key + mouse visible");

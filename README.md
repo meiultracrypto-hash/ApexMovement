@@ -34,10 +34,20 @@
 在 Windows 上下载 [ApexMovement.exe](https://github.com/meiultracrypto-hash/ApexMovement/releases/latest/download/ApexMovement.exe)，直接运行。已在 Windows 11、.NET Framework 4.8 系列上测试。复盘使用默认浏览器。上游来源说明见[第三方声明](THIRD_PARTY_NOTICES.md)。
 
 1. 首次启动使用内置的 `joao7yt / fps` 布局和 `clean-black_clean-white` 样式。右键选择 **Load Keyboard** 切换布局。默认英文。未录制时可在 **Language → 简体中文** 切换语言。新复盘使用录制时的语言，已有 HTML 不变。
-2. 在 **Recording keybinds / 录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。Superglide 单独设置，默认空格和左 Ctrl、144 FPS。
+2. 在 **Recording keybinds / 录制键位设置** 里核对主副键。默认滚轮下跳跃、滚轮上前进、空格跳跃、WASD 移动、左 Ctrl 或 C 蹲下，鼠标左右键开火与开镜。录制前右键选择 **Superglide keys and FPS / Superglide 键位与帧率**，填写游戏实际 FPS（30–1000）。默认空格和左 Ctrl、144 FPS。勾选「在复盘中统计 Superglide」即可启用统计。训练场与复盘共用此设置，录制期间无法修改当前录制的帧率。
 3. 右键选择 **Start recording / 启动录制**，或勾选 **Auto-record when Apex starts / 检测到 Apex 时自动录制**（默认关闭）。启用时若 Apex 已在运行会立即开始。黄点表示等待游戏，蓝点表示游戏在后台，红点表示正在记录游戏前台输入。
 4. 退出 Apex 或选择 **Stop recording / 关闭录制** 会保存并打开本地 HTML。切出游戏只暂停前台采集。手动停止后，本次游戏进程不会自动重录，仍可手动开始。也可以使用 **查看最近复盘** 或 **打开录制目录**。
 5. 不开游戏时可直接进入 **训练场**。Enter 开始，Esc 停止或退出，长按 R 清空训练统计。首次从浏览器跳转可能需要确认打开本地应用。
+
+**最小化到托盘**　点击窗口的最小化按钮，或右键选择 **Minimize to tray / 最小化到托盘**。录制与自动检测继续运行。悬停查看状态和前台录制时长，单击左键恢复窗口，右键可控制录制、查看档案或退出。关闭按钮仍会退出程序。
+
+| 托盘标记 | 状态 |
+|---|---|
+| 白色 A | 未录制 |
+| 黄色菱形 | 已启动录制，等待 Apex |
+| 红色圆点 | 正在录制 Apex 前台输入 |
+| 蓝色暂停符号 | Apex 在后台，采集暂停 |
+| 浅蓝空心圆 | 空间不足或复盘待保存，恢复窗口后可更换目录 |
 
 新安装的数据存放在 `%LOCALAPPDATA%\ApexMovement`。升级时退出旧程序，将新版 EXE 放在原目录即可继续使用原有设置和录制。自定义布局可以覆盖同名内置资源。自行编译请参阅[构建说明](docs/BUILD.md)，产物为 `artifacts\single\ApexMovement.exe`。
 

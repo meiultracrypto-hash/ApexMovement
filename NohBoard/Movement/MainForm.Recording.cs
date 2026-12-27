@@ -33,12 +33,15 @@ namespace ThoNohT.NohBoard.Forms
                     : Ui.T("Retry recording   ·   Insufficient space","重试录制   ·   空间不足");
             else if(pendingSave)recordItem.Text=Ui.T("Retry saving review","重新保存复盘");
             else if(input==null)recordItem.Text=Ui.T("Start recording","启动录制");
+            UpdateTray();
             Invalidate();
         }
 
         private readonly ToolStripMenuItem autoRecordItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem fireStatsItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem profileItem=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem glideSetupItem=new ToolStripMenuItem();
+        private bool editingGlide;
         private readonly ToolStripMenuItem optional=new ToolStripMenuItem();
         private readonly ToolStripMenuItem location=new ToolStripMenuItem();
         private readonly ToolStripMenuItem languageItem=new ToolStripMenuItem();
@@ -84,6 +87,8 @@ namespace ThoNohT.NohBoard.Forms
             MainMenu.Items.Insert(7,location);
             MainMenu.Items.Insert(7,languageItem);
             MainMenu.Items.Insert(5,profileItem);
+            MainMenu.Items.Insert(2,glideSetupItem);
+            InitializeTray();
             profileItem.Click+=(s,e)=>{
                 menuOpen=false;
                 try { launchReview(Report.ProfilePage()); }
@@ -103,6 +108,8 @@ namespace ThoNohT.NohBoard.Forms
                 fire.Checked=Ui.Current.FireShare;
                 tap.Text=Ui.T("Tap Strafe · W conflicts","Tap Strafe · W 冲突");
                 tap.Checked=Ui.Current.TapStats;
+                RefreshGlideMenu();
+                minimizeItem.Text=Ui.T("Minimize to tray","最小化到托盘");
                 sg.Text="Superglide";
                 sg.Checked=Ui.Current.GlideStats;
                 pick.Text=Ui.T("Choose folder…","选择目录…");
@@ -142,6 +149,26 @@ namespace ThoNohT.NohBoard.Forms
                 }
                 catch(Exception ex){MessageBox.Show(this,ex.Message,Ui.T("Cannot save preferences","无法保存偏好设置"));}
             };
+            glideSetupItem.Click+=(s,e)=>{
+                if(input!=null || pendingSave || editingGlide)return;
+                menuOpen=false;
+                editingGlide=true;
+                try
+                {
+                    var draft=Bindings.Load();
+                    using(var panel=new GlideBindingDialog(draft,-1,recording:true))
+                    {
+                        if(panel.ShowDialog(this)!=DialogResult.OK)return;
+                        var saved=Bindings.Load();
+                        saved.sgJump=draft.sgJump;saved.sgCrouch=draft.sgCrouch;saved.sgFps=draft.sgFps;
+                        saved.Save();
+                        if(panel.IncludeInReviews.Checked!=Ui.Current.GlideStats)
+                            options(null,null,panel.IncludeInReviews.Checked,null);
+                    }
+                }
+                catch(Exception ex){MessageBox.Show(this,ex.Message,Ui.T("Superglide settings","Superglide 设置"));}
+                finally{editingGlide=false;RefreshGlideMenu();MonitorGame();}
+            };
             fire.Click+=(s,e)=>options(!fire.Checked,null,null,null);
             tap.Click+=(s,e)=>options(null,!tap.Checked,null,null);
             sg.Click+=(s,e)=>options(null,null,!sg.Checked,null);
@@ -168,6 +195,7 @@ namespace ThoNohT.NohBoard.Forms
             MainMenu.Opening+=(s,e)=>{
                 try{latest.Enabled=Directory.Exists(Report.Folder) && Directory.EnumerateFiles(Report.Folder,"Apex-*.html").Any();}
                 catch(Exception){latest.Enabled=false;}
+                RefreshGlideMenu();
                 location.Enabled=input==null;
                 location.Text=Ui.T("Review storage","复盘存储")+"   "+Report.Usage();
                 location.ToolTipText=Report.Folder;
@@ -188,6 +216,18 @@ namespace ThoNohT.NohBoard.Forms
             recordingTick.Tick+=(s,e)=>MonitorGame();
             Shown+=(s,e)=>MonitorGame();
             FormClosed+=(s,e)=>{closing=true;Unwatch();recordingTick.Dispose();};
+        }
+
+        private void RefreshGlideMenu()
+        {
+            glideSetupItem.Enabled=input==null && !pendingSave;
+            glideSetupItem.Text=Ui.T("Superglide keys and FPS","Superglide 键位与帧率");
+            try
+            {
+                var hz=input==null?Bindings.Load().sgFps:analysis.Data.sgFps;
+                glideSetupItem.Text+="   ·   "+hz+" FPS…";
+            }
+            catch(Exception){glideSetupItem.Text+="…";} // The bindings editor can reset an invalid file.
         }
 
         private void Unwatch()
@@ -222,7 +262,7 @@ namespace ThoNohT.NohBoard.Forms
 
         private void MonitorGame(bool exited=false)
         {
-            if(closing || pendingSave)return;
+            if(closing || pendingSave || editingGlide)return;
             if(input!=null)
             {
                 if(exited || watched==null && input.Running)input.RefreshGame();
@@ -266,14 +306,14 @@ namespace ThoNohT.NohBoard.Forms
                 // An automatic launch has already seen this game. If the process
                 // exits during setup, do not leave a recorder waiting indefinitely.
                 if(automatic)input.ExpectGame();
-                optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=false;
+                glideSetupItem.Enabled=optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=false;
                 recordingTick.Interval=250;
                 recordingTick.Start();
                 UpdateRecording();
             }
             catch(Exception ex)
             {
-                input?.Dispose();input=null;Unwatch();optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
+                input?.Dispose();input=null;Unwatch();glideSetupItem.Enabled=optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord;
                 if(Report.IsFull(ex)){StorageStatus(true);return;}
                 MessageBox.Show(this,ex.Message,Ui.T("Cannot start recording","无法启动录制"));
@@ -306,6 +346,7 @@ namespace ThoNohT.NohBoard.Forms
             var status=state+Ui.T("   ·   Active ","   ·   前台 ")+((int)span.TotalMinutes).ToString("00")+":"+span.Seconds.ToString("00");
             if(status==recStatus)return;
             recStatus=status;
+            UpdateTray();
             recordItem.Text=Ui.T("Stop recording   ·   ","关闭录制   ·   ")+status;
             Refresh();
         }
@@ -322,6 +363,7 @@ namespace ThoNohT.NohBoard.Forms
                 analysis.Finish(time);
                 recStatus="";
                 pendingSave=true;
+                UpdateTray();
                 Refresh();
             }
             if(!pendingSave)return true;
@@ -330,7 +372,7 @@ namespace ThoNohT.NohBoard.Forms
                 report.Save(analysis.Data,true);
                 pendingSave=false;
                 StorageStatus(false);
-                optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
+                glideSetupItem.Enabled=optional.Enabled=fireStatsItem.Enabled=languageItem.Enabled=bindingItem.Enabled=true;
                 recordingTick.Enabled=Ui.Current.AutoRecord && !closing;
                 recordItem.Text=Ui.T("Start recording","启动录制");
                 bool learned=TapProfile.Load().Complete(analysis.Data);
@@ -343,6 +385,7 @@ namespace ThoNohT.NohBoard.Forms
             {
                 if(Report.IsFull(ex)){StorageStatus(true);return false;}
                 recordItem.Text=Ui.T("Retry saving review","重新保存复盘");
+                UpdateTray();
                 MessageBox.Show(this,Ui.T("Recording stopped. Resolve the save error and retry.","录制已停止。请解决保存问题后重试。")+Environment.NewLine+ex.Message,Ui.T("Cannot save review","复盘保存失败"));
                 return false;
             }
