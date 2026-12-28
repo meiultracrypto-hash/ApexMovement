@@ -226,6 +226,9 @@ if(data.started.includes('⟦Demo|模拟⟧'))$('session').className='demo';
 else $('session').textContent+='   ·   '+(data.detectedGame||'⟦Apex not detected|未检测到 Apex 进程⟧')+'⟦   ·   In focus |   ·   前台 ⟧'+clock(data.activeMs,true)+'⟦   ·   Movement inputs |   ·   身法输入 ⟧'+data.movementInputs+'⟦   ·   Jump inputs |   ·   跳跃输入 ⟧'+data.jumpInputs;
 
 const all=slices.flatMap(s=>s.attempts);
+// Keep pulse warnings distinct from intervals that start at the same instant.
+for(const a of all)for(const span of a.cancellations||[])a.events[span.index].cancelStart=true;
+const hasIssue=(e,key)=>e.issue===key || key==='null'&&e.cancelStart;
 $('total').textContent=quantity(data.lurchCount,'Lurch','⟦| 次 Lurch⟧');
 const hopCount=all.filter(a=>a.hop).length;
 if(hopCount)$('total').textContent+=' · '+quantity(hopCount,'hop','⟦| 次同向跳⟧');
@@ -339,6 +342,12 @@ function drawPath(a){
   const e=a.events[q.index];
   return '<button class="'+(e.degrees===90?'warn':'bad')+'" data-i="'+q.index+'">+'+e.t+' ms　'+e.fromDir+' → '+compass['↑↗→↘↓↙←↖'.indexOf(e.dir)]+'　'+e.degrees+'° '+(e.degrees===90?'⟦Warning|警告⟧':'⟦High risk|高风险⟧')+'</button>';
  }).join('');
+ for(const c of a.cancellations||[]){
+  const badge=document.createElement('button');
+  badge.className='warn';badge.dataset.i=c.index;
+  badge.textContent=c.pair+'⟦ cancellation| 抵消⟧ · +'+c.start+'–'+c.end+' ms · '+(c.end-c.start)+' ms';
+  $('angleList').appendChild(badge);
+ }
  if(a.hop){
   const tip=pos(compass.indexOf(a.finish)*45,55);
   svg+='<path d="M150 150 L'+tip.join(' ')+'" stroke="#56d5ca" stroke-width="3" marker-end="url(#tipArrow)"/>';
@@ -377,12 +386,12 @@ function wheelRhythm(a){
         a.events.find(e=>e.key==='↓'||(e.key==='Space'&&e.action==='down'))?.key==='↓';
 }
 function attemptBadge(a){
- if(a.hop)return a.events.some(e=>e.issue==='null')?['warn','⟦Cancellation|方向抵消⟧']:['hopBadge','⟦Hop|连跳⟧'];
+ if(a.hop)return a.events.some(e=>hasIssue(e,'null'))?['warn','⟦Cancellation|方向抵消⟧']:['hopBadge','⟦Hop|连跳⟧'];
  const peak=a.events.reduce((v,e)=>Math.max(v,e.degrees||0),0);
  if(peak>90)return ['bad',peak+'°'];
  if(bad(a,'bad'))return ['bad','⟦Conflict|冲突⟧'];
  if(peak===90)return ['warn','90°'];
- if(a.events.some(e=>e.issue==='null'))return ['warn','⟦Direction cancellation|方向抵消⟧'];
+ if(a.events.some(e=>hasIssue(e,'null')))return ['warn','⟦Direction cancellation|方向抵消⟧'];
  if(wheelRhythm(a))return ['rhythm','⟦Chain|连跳⟧'];
  if(!a.matched)return ['context',''];
  return a.turn>200?['warn','⟦Decay|衰减⟧']:['good','⟦Full strength|满强度⟧'];
@@ -391,7 +400,7 @@ const causes={
  angleHigh:['⟦Turn |转角 ⟧> 90°','⟦Check for 135° or 180° turns. Overlap keys to add an intermediate direction.|检查 135° 或 180° 的方向跳变，尝试用重叠按键补中间方向。⟧','bad'],
  angle90:['⟦90° turn|转角 90°⟧','⟦Check for a missing 45° direction between the two inputs.|检查前后两次合方向是否缺少中间的 45° 方向。⟧','warn'],
  blocked:['⟦W held|W 未松开⟧','⟦Two valid forward pulses after the last overlap within the 400 ms window clear the conflict.|最后一次重叠后若在本跳 400 ms 内再有至少 2 次有效前进脉冲，就不计这次冲突。⟧','bad'],
- null:['⟦Direction cancellation|方向抵消⟧','⟦A + D, W + S or both pairs cancel all movement input. Wheel up counts as W for that pulse. Two pairs count once per input.|A + D、W + S 或两组同时抵消，且没有剩余方向时计入。上滚当次视为 W，两组同时抵消只计一次。⟧','warn'],
+ null:['⟦Direction cancellation|方向抵消⟧','⟦Each uninterrupted cancellation counts once. Two or more physical wheel ticks provide forward input from the first tick to the last, even while W overlaps.|合方向持续为零的抵消区间只计一次。连续上滚从首格到末格提供前进分量，与键盘 W 重叠的刻度也计入窗口。⟧','warn'],
 };
 function percentage(n,d){return d>0?(100*n/d).toFixed(1)+'%':'—'}
 function share(n,d,ink,caption){
@@ -431,12 +440,12 @@ function dashboard(){
  drawMoves();
  const pool=strict?scope.filter(a=>!a.matched):all;
  const actionCount=pool.length;
- const problems=pool.filter(a=>a.events.some(e=>Object.hasOwn(causes,e.issue))).length;
+ const problems=pool.filter(a=>a.events.some(e=>e.cancelStart||Object.hasOwn(causes,e.issue))).length;
  $('rankNote').textContent=quantity(actionCount,'action','⟦| 次动作⟧')+' · '+problems+'⟦ affected. Each action counts once and may have multiple issues.| 个有问题　按动作去重，问题可重叠⟧';
  document.querySelector('.overview h2').textContent='⟦Input issue ranking|输入问题排行⟧';
  rankData=Object.keys(causes).map(key=>{
   const hits=[],actions=new Set();
-  pool.forEach(a=>a.events.forEach((e,i)=>{if(e.issue===key){hits.push({a,i});actions.add(a)}}));
+  pool.forEach(a=>a.events.forEach((e,i)=>{if(hasIssue(e,key)){hits.push({a,i});actions.add(a)}}));
   return {key,hits,n:actions.size};
  }).filter(r=>r.hits.length).sort((a,b)=>b.hits.length-a.hits.length||b.n-a.n);
  const head='<div class="drillRow"><div class="rankHead"><span></span><span>⟦Issue|问题⟧</span><span>⟦Hits|触发⟧</span><span>⟦Actions|动作⟧</span><span>⟦Of affected|问题动作中⟧</span><span>⟦Of all|全部动作中⟧</span></div><small style="text-align:center">⟦Practice|针对训练⟧</small></div>';
@@ -444,7 +453,7 @@ function dashboard(){
  '<div class="drillRow"><button class="cause '+causes[key][2]+(key===rankKey?' selected':'')+'" data-cause="'+key+'" title="⟦Click to locate|点击逐条定位⟧"><small>'+pad(i+1)+'</small><span>'+causes[key][0]+'</span><strong>'+hits.length+'</strong><small>'+n+'</small>'+
  share(n,problems,'var(--c)','⟦Of affected|问题动作中⟧')+share(n,actionCount,'var(--ice)','⟦Of all actions|全部统计动作中⟧')+'</button>'+drillLink(key,hits)+'</div>'+(key==='blocked'?rtHelp:'')).join(''):'<div class="sub">⟦No issues to rank here.|当前范围暂无可排名的问题。⟧</div>';
  const active=rankData.find(r=>r.key===rankKey)||rankData[0];
- const causeText=active?.key==='null'&&active.hits[rankKey?cursor:0]?.a.hop?'⟦Wheel W briefly cancels S while hopping backward. Keep S held and skip the forward pulse.|向后连跳时，单按 S 再上滚会短暂抵消方向。保持 S，省去这次上滚。⟧':active?causes[active.key][1]:'';
+ const causeText=active?.key==='null'&&active.hits[rankKey?cursor:0]?.a.hop?'⟦A wheel-up run cancels S while hopping backward.|向后连跳时，单独按住 S 与连续上滚窗口重叠，方向抵消。⟧':active?causes[active.key][1]:'';
  $('tip').textContent=active?causeText+(rankKey?'':'⟦ Click a cause to locate it. | 点击原因可定位。⟧'):'⟦Boundary and late inputs are listed separately.|400 ms 边界和窗口外输入单独查看。⟧';
  if(rankKey&&active)$('tip').innerHTML+=' <span id="jumpLink">⟦#|第 ⟧'+(cursor+1)+' / '+active.hits.length+'⟦ · Click again for next| 处 · 再点查看下一处⟧</span>';
  const basis=$('basis').value;
@@ -484,13 +493,13 @@ function load(target){
   if(filter==='all')return true;
   if(filter==='series')return membership.has(a);
   if(filter==='hop')return a.hop;
-  if(a.hop)return ['null','warn'].includes(filter)&&a.events.some(e=>e.issue==='null');
+  if(a.hop)return ['null','warn'].includes(filter)&&a.events.some(e=>hasIssue(e,'null'));
   if(filter==='sectors')return a.featured;
   if(filter==='hit')return a.matched;
   if(filter==='miss')return !a.matched;
   if(timingGroups[filter])return timingGroups[filter][1](a)>=0;
   if(['front','back'].includes(filter))return a.matched&&a.spin===({front:'⟦Front Rotation|前旋⟧',back:'⟦Back Rotation|后旋⟧'})[filter];
-  return a.events.some(e=>e.issue===filter)||bad(a,filter)
+  return a.events.some(e=>hasIssue(e,filter))||bad(a,filter)||(filter==='warn'&&a.cancellations?.length)
  });
  $('size').textContent=quantity(list.length,'result','⟦| 条⟧');
  $('attempts').innerHTML=list.map((a,i)=>{const [color,status]=attemptBadge(a);return '<button class="attempt"'+(chainStyles[membership.get(a)]||'')+' data-a="'+i+'"><div class="row between"><time>'+clock(a.at,true)+(a.fire?' <span style="color:#ffad71">⟦Fire|开火⟧</span>':'')+'</time><b class="color '+color+'">'+status+'</b></div><span class="flow">'+a.kind+'</span>'+(a.combatTracked?'<small class="actionTag">'+a.combat+'</small>':'')+'<small>' +(a.hop?names[a.origin]+' → '+names[a.finish]+' · '+a.priorGap+' ms':pathName(a)+'　·　'+quantity(a.hits,'input','⟦| 次输入⟧')+(a.move?' · '+a.move.name:'')+(wheelRhythm(a)?' · '+a.priorGap+' ms':''))+'</small>'+(membership.has(a)?'<small class="chainTag">'+seriesTag(a)+'</small>':'')+'</button>'}).join('');
@@ -515,7 +524,7 @@ function choose(i){
  $('title').textContent=a.kind+'　'+clock(a.at,true);
  selected=a.events.findIndex(e=>e.issue==='angleHigh');
  if(selected<0)selected=a.events.findIndex(e=>e.state==='bad'||e.issue==='angle90');
- if(selected<0)selected=a.events.findIndex(e=>e.issue==='null');
+ if(selected<0)selected=a.events.findIndex(e=>hasIssue(e,'null'));
  if(selected<0)selected=a.path[0].index;
  drawPath(a);plot();rows();focusEvent(selected);
 }
@@ -552,7 +561,9 @@ function activeSpans(a,p){
     if(ends.has(i)){advance(e.t);rolling=false}
     continue;
    }
-   // Respect event order and the analyzer's simultaneous S + wheel chord.
+   // A physical singleton has no sustained effect on the S hold.
+   if(a.cancellations && e.n)continue;
+   // Preserve the legacy outlines of archived clips.
    if(held.has('W'))continue;
    const x=p(e.t);
    if(held.has('S') || e.combo?.includes('S'))backTicks.push(x);
@@ -609,6 +620,14 @@ function plot(){
  if(a.last)for(const cut of [200,400])el+='<div class="uncertain" style="left:'+p(cut)+'px;width:'+(p(cut+a.last)-p(cut))+'px"></div>';
  for(let t=-200;t<end-12;t+=zoom===1?100:50)el+='<div class="tick" style="left:'+p(t)+'px">'+t+'</div>';
  el+='<div style="height:51px"><div class="label mono">ms</div></div>';
+ if(a.cancellations?.length){
+  el+='<div class="track"><div class="label">⟦Cancel|抵消⟧</div>';
+  for(const c of a.cancellations){
+   const text=c.pair+' · +'+c.start+'–'+c.end+' ms · '+(c.end-c.start)+' ms',width=p(c.end)-p(c.start);
+   el+='<button type="button" class="pulse warn cancelSpan" data-i="'+c.index+'" aria-label="'+text+'" title="'+text+'" style="left:'+p(c.start)+'px;width:'+width+'px;min-width:1px">'+(width>47?c.end-c.start+' ms':'')+'</button>';
+  }
+  el+='</div>';
+ }
  for(const k of ['↓','Space','↑','W','A','S','D','Ctrl','C','Fire','ADS','1','2','3']){
  if(!a.events.some(e=>e.key===k)&&!['↓','W','A','S','D'].includes(k))continue;
  const runs=(a.wheels||[]).filter(r=>a.events[r.first].key===k);
@@ -619,7 +638,7 @@ function plot(){
       '<span class="wheelCount" title="'+desc+'" style="left:'+((l+r)/2)+'px">×'+run.count+'</span>';
  }
  a.events.forEach((e,i)=>{
- if(e.key!==k||e.action==='up'&&!e.issue&&!e.reveal)return;
+ if(e.key!==k||e.action==='up'&&!e.issue&&!e.reveal&&!e.cancelStart)return;
  const title=signed(e.t)+' ms · '+label(e)+' '+action(e)+' · '+why(e)+(ticks.has(i)?' · '+ticks.get(i):'');
  let stop=a.events.slice(i+1).find(x=>x.key===k&&x.action==='up')?.t??a.end;
  let w=p(stop)-p(e.t),wheel=e.action==='wheel'||e.action==='up'||k==='↓';
@@ -637,7 +656,7 @@ function rows(){
  let a=list[ai];if(!a)return;
  let last=null,mode=$('type').value;
  $('entries').innerHTML=a.events.map((e,i)=>{
- if(mode==='issues'&&!['warn','bad'].includes(e.state))return '';
+ if(mode==='issues'&&!e.cancelStart&&!['warn','bad'].includes(e.state))return '';
  let gap=last===null||e.action==='held'?'—':e.t-last+' ms';if(e.action!=='held')last=e.t;
  return '<tr class="'+e.state+'" data-i="'+i+'"><td>'+(e.action==='held'?'≤ ':'')+signed(e.t)+' ms</td><td>'+gap+'</td><td>'+label(e)+' '+action(e)+'</td><td>'+(e.dir||'—')+'</td><td class="turnAngle">'+(e.degrees>=0?e.degrees+'°':'—')+'</td><td>'+why(e)+'</td></tr>';
  }).join('')||'<tr><td colspan="6" class="empty">⟦No inputs match this filter.|没有符合此筛选的输入。⟧</td></tr>';

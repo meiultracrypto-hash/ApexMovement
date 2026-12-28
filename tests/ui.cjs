@@ -59,7 +59,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
   assert.match(await p.innerText('#title'),zh?/左 · Bhop/:/Left · Bhop/);
   assert.match(await p.innerText('#rotation'),/45°.*45°/);
   assert.match(await p.innerText('#sequence'),zh?/连跳序列/:/Bhop sequence/);
-  assert.equal(await p.locator('#diagram circle[data-i]').count(),2);
+  assert.equal(await p.locator('#diagram circle[data-i]').count(),3);
   if(zh)await p.locator('#timeline').screenshot({path:'hop-timeline.png'});
   if(zh)await p.locator('.layout').screenshot({path:'hop-layout.png'});
   await p.click('[data-step="2"]');
@@ -70,6 +70,9 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
   assert.equal(await p.locator('[data-cause="blocked"]').count(),0);
   await p.click('[data-cause="null"]');
   assert.match(await p.innerText('#title'),zh?/后 · Bhop/:/Back · Bhop/);
+  assert.equal(await p.locator('.cancelSpan').count(),1);
+  assert.match(await p.getAttribute('.cancelSpan','title'),/15 ms/);
+  assert.equal(await p.innerText('[data-cause="null"] strong'),'1');
   assert.match(await p.innerText('#entries .hot'),zh?/方向抵消/:/Direction cancellation/);
   assert(!/NaN|undefined|Infinity/.test(await p.innerText('body')));
  }
@@ -248,6 +251,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  await p.click('#vectorSteps button:last-child');assert(await p.evaluate(()=>selected===list[ai].path.at(-1).index));
  assert.equal(await p.innerText('[data-cause="null"] span'),'方向抵消');
  await p.click('[data-cause="null"]');
+ assert(await p.evaluate(()=>list[ai].cancellations.length===1));
  assert.match(await p.innerText('#entries .hot'),/方向抵消 · S \+ 上滚 W/);
  await p.selectOption('#filter','null');
  assert(await p.evaluate(()=>list.length>0 && list.every(a=>a.events.some(e=>e.issue==='null'))));

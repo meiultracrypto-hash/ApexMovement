@@ -247,7 +247,8 @@ for(const a of eligible){
   const inputs=[e.fromDir,keysOf(e)];
   for(let j=i+1;j<edges.length&&j<=i+3;j++){
    const tail=edges[j];if(!tail.ok||tail.sign!==sign)break;
-   if(a.events.some(t=>t.t>=e.t&&t.t<=tail.e.t&&['blocked','null'].includes(t.issue)))break;
+   if(a.events.some(t=>t.t>=e.t&&t.t<=tail.e.t&&['blocked','null'].includes(t.issue))||
+      a.cancellations?.some(c=>c.start<=tail.e.t&&c.end>e.t))break;
    const span=j-i+1,key=slot+':'+span;
    inputs.push(keysOf(tail.e));a.featured=true;
    if(!runs.has(key)){
@@ -416,7 +417,7 @@ function drawStance(){
 function drawProblems(){
  const items=[['angle90','⟦90° turns|转角 90°⟧',-1,-3,'⟦Without a forward pulse, S can take you from front-left straight to back-left. Hold A and scroll up as you tap S.|例如点按 S 时没有滚轮 W 抵消，左前可能直接变为左后。尝试保持 A，在点按 S 时同步上滚。⟧'],['angleHigh','⟦Turns over 90°|转角超过 90°⟧',-1,2,'⟦For a front-left to right turn, check for early A and W releases. Press D before releasing A to pass through forward.|例如从左前直接转右时，检查 A 和 W 是否过早松开。按下 D 时先保留 A 和 W，经过正前再松 A。⟧'],['null','⟦Cancellation|方向抵消⟧',-2,2,'⟦Opposing inputs can leave no net direction. Keep a forward or backward component during the A/D transition.|相反方向同时生效且没有其他净方向时，合方向归零。交接 A、D 时保留前向或后向输入。⟧'],['blocked','W ⟦held|未松开⟧',0,0,'⟦W overlapped the wheel. Release W before scrolling up to allow new forward pulses.|键盘 W 与滚轮 W 重叠。上滚前先松 W，确保后续滚轮能重新触发前进。⟧']];
  let rows=items.map(([key,name],i)=>rowP(name,issueP(key),trend(issueP(key),false),i,problem)).join('');
- const [key,title,a,b,desc]=items[problem];const found=eligible.find(a=>a.events.some(e=>e.issue===key));
+ const [key,title,a,b,desc]=items[problem];const found=eligible.find(a=>a.events.some(e=>hasIssue(e,key)));
  const diagram=problem<2?cornerP(a,b,problem===0?pc.warn:pc.bad,true):gridP(problem===2?pathP('M40 125H210',pc.warn,6)+labelP(125,85,'A + D',pc.warn,26):pathP('M125 125V40',pc.good,5)+labelP(125,161,'W + ↑',pc.good,26),true);
  $('problems').innerHTML='<div class="row"><h2>⟦Input issues|输入问题⟧</h2><span class="hint">⟦Share of actions|占全部动作的比例⟧</span></div>'+headP+rows+
  '<div class="issueBox">'+diagram+'<div><p>'+desc+'</p>'+(found?'<button data-locate="'+key+'">⟦View action ↗|查看对应动作 ↗⟧</button>':'')+'</div></div>'
@@ -435,8 +436,8 @@ drawPrefs();drawQuality();drawStance();drawProblems();
 
 $('strength').addEventListener('click',e=>{
  const k=e.target.dataset.locate;if(!k)return;
- const a=eligible.find(a=>a.events.some(t=>t.issue===k));
- if(a)locate(a,a.events.findIndex(t=>t.issue===k))
+ const a=eligible.find(a=>a.events.some(t=>hasIssue(t,k)));
+ if(a)locate(a,a.events.findIndex(t=>hasIssue(t,k)))
 });
 
 

@@ -28,7 +28,7 @@ class Demo
         a.Input(t-100,"D","down");a.Input(t,"↓","wheel",-120);
         a.Input(t+41,"W","down");a.Input(t+82,"A","down");a.Input(t+114,"D","up");a.Input(t+135,"W","up");
         if(late){
-            a.Input(t+151,"S","down");a.Input(t+189,"↑","wheel",120);
+            a.Input(t+151,"S","down");a.Input(t+189,"↑","wheel",120);a.Input(t+194,"↑","wheel",120);
             a.Input(t+195,"S","up");a.Input(t+247,"A","up"); return;
         }
         a.Input(t+163,"S","down");a.Input(t+163,"↑","wheel",120);
@@ -46,7 +46,7 @@ class Demo
         Front(5280);a.Input(5750,"Fire","up",0,english?"Left mouse":"鼠标左键");R(5980,2);
         a.Input(6550,"ADS","up",0,english?"Right mouse":"鼠标右键");a.Input(6560,"Fire","down",0,english?"Left mouse":"鼠标左键");R(6680,0);
         a.Input(7200,"Fire","up",0,english?"Left mouse":"鼠标左键");a.Input(7400,"3","down");a.Input(7500,"3","up");
-        a.Input(121300,"D","down");a.Input(121325,"Space","down");a.Input(121450,"S","down");a.Input(121479,"D","up");a.Input(121521,"A","down");a.Input(121540,"↑","wheel",120);a.Input(121585,"A","up");a.Input(121615,"S","up");a.Input(121710,"Space","up");
+        a.Input(121300,"D","down");a.Input(121325,"Space","down");a.Input(121450,"S","down");a.Input(121479,"D","up");a.Input(121521,"A","down");a.Input(121540,"↑","wheel",120);a.Input(121555,"↑","wheel",120);a.Input(121585,"A","up");a.Input(121615,"S","up");a.Input(121710,"Space","up");
         a.Input(421000,"1","down");a.Input(421100,"1","up");R(450000,0);Front(620000,true);R(650000,1);R(660000,0);
         a.Input(800000,"Fire","down");a.Input(802350,"Fire","up");
         a.Input(900100,"W","down");a.Input(900500,"Ctrl","down");a.Input(900850,"Ctrl","up");
@@ -62,11 +62,11 @@ class Demo
         a=new Analyzer();a.Data.started=english?"Demo":"模拟";a.Data.gameSeen=true;
         Front(1000);
         a.Input(1420,"A","down");a.Input(1430,"S","down");a.Input(1450,"↓","wheel",-120);
-        a.Input(1500,"↑","wheel",120);a.Input(1860,"S","up");a.Input(1870,"Ctrl","down");
+        a.Input(1500,"↑","wheel",120);a.Input(1515,"↑","wheel",120);a.Input(1860,"S","up");a.Input(1870,"Ctrl","down");
         a.Input(1900,"↓","wheel",-120);a.Input(2300,"A","up");a.Input(2300,"Ctrl","up");
         Front(2400);
         a.Input(3500,"S","down");a.Input(3510,"↓","wheel",-120);a.Input(3960,"↓","wheel",-120);
-        a.Input(4030,"↑","wheel",120);a.Input(4070,"S","up");
+        a.Input(4030,"↑","wheel",120);a.Input(4045,"↑","wheel",120);a.Input(4070,"S","up");
         a.Input(5100,"W","down");a.Input(5110,"↓","wheel",-120);a.Input(5560,"↓","wheel",-120);
         a.Input(5610,"↑","wheel",120);a.Finish(6300);
         typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"hops-en.html":"hops.html"});

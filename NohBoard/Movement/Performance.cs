@@ -16,7 +16,8 @@ namespace ThoNohT.NohBoard.Movement
         private static readonly string FileName=Path.Combine(Constants.DataPath,"ApexMovement.profile.json");
         // Bump only when the input model changes historical profile metrics.
         // v2 projects continuous wheel W across physical tick gaps.
-        private const int ScoringVersion=2;
+        // v3 counts continuous cancellation intervals and ignores single-tick turns.
+        private const int ScoringVersion=3;
         public int version=ScoringVersion;
         public long actions, upper, lower, cw, ccw, turns, passed, late, right, steep, opposite, perfect;
         public long[] start=new long[8], end=new long[8], problems=new long[4];
@@ -49,7 +50,7 @@ namespace ThoNohT.NohBoard.Movement
                 actions++;start[first]++;end[last]++;
                 bool clean=true;
                 for(int j=0;j<Problems.Length;j++)
-                    if(a.events.Any(e=>e.issue==Problems[j])){problems[j]++;clean=false;}
+                    if(Problems[j]=="null" && a.cancellations!=null ? a.cancellations.Count>0 : a.events.Any(e=>e.issue==Problems[j])){problems[j]++;clean=false;}
 
                 double prior=a.path[0].angle,balance=0;
                 var edges=new List<Stroke>();
@@ -96,7 +97,8 @@ namespace ThoNohT.NohBoard.Movement
                         var e=edges[j];
                         if(e.degrees!=45 || e.t>200 || slots[j]<0 || slots[j]/8!=key/8)break;
                         if(j==i){one[key]++;continue;}
-                        if(a.events.Any(x=>x.t>=edges[i].t && x.t<=e.t && (x.issue=="blocked" || x.issue=="null")))break;
+                        if(a.events.Any(x=>x.t>=edges[i].t && x.t<=e.t && (x.issue=="blocked" || x.issue=="null")) ||
+                            a.cancellations?.Any(c=>c.start<=e.t && c.end>edges[i].t)==true)break;
                         if(j==i+1)two[key]++;
                         if(j==i+2)three[key]++;
                         if(j==i+3)four[key]++;

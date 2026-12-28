@@ -11,6 +11,7 @@ namespace ThoNohT.NohBoard.Movement
         public int t, n;
         public string key, action, state = "context", note = "", dir = "", issue = "";
         public bool valid, reveal, counter;
+        internal bool isolated;
         public int degrees;
         public string physical; public bool toggled;
         public string combo, fromDir;
@@ -19,6 +20,11 @@ namespace ThoNohT.NohBoard.Movement
     public sealed class WheelRun
     {
         public int first, last, count;
+    }
+    public sealed class Cancellation
+    {
+        public int start, end, index;
+        public string pair;
     }
     public sealed class DirectionPoint
     {
@@ -47,6 +53,7 @@ namespace ThoNohT.NohBoard.Movement
         public long priorGap;
         public List<int> forwardRuns;
         public List<WheelRun> wheels;
+        public List<Cancellation> cancellations;
         public List<DirectionPoint> path;
         public int turn, pulse;
         public bool matched, wheelBridge, hop;
@@ -393,17 +400,62 @@ namespace ThoNohT.NohBoard.Movement
             return true;
         }
 
-        // Opposing pairs count once per input, even if both axes cancel.
-        // Releasing the last direction leaves no pair and is not a warning.
-        private static void CheckCancellation(Stroke e,bool left,bool right,bool front,bool back,bool rolling=false)
+        // Evaluate sustained directions on [start,end), independently of the
+        // instantaneous pulse used for Tap Strafe and conflict detection.
+        private static void FindCancellations(Attempt a)
         {
-            if(left!=right || front!=back || (!left && !front))return;
-            string vertical=e.key=="↑" || rolling?Ui.T("S + wheel W","S + 上滚 W"):"W + S";
-            string pair=!left?vertical:!front?"A + D":"A + D"+Ui.T(", ","、")+vertical;
-            e.dir="·";
-            e.issue="null";
-            e.state="warn";
-            e.note=Ui.T("Direction cancellation · ","方向抵消 · ")+pair;
+            a.cancellations=new List<Cancellation>();
+            int limit=a.end==0 && a.endedBy==null ? 400 : Math.Min(400,a.end);
+            var held=new HashSet<string>();
+            bool started=false;
+            int run=0;
+            Cancellation open=null;
+            for(int i=0;i<a.events.Count;)
+            {
+                int t=a.events[i].t,anchor=i;
+                if(t>=limit)break;
+                // Apply all edges at t before evaluating any time after t.
+                do
+                {
+                    var e=a.events[i];
+                    if(e.key=="↓" || e.key=="Space" && e.action=="down")started=true;
+                    if(e.key=="↑" || e.key=="↓")anchor=i;
+                    if(e.key.Length==1 && "WASD".Contains(e.key))
+                    {
+                        anchor=i;
+                        if(e.action=="up")held.Remove(e.key);
+                        else if(e.action=="held" || e.action=="down")held.Add(e.key);
+                    }
+                    i++;
+                }while(i<a.events.Count && a.events[i].t==t);
+                if(!started || t<0)continue;
+                while(run<a.wheels.Count && a.events[a.wheels[run].last].t<=t)run++;
+                bool wheel=run<a.wheels.Count && a.events[a.wheels[run].first].t<=t &&
+                    a.events[a.wheels[run].first].key=="↑";
+                bool left=held.Contains("A"),right=held.Contains("D"),back=held.Contains("S");
+                bool forward=held.Contains("W") || wheel;
+                bool zero=a.hop ? wheel && back && held.Count==1 :
+                    left==right && forward==back && (left || forward);
+                if(!zero){open=null;continue;}
+                if(open==null)
+                {
+                    string vertical=held.Contains("W")?"W + S":Ui.T("S + wheel W","S + 上滚 W");
+                    string pair=!left?vertical:!forward?"A + D":"A + D"+Ui.T(", ","、")+vertical;
+                    open=new Cancellation{start=t,index=anchor,pair=pair};
+                    a.cancellations.Add(open);
+                }
+                open.end=i<a.events.Count?Math.Min(limit,a.events[i].t):limit;
+            }
+            foreach(var span in a.cancellations)
+            {
+                var e=a.events[span.index];
+                // A final wheel tick can have its own angle warning. Keep both.
+                if(e.issue=="" && !e.valid)e.issue="null";
+                if(e.state!="bad" && !e.valid)e.state="warn";
+                string detail=Ui.T("Direction cancellation · ","方向抵消 · ")+span.pair+
+                    " · +"+span.start+"–"+span.end+" ms ("+(span.end-span.start)+" ms)";
+                e.note=e.note==""?detail:e.note+" · "+detail;
+            }
         }
 
         private static bool Adjacent(string x,string y)
@@ -441,6 +493,13 @@ namespace ThoNohT.NohBoard.Movement
 
         private static bool Grade(Attempt a,Session session,string priorOutput,out string output)
         {
+            bool keep=GradeDirections(a,session,priorOutput,out output);
+            FindCancellations(a);
+            return keep;
+        }
+
+        private static bool GradeDirections(Attempt a,Session session,string priorOutput,out string output)
+        {
             a.hits=a.stacks=0;
             a.pulse=a.turn=-1;
             a.swap=a.kind=a.origin=a.finish=a.route=a.spin="";
@@ -454,10 +513,16 @@ namespace ThoNohT.NohBoard.Movement
             bool sawA=false,sawD=false,sawS=false,sawForward=false;
 
             a.wheels=WheelRuns(a.events);
+            // Isolated physical ticks remain available to Tap Strafe and W recovery.
+            foreach(var e in a.events)e.isolated=e.key=="↑" && e.n!=0;
+            foreach(var segment in a.wheels)
+                if(a.events[segment.first].t<a.events[segment.last].t)
+                    for(int j=segment.first;j<=segment.last;j++)
+                        if(a.events[j].key=="↑")a.events[j].isolated=false;
             int runIndex=0;
             // Treat simultaneous S and wheel-forward (same input timestamp) as
             // one combined direction. Keep the raw messages and ordering intact.
-            var shared=new HashSet<int>(a.events.Where(e=>e.key=="↑").Select(e=>e.t));
+            var shared=new HashSet<int>(a.events.Where(e=>e.key=="↑" && !e.isolated).Select(e=>e.t));
             shared.IntersectWith(a.events.Where(e=>e.key=="S" && e.action=="down").Select(e=>e.t));
             for(int idx=0;idx<a.events.Count;idx++)
             {
@@ -486,8 +551,8 @@ namespace ThoNohT.NohBoard.Movement
                     (e.key=="↑" || e.key=="S" && e.action=="down");
                 // Fill only the forward component of an existing key event.
                 // Never inject wheel ticks, extend the timer or clear physical W conflicts.
-                bool rolling=runIndex<a.wheels.Count && a.wheels[runIndex].first<idx &&
-                    a.events[a.wheels[runIndex].first].key=="↑" && !keys.Contains("W") &&
+                bool rolling=runIndex<a.wheels.Count && a.events[a.wheels[runIndex].first].t<=e.t &&
+                    e.t<a.events[a.wheels[runIndex].last].t && a.events[a.wheels[runIndex].first].key=="↑" && !keys.Contains("W") &&
                     e.key.Length==1 && "WASD".Contains(e.key);
                 bool front=keys.Contains("W") || e.key=="↑" || combined || rolling;
                 bool back=keys.Contains("S") || combined;
@@ -510,8 +575,6 @@ namespace ThoNohT.NohBoard.Movement
                 if(e.action=="up")
                 {
                     if(e.issue!="") DescribeTiming(a,e,x);
-                    if(e.t<400 && e.key.Length==1 && "WASD".Contains(e.key))
-                        CheckCancellation(e,left,right,front,back,rolling);
                     bool toSide=(e.key=="W" || e.key=="S") && x!=0 && y==0;
                     if((separated || toSide || rolling) && e.t<400 && (x!=0 || y!=0))
                     {
@@ -539,9 +602,7 @@ namespace ThoNohT.NohBoard.Movement
                 }
                 if(x==0 && y==0)
                 {
-                    // The wheel event owns a simultaneous S + wheel pair.
-                    if(!combined || scroll)CheckCancellation(e,left,right,front,back,rolling);
-                    if(e.issue=="")e.note=Ui.T("No net direction · ","合方向为零 · ")+e.combo;
+                    e.note=Ui.T("No net direction · ","合方向为零 · ")+e.combo;
                     run=0; continue;
                 }
                 if(e.t<a.last)
@@ -560,6 +621,7 @@ namespace ThoNohT.NohBoard.Movement
                 if(e.t>=a.last) e.note=e.t<=200 ? Ui.T("Full strength","满强度窗口") : earliest<=200 ? Ui.T("Across 200 ms. First tick +","跨 200 ms 满强度结束点，按首格 +")+e.t+Ui.T(" ms in decay, last tick +"," ms 为衰减，按末格 +")+earliest+Ui.T(" ms at full strength"," ms 仍为满强度") :
                     Ui.T("Decay, estimated strength from first jump ","衰减区，按第一跳估算强度 ")+((400-e.t)/2.0)+"%";
                 if(run>1) e.note+=Ui.T(" · Same direction #"," · 同向第 ")+run+Ui.T(""," 次");
+                if(e.isolated)e.note+=Ui.T(" · Single pulse, no sustained turn"," · 单格上滚，不改变持续方向");
                 if(rolling)e.note+=Ui.T(" · Continuous wheel W"," · 连续上滚 W");
                 if(combined || (scroll || rolling) && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
             }
@@ -570,7 +632,7 @@ namespace ThoNohT.NohBoard.Movement
             for(int i=a.events.Count-1;i>=0;i--)
             {
                 var e=a.events[i];
-                if(!e.valid && !e.reveal)continue;
+                if(e.isolated || !e.valid && !e.reveal)continue;
                 int sector="↑↗→↘↓↙←↖".IndexOf(e.dir);
                 if(sector<0)continue;
                 output=Compass[sector];
@@ -765,7 +827,7 @@ namespace ThoNohT.NohBoard.Movement
         }
 
         // Plot net input headings directly. A hop has no target rotation or
-        // estimated speed. In particular AS + forward pulse points left even in decay.
+        // estimated speed. AS plus a wheel run points left even in decay.
         private static void ProjectHop(Attempt a,int first)
         {
             int prior=Array.IndexOf(Compass,a.origin);
@@ -774,15 +836,13 @@ namespace ThoNohT.NohBoard.Movement
             for(int i=first+1;i<a.events.Count;i++)
             {
                 var e=a.events[i];
-                bool cancel=e.key=="↑" && e.combo=="SW" && e.issue=="null";
-                if(cancel)continue;
                 if(e.issue!="" || e.state=="warn" || e.state=="bad" || e.valid)
                 {
                     e.issue="";
                     e.state="context";
                     e.note=Ui.T("Hop input","连跳输入")+(e.dir==""?"":" · "+e.dir);
                 }
-                if(!e.valid && !e.reveal)continue;
+                if(e.isolated || !e.valid && !e.reveal)continue;
                 int next="↑↗→↘↓↙←↖".IndexOf(e.dir);
                 if(next<0)continue;
                 int delta=(next-prior+12)%8-4;
@@ -811,7 +871,7 @@ namespace ThoNohT.NohBoard.Movement
             for(int i=first+1;i<a.events.Count;i++)
             {
                 var e=a.events[i];
-                if(!e.valid && !e.reveal) continue;
+                if(e.isolated || !e.valid && !e.reveal) continue;
                 int target="↑↗→↘↓↙←↖".IndexOf(e.dir);
                 if(target<0) continue;
                 int steps=Math.Abs(target-previous);

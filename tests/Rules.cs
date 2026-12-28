@@ -9,7 +9,7 @@ class Rules {
         var a=new Analyzer();
         Batch(a,299600);
         a.Input(300030,"D","down");a.Input(300040,"S","down");a.Input(300050,"↓","wheel",-120);
-        a.Input(300350,"↑","wheel",120);
+        a.Input(300350,"↑","wheel",120);a.Input(300365,"↑","wheel",120);
         a.Input(300460,"Ctrl","down");a.Input(300500,"↓","wheel",-120);
         a.Input(300910,"D","up");a.Input(300920,"S","up");a.Input(300930,"Ctrl","up");
         Batch(a,300950);a.Finish(301800);
@@ -30,9 +30,9 @@ class Rules {
             a.Data.slices[0].attempts.All(x=>x.hop&&x.events.All(e=>e.issue==""&&e.state!="bad")),
             "steady W hops ignore blocked pulses, including physical wheel return and Space");
         a=new Analyzer();a.Input(0,"S","down");a.Input(5,"↓","wheel");a.Input(405,"↓","wheel");
-        a.Input(466,"↑","wheel");a.Input(473,"↑","wheel");a.Finish(1400);
+        a.Input(466,"↑","wheel",120);a.Input(473,"↑","wheel",120);a.Finish(1400);
         h=First(a);
-        Check(h.hop && h.finish=="S" && h.events.Count(e=>e.issue=="null")==2 && h.events.All(e=>e.issue==""||e.issue=="null"),
+        Check(h.hop && h.finish=="S" && h.events.Count(e=>e.issue=="null")==1 && h.cancellations.Single().end==68 && h.events.All(e=>e.issue==""||e.issue=="null"),
             "S only plus wheel reports cancellation only");
         foreach(int gap in new[]{249,250,800,801}){
             a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(10+gap,"↓","wheel");a.Finish(1700);
@@ -53,14 +53,14 @@ class Rules {
         var a=new Analyzer();
         a.Input(0,"A","down");a.Input(1000,"Space","down");a.Input(1154,"Space","up");
         a.Input(1192,"S","down");a.Input(1214,"S","up");a.Input(1237,"S","down");
-        a.Input(1318,"↑","wheel");a.Input(1329,"↑","wheel");a.Input(1335,"D","down");
-        a.Input(1342,"↑","wheel");a.Input(1357,"↑","wheel");a.Input(1359,"D","up");
-        a.Input(1378,"↑","wheel");a.Input(1379,"D","down");a.Input(1410,"A","up");a.Finish(1900);
+        a.Input(1318,"↑","wheel",120);a.Input(1329,"↑","wheel",120);a.Input(1335,"D","down");
+        a.Input(1342,"↑","wheel",120);a.Input(1357,"↑","wheel",120);a.Input(1359,"D","up");
+        a.Input(1378,"↑","wheel",120);a.Input(1379,"D","down");a.Input(1410,"A","up");a.Finish(1900);
         var x=First(a);
-        Check(x.origin=="A" && x.events.First().action=="held" && x.events.Where(e=>e.issue=="null").Select(e=>e.t).SequenceEqual(new[]{342,357}) &&
+        Check(x.origin=="A" && x.events.First().action=="held" && x.events.Where(e=>e.issue=="null").Select(e=>e.t).SequenceEqual(new[]{335}) && x.cancellations.Single().end==359 &&
             x.events.Count(e=>e.key=="↑" && e.dir=="←" && e.valid)==3 &&
-            x.events.Count(e=>e.key=="↑" && e.combo=="ADSW" && !e.valid && e.state=="warn" && e.note.Contains("A + D、S + 上滚 W"))==2 &&
-            x.events.Count(e=>e.issue=="angle90")==2,"held A across takeoff, ASW stays left, four-way input counts once per pulse");
+            x.events.Count(e=>e.key=="↑" && e.combo=="ADSW" && !e.valid && e.state=="context")==2 &&
+            x.events.Single(e=>e.issue=="null").note.Contains("A + D、S + 上滚 W"),"held A across takeoff, four-way overlap counted once");
 
         foreach(var pair in new[]{"AD","DA","WS","SW"}){
             string first=pair[0].ToString(),second=pair[1].ToString(),other="AD".Contains(first)?"W":"A";
@@ -91,11 +91,12 @@ class Rules {
             a=new Analyzer();
             a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"W","up");
             a.Input(21,"A","down");a.Input(25,"A","up");
-            if(wheelFirst)a.Input(30,"↑","wheel");
+            if(wheelFirst)a.Input(30,"↑","wheel",120);
             a.Input(30,"S","down");
-            if(!wheelFirst)a.Input(30,"↑","wheel");
+            if(!wheelFirst)a.Input(30,"↑","wheel",120);
+            a.Input(45,"↑","wheel",120);
             a.Finish(800);
-            Check(First(a).events.Single(e=>e.issue=="null").key=="↑","same-ms S and wheel counted once, wheel first "+wheelFirst);
+            Check(First(a).cancellations.Single().start==20 && First(a).cancellations.Single().end==35,"same-ms S and wheel counted once, wheel first "+wheelFirst);
         }
     }
     static void AdaptiveTapRules(){
@@ -171,6 +172,50 @@ class Rules {
         a.Input(395,"S","up");a.Finish(990);
         return First(a);
     }
+    static Attempt Intervals(string states,int end=400){
+        var a=new Attempt{end=end};
+        a.events.Add(new Stroke{key="↓",t=0,n=-120,action="wheel"});
+        foreach(string cmd in states.Split(' ')){
+            string key=cmd.Substring(0,1);
+            a.events.Add(new Stroke{key=key,t=int.Parse(cmd.Substring(2)),n=key=="↑"?120:0,
+                action=key=="↑"?"wheel":cmd[1]=='+'?"down":"up"});
+        }
+        Analyzer.Evaluate(a);
+        return a;
+    }
+    static void IntervalRules(){
+        var tests=new[]{
+            new[]{"D+0 W+40 A+80 W-120 D-130 ↑+150 ↑+165 S+180 ↑+195","120-130"},
+            new[]{"A+0 W+40 D+80 W-140 ↑+140 ↑+160 A-165 ↑+180",""},
+            new[]{"D+0 W+40 A+80 W-120 D-150","120-150"},
+            new[]{"D+0 W+40 A+80 ↑+100 ↑+120 ↑+140 W-160 D-190","160-190"},
+            new[]{"D+0 W+40 A+80 ↑+100 ↑+120 W-140 ↑+165 D-200","165-200"},
+            new[]{"D+0 W+40 A+80 ↑+100 ↑+120 W-140 ↑+165 ↑+180 D-200","180-200"},
+            new[]{"D+0 A+80 ↑+120 D-190","80-190"},
+            new[]{"D+0 A+80 ↑+120 ↑+150 D-190","80-120,150-190"},
+            new[]{"A+0 S+20 ↑+100 ↑+120 A-140 S-160 ↑+175","140-160"},
+            new[]{"D+0 S+20 ↑+100 ↑+120 D-140 ↑+150 S-170","140-150"},
+            new[]{"D+0 W+20 A+50 ↑+70 W-90 ↑+115 S+125 ↑+130 D-140 ↑+175","125-140"},
+            new[]{"W+0 A+0 D+10 W-30 A-40 S+100 ↑+165 ↑+195 S-215 ↑+230 ↑+255","30-40"},
+            new[]{"W+0 A+0 D+80 ↑+140 W-140 ↑+160 A-170 ↑+180",""},
+            new[]{"A+0 D+100 W+120 W-170 A-185","100-120,170-185"},
+            new[]{"A+0 D+395 A-405","395-400"},
+            new[]{"A+0 D+50 A-50",""}
+        };
+        int number=0;
+        foreach(var item in tests){
+            var a=Intervals(item[0]);
+            var expected=item[1];
+            Check(string.Join(",",a.cancellations.Select(z=>z.start+"-"+z.end))==expected &&
+                a.cancellations.All(z=>z.end>z.start && z.start==a.events[z.index].t),"interval "+(++number));
+        }
+        var single=Intervals(tests[6][0]);
+        Check(single.events.Single(e=>e.key=="↑").valid && single.events.Single(e=>e.key=="↑").degrees==-1,
+            "isolated tick has instantaneous forward input only");
+        var last=Intervals(tests[4][0]);
+        Check(last.events.Single(e=>e.t==165).valid && last.events.Single(e=>e.t==165).issue!="null","final tick and subsequent cancellation differ");
+        Check(Intervals("A+0 D+40",70).cancellations.Single().end==70,"interval ends at next jump or focus loss");
+    }
     static void WheelRules(){
         foreach(var side in new[]{"A","D"}){
             foreach(int gap in new[]{12,75,76}){
@@ -181,7 +226,7 @@ class Rules {
                     x.events.Count(e=>e.key=="↑"&&e.valid)==2 && x.last==16,"wheel run boundaries "+side+" "+gap);
                 Check(gap<=75?s.degrees==45 && s.issue=="" && s.dir==last.dir && last.degrees==0 &&
                     s.combo==(side=="D"?"ASW":"DSW") && x.path.Single(q=>q.index==x.events.IndexOf(s)).angle==
-                    x.path.Single(q=>q.index==x.events.IndexOf(last)).angle:s.issue=="angle90","wheel gap projection "+side+" "+gap);
+                    x.path.Single(q=>q.index==x.events.IndexOf(last)).angle:s.degrees==45 && last.degrees==-1 && !x.path.Any(q=>x.events[q.index].key=="↑"),"wheel gap projection "+side+" "+gap);
                 Check(Analyzer.Evaluate(x)&&x.wheels.Count==(gap<=75?2:1),"wheel replay stable");
             }
             Check(TurnBetweenTicks(12,120,side,181).events.Any(e=>e.key=="S"&&e.issue=="angle90"),"no trailing grace");
@@ -193,6 +238,7 @@ class Rules {
         Analyzer.Evaluate(b);Check(b.wheels.Count==0,"reversing wheel breaks run");
     }
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
+        IntervalRules();
         WheelRules();
         HopRules();
         CancellationRules();
@@ -226,7 +272,7 @@ class Rules {
             Check((a.Total==1)==(t==399)&&First(a).turn==t&&First(a).events.Last().issue==(t==399?"angleHigh":"lateTurn"),"switch cutoff "+t);
         }
         a=new Analyzer();a.Input(0,"W","down");a.Input(10,"↓","wheel");a.Input(20,"W","up");a.Input(21,"A","down");a.Input(25,"A","up");a.Input(30,"S","down");a.Input(40,"↑","wheel");a.Finish(500);
-        Check(a.Total==0 && First(a).events.Last().issue=="null","cancelled wheel not counted");
+        Check(a.Total==0 && !First(a).events.Last().valid && First(a).cancellations.Count==0,"no sustained cancellation for an isolated pulse");
         a=new Analyzer();a.Input(0,"W","down");a.Input(10,"A","down");a.Input(40,"↓","wheel");a.Input(55,"↑","wheel");a.Input(60,"W","up");a.Input(70,"S","down");a.ResetFocus(190);Batch(a,300);a.Finish(800);
         Check(a.Total==1 && a.Data.slices[0].attempts.Count==2 && !First(a).matched,"attempts retained but misses excluded / focus reset");
         a=new Analyzer();Batch(a,299999);a.Tick(300800);a.Finish(300801);

@@ -80,11 +80,11 @@ class Storage {
       reset.Invoke(null,null);
       if(File.ReadAllText("ApexMovement.profile.json")!=current)throw new Exception("reset current scoring model");
       string tapBefore=File.ReadAllText("ApexMovement.tap.json");
-      File.WriteAllText("ApexMovement.profile.json",current.Replace("\"version\":2","\"version\":1"));
+      File.WriteAllText("ApexMovement.profile.json",current.Replace("\"version\":3","\"version\":2"));
       File.WriteAllText("ApexMovement.profile.html","legacy");
       reset.Invoke(null,null);
       var empty=(Performance)load.Invoke(null,null);
-      if(empty.actions!=0 || empty.version!=2 || !File.ReadAllText("ApexMovement.profile.json").Contains("\"version\":2") ||
+      if(empty.actions!=0 || empty.version!=3 || !File.ReadAllText("ApexMovement.profile.json").Contains("\"version\":3") ||
           File.ReadAllText("ApexMovement.profile.html")=="legacy" || !File.Exists(filename) ||
           File.ReadAllText("ApexMovement.tap.json")!=tapBefore)throw new Exception("reset boundary");
       File.WriteAllText("ApexMovement.profile.json",current);
