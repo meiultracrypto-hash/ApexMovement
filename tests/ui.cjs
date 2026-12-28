@@ -6,6 +6,28 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const p=await browser.newPage({viewport:{width:1380,height:910}});
  p.setDefaultTimeout(3500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ const original='Apex-20261228-120000-000-00001.html';
+ await p.goto(pathToFileURL(path.join(process.cwd(),'Recordings',original)).href);
+ for(const i of [0,1,2,3]){
+  await p.click('[data-step="'+i+'"]');
+  for(const tag of ['favorite','blacklist'])
+   assert.equal(await p.getAttribute('#'+tag,'href'),'apexmovement://archive/20261228-120000-000-00001/1000/'+tag);
+ }
+ await p.click('.attempt[data-a="4"]');
+ assert.equal(await p.isVisible('#clipTools'),false);
+ await p.goto(pathToFileURL(path.join(process.cwd(),'Recordings','Sequences','Clip-20261228-120000-000-00001-1000.html')).href);
+ assert.equal(await p.locator('.attempt').count(),4);
+ assert.match(await p.innerText('#clipNote'),/<script>alert\(1\)<\/script>/);
+ assert.equal(await p.isVisible('#timeline'),false);
+ assert.equal(await p.isVisible('#blacklist.marked'),true);
+ await p.click('[data-step="3"]');
+ assert.match(await p.innerText('#sequence'),/4 \/ 4/);
+ const [download]=await Promise.all([p.waitForEvent('download'),p.click('#exportClip')]);
+ const sample=JSON.parse(require('node:fs').readFileSync(await download.path(),'utf8'));
+ assert.equal(sample.clip.label,'blacklist');
+ assert.equal(sample.session.slices[0].attempts.length,4);
+ assert.equal(sample.session.history,null);
+ console.log('PASS sequence archive links, isolated replay and JSON download');
  for(const zh of [true,false]){
   await p.goto(pathToFileURL(path.join(process.cwd(),zh?'hops.html':'hops-en.html')).href);
   assert.deepEqual(await p.evaluate(()=>[all.length,data.lurchCount,data.performance.actions,data.tapConflicts,series.map(x=>x.length)]),[6,2,2,0,[4]]);
@@ -250,7 +272,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert.equal(await p.innerText('#sgScore'),'—');
  await p.click('#goStrength');
  assert(!/NaN|Infinity/.test(await p.innerText('body')));
- const sgFile=require('fs').readdirSync(path.join(process.cwd(),'Recordings')).sort().reverse().find(f=>{
+ const sgFile=require('fs').readdirSync(path.join(process.cwd(),'Recordings')).filter(f=>f.endsWith('.html')).sort().reverse().find(f=>{
     const doc=require('fs').readFileSync(path.join(process.cwd(),'Recordings',f),'utf8');
     return doc.includes('"sgFps":240') && doc.includes('"sgJump":"J"');
  });

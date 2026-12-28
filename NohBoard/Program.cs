@@ -45,6 +45,7 @@ namespace ThoNohT.NohBoard
                 Application.SetCompatibleTextRenderingDefault(false);
                 if(args.Length!=0){
                     if(args.Length!=1)return;
+                    if(Movement.ArchiveWindow.HandleLink(args[0]))return;
                     using(var practice=Movement.Trainer.FromLink(args[0])){
                         if(practice!=null)Application.Run(practice);
                     }

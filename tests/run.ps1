@@ -24,7 +24,7 @@ try {
     & .\Demo.exe en
     if ($LASTEXITCODE) { throw 'English demo failed' }
     '{"Language":"zh-CN"}' | Set-Content ApexMovement.preferences.json -Encoding utf8NoBOM
-    foreach ($name in 'Rules','Storage','Demo') {
+    foreach ($name in 'Rules','Storage','Demo','Archive') {
         Build-Test $name @("$PSScriptRoot\$name.cs")
         & ".\$name.exe"
         if ($LASTEXITCODE) { throw "$name failed" }

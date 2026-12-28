@@ -27,7 +27,11 @@ namespace ThoNohT.NohBoard.Movement
             ? Path.Combine(Constants.DataPath,"Recordings") : Path.GetFullPath(Ui.Current.RecordingFolder);
         internal static long Used(string folder)
         {
-            return Directory.Exists(folder)?new DirectoryInfo(folder).EnumerateFiles("Apex-*.html").Sum(f=>f.Length):0;
+            if(!Directory.Exists(folder))return 0;
+            var files=new DirectoryInfo(folder).EnumerateFiles("Apex-*.html");
+            var clips=new DirectoryInfo(Path.Combine(folder,"Sequences"));
+            if(clips.Exists)files=files.Concat(clips.EnumerateFiles("Clip-*.html"));
+            return files.Sum(f=>f.Length);
         }
         internal static void CheckCapacity(string folder,long additional)
         {
@@ -95,7 +99,7 @@ namespace ThoNohT.NohBoard.Movement
             data.performance.Add(data);
             Render(data,path);
         }
-        private static void Render(Session data,string path)
+        internal static void Render(Session data,string path,SequenceInfo clip=null)
         {
             string template;
             using(var reader=new StreamReader(typeof(Report).Assembly.GetManifestResourceStream("Movement.Review.html")))
@@ -113,15 +117,32 @@ namespace ThoNohT.NohBoard.Movement
                 json=Encoding.UTF8.GetString(ms.ToArray()).Replace("<","\\u003c");
             }
             var html=template.Replace("__SESSION_DATA__",json);
+            // Insert user text last. It must not be expanded as a template.
+            if(clip!=null)
+            {
+                var pos=html.IndexOf("<script id=\"data\"",StringComparison.Ordinal);
+                html=html.Insert(pos,SequenceArchive.Header(clip));
+            }
             var encoding=new UTF8Encoding(false);
             var tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
             var dir=Path.GetDirectoryName(Path.GetFullPath(path));
-            if(!data.profileOnly)CheckCapacity(dir,encoding.GetByteCount(html)-(File.Exists(path)?new FileInfo(path).Length:0));
+            if(clip!=null)dir=Path.GetDirectoryName(dir);
             try
             {
                 File.WriteAllText(tmp,html,encoding);
-                if(File.Exists(path))File.Replace(tmp,path,null);
-                else File.Move(tmp,path);
+                // The protocol handler can save a clip while the overlay writes a checkpoint.
+                using(var gate=new System.Threading.Mutex(false,@"Local\ApexMovementReviewStorage"))
+                {
+                    try{if(!gate.WaitOne(5000))throw new IOException(Ui.T("Storage is busy","存储正在使用中"));}
+                    catch(System.Threading.AbandonedMutexException){}
+                    try
+                    {
+                        if(!data.profileOnly)CheckCapacity(dir,new FileInfo(tmp).Length-(File.Exists(path)?new FileInfo(path).Length:0));
+                        if(File.Exists(path))File.Replace(tmp,path,null);
+                        else File.Move(tmp,path);
+                    }
+                    finally{gate.ReleaseMutex();}
+                }
             }
             finally{if(File.Exists(tmp))File.Delete(tmp);}
         }

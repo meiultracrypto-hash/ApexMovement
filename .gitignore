@@ -119,3 +119,6 @@ ApexMovement.profile.json*
 node_modules/
 __pycache__/
 ApexMovement.profile.html
+
+Clip-*.html
+Clip-*.json

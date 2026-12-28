@@ -189,6 +189,21 @@ class Test {
             Menu("recordItem");
             Check(!(bool)get("pendingSave") && !(bool)get("storageBlocked") && opened==4,"retry pending review once");
         }
+        Check(((ToolStripMenuItem)get("archiveItem")).Text=="Sequence archive","English archive menu");
+        var libraryType=typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.ArchiveWindow");
+        using(var library=(Form)Activator.CreateInstance(libraryType,true)){
+            library.Show();Pump();
+            var samples=library.Controls.OfType<ListView>().Single();
+            Check(samples.Items.Count==1 && samples.Items[0].Text=="Blacklist","archive library list");
+            var controls=library.Controls.OfType<FlowLayoutPanel>().SelectMany(panel=>panel.Controls.Cast<Control>());
+            var selector=controls.OfType<ComboBox>().Single();
+            selector.SelectedIndex=1;Check(samples.Items.Count==0,"archive favorites filter");
+            selector.SelectedIndex=2;Check(samples.Items.Count==1,"archive blacklist filter");
+            var query=controls.OfType<TextBox>().Single();
+            query.Text="00:01.000";Check(samples.Items.Count==1,"archive timestamp search");
+            query.Text="absent";Check(samples.Items.Count==0,"archive nonmatching search");
+            library.Close();
+        }
         Check(((ToolStripMenuItem)get("profileItem")).Text=="Lurch Profile","English profile menu");
         ((ToolStripMenuItem)get("chineseItem")).PerformClick();
         string before=System.IO.File.ReadAllText("ApexMovement.profile.json");

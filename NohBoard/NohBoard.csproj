@@ -214,6 +214,8 @@
     <Compile Include="Movement\GameInput.cs" />
     <Compile Include="Movement\Bindings.cs" />
     <Compile Include="Movement\Report.cs" />
+    <Compile Include="Movement\SequenceArchive.cs" />
+    <Compile Include="Movement\ArchiveWindow.cs" />
     <Compile Include="Movement\Performance.cs" />
     <Compile Include="Movement\MainForm.Recording.cs" />
     <Compile Include="Movement\MainForm.Tray.cs" />

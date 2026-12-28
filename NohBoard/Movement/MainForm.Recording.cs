@@ -39,6 +39,7 @@ namespace ThoNohT.NohBoard.Forms
 
         private readonly ToolStripMenuItem autoRecordItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem fireStatsItem=new ToolStripMenuItem();
+        private readonly ToolStripMenuItem archiveItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem profileItem=new ToolStripMenuItem();
         private readonly ToolStripMenuItem glideSetupItem=new ToolStripMenuItem();
         private bool editingGlide;
@@ -86,7 +87,12 @@ namespace ThoNohT.NohBoard.Forms
             location.DropDownItems.AddRange(new ToolStripItem[]{storageHint,pick,reset});
             MainMenu.Items.Insert(7,location);
             MainMenu.Items.Insert(7,languageItem);
+            MainMenu.Items.Insert(5,archiveItem);
             MainMenu.Items.Insert(5,profileItem);
+            archiveItem.Click+=(s,e)=>{
+                menuOpen=false;
+                using(var archive=new ArchiveWindow())archive.ShowDialog(this);
+            };
             MainMenu.Items.Insert(2,glideSetupItem);
             InitializeTray();
             profileItem.Click+=(s,e)=>{
@@ -102,6 +108,7 @@ namespace ThoNohT.NohBoard.Forms
             languageItem.DropDownItems.AddRange(new ToolStripItem[]{englishItem,chineseItem});
             Action apply=()=>{
                 autoRecordItem.Checked=Ui.Current.AutoRecord;
+                archiveItem.Text=Ui.T("Sequence archive","序列归档");
                 profileItem.Text=Ui.T("Lurch Profile","Lurch 档案");
                 optional.Text=Ui.T("Optional statistics","可选统计");
                 fire.Text=Ui.T("Firing during Lurch","Lurch 开火参与度");

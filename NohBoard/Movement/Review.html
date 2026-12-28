@@ -158,6 +158,7 @@ __SESSION_CSS__
 <main>
 <header><div class="row"><svg class="brand" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M2 26L15 5h7L9 26H2Z" fill="#90bcff"/><path d="M14 26L24 10l10 16h-7l-3-5-3 5Z" fill="#56e1ad"/></svg><div><h1>Apex Movement <span style="color:#8296ad;font-weight:400"> / </span>⟦ Lurch Review| Lurch 复盘⟧</h1><div id="session" class="sub"></div></div></div><nav aria-label="⟦Training|训练场⟧"><a class="trainMain" href="apexmovement://train/turn/2/ccw" title="⟦Launch ApexMovement before first use|首次使用请先启动 ApexMovement⟧">⟦▶ Left-hand training|▶ 进入左手训练⟧</a><a class="drillLink" href="apexmovement://train/free/2/ccw">⟦Free practice ↗|自由训练 ↗⟧</a></nav><div class="stat" id="total"></div></header>
 <div id="reviewNav"><nav class="rowTools"><button class="selected" id="goHome">⟦Session review|全场复盘⟧</button><button id="goStrength">⟦Performance Comparison|表现对比⟧</button></nav></div>
+<section id="clipNote" hidden></section>
 <div id="home">
 <div class="overview">
 <section><div class="row between"><h2>⟦Input issues|窗口内输入问题⟧</h2><select id="group" aria-label="⟦Ranking scope|排行范围⟧"><option value="all">⟦All actions|全部动作⟧</option><option value="miss">⟦Late or blocked|仅窗口外或受阻⟧</option></select></div>
@@ -183,6 +184,12 @@ __SESSION_CSS__
 <div><section id="empty" class="empty" hidden></section><div id="view">
 <section><div class="row between"><div><h2 id="title"></h2></div><div class="row"><a id="followDrill" class="trainMain">⟦▶ Practice this jump|▶ 跟练这一跳⟧</a><button id="prev">⟦← Previous|← 上一次⟧</button><button id="next">⟦Next →|下一次 →⟧</button></div></div>
 <div id="sequence"></div>
+<div id="clipTools" hidden>
+<a id="favorite">☆ ⟦Favorite sequence|收藏整组⟧</a>
+<a id="blacklist">⊘ ⟦Blacklist sequence|加入黑名单⟧</a>
+<a href="apexmovement://archive/">⟦Sequence archive|序列归档⟧ ↗</a>
+<span id="clipHint"></span><button id="exportClip" hidden>⟦Export JSON|导出 JSON⟧</button>
+</div>
 <div id="routeView">
 <div id="diagram"></div>
 <div><div class="row"><div id="course"></div><span id="combat"></span></div><div id="routeHead"><span id="routeKey"></span><b id="rotation"></b></div>
@@ -229,6 +236,23 @@ for(const id of ['fromDir','toDir']){
 }
 function clearFilters(){$('filter').value='all';$('fromDir').value=$('toDir').value=''}
 function pathName(a){return a.origin.length===2&&a.route.length>=4?a.route.slice(1):a.route}
+const clip=$('clip')?JSON.parse($('clip').textContent):null;
+const sourceId=clip?.source||location.pathname.match(/\/Apex-([0-9]{8}-[0-9]{6}-[0-9]{3}-[0-9a-f]{5})\.html$/)?.[1];
+if(clip){
+ document.body.classList.add('sample');
+ document.title='ApexMovement · '+(clip.label==='favorite'?'⟦Favorites|收藏⟧':'⟦Blacklist|黑名单⟧')+' · '+clock(clip.at,true);
+ document.querySelector('header h1').textContent=document.title;
+ $('session').textContent=data.started+'   ·   ⟦Sequence|序列⟧ #'+clip.number+'   ·   '+quantity(clip.jumps,'jump','⟦| 跳⟧');
+ $('clipNote').hidden=!clip.note;
+ $('clipNote').textContent=clip.note;
+ $('exportClip').hidden=false;
+ $('exportClip').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({clip,session:JSON.parse($('data').textContent)},null,2)],{type:'application/json'}));
+  link.download='Clip-'+clip.source+'-'+clip.at+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+ };
+}
 const series=[],membership=new Map();
 for(let j=1;j<all.length;j++){
  const a=all[j],b=all[j-1];
@@ -245,7 +269,7 @@ const chainStyles=series.map((_,n)=>{
 function seriesTag(a){
  if(!membership.has(a))return '';
  const n=membership.get(a),seq=series[n];
- return '⟦Bhop sequence |连跳序列 ⟧'+pad(n+1)+' · '+(seq.indexOf(a)+1)+' / '+seq.length;
+ return '⟦Bhop sequence |连跳序列 ⟧'+pad(clip?.number??n+1)+' · '+(seq.indexOf(a)+1)+' / '+seq.length;
 }
 function openJump(a){
  rankKey='';center(a);clearFilters();load(a);
@@ -254,6 +278,15 @@ function openJump(a){
 function seriesNav(a){
  const n=membership.get(a);
  document.querySelectorAll('[data-series]').forEach(b=>b.classList.toggle('selected',+b.dataset.series===n));
+ $('clipTools').hidden=n==null;
+ if(n!=null){
+  for(const key of ['favorite','blacklist']){
+   $(key).hidden=!sourceId;
+   if(sourceId)$(key).href='apexmovement://archive/'+sourceId+'/'+series[n][0].at+'/'+key;
+   $(key).classList.toggle('marked',clip?.label===key);
+  }
+  $('clipHint').textContent=sourceId?'⟦Confirm in ApexMovement · Notes optional|在程序中确认，可添加研究备注⟧':'⟦Choose the original review in the archive|请在序列归档中选择原始复盘⟧';
+ }
  $('sequence').innerHTML=n==null?'':'<b'+chainStyles[n]+'>'+seriesTag(a)+'</b>'+series[n].map((q,j)=>
  (j?'<small>+'+(q.at-series[n][j-1].at)+' ms</small>':'')+'<button'+chainStyles[n]+' data-step="'+j+'" class="'+(a===q?'selected':'')+'">'+(j+1)+'　'+q.kind+'</button>').join('');
 }
@@ -603,5 +636,5 @@ document.addEventListener('keydown',e=>{if(e.target.matches('select,input'))retu
 
 __SESSION_JS__
 window.onresize=()=>{paint();if(list[ai]){plot();focusEvent(selected)}};
-if(data.profileOnly)showLifetime();else{dashboard();load();}
+if(data.profileOnly)showLifetime();else{if(clip)len=total;dashboard();load();}
 </script></html>

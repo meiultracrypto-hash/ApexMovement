@@ -250,3 +250,14 @@
 #timeline .hopPin{border-radius:2px;transform:translateX(-50%) rotate(45deg)}
 #timeline .stamp.hopStamp:not(.fire):not(.active){border-color:#369c99;color:#89eee3}
 .attempt .hopBadge{color:#89eee3}
+
+/* Sequence snapshots retain session-relative timestamps and original input grades. */
+#clipTools:not([hidden]){display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#clipTools a{font-size:13px;font-weight:600;color:#bdd6f4;text-decoration:none;border:1px solid #42536b;background:#1b2839;padding:6px 11px;border-radius:7px}
+#clipTools #favorite{color:#ffda84}
+#clipTools #blacklist{color:#ffa5a9}
+#clipTools a:hover,#clipTools a.marked{border-color:currentColor;background:#243246}
+#clipHint{color:#95a9c0;font-size:12px}
+#clipNote{white-space:pre-wrap;overflow-wrap:anywhere;color:#d6e4fa;margin:12px 0;border-left:3px solid #86b9f8}
+.sample #timeline,.sample #reviewNav,.sample #seriesStats,.sample .overview,.sample #basics,.sample #fullStats{display:none}
+.sample .layout{margin-top:14px}

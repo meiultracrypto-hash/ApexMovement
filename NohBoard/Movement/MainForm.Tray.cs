@@ -25,11 +25,13 @@ namespace ThoNohT.NohBoard.Forms
             var trayMenu=new ContextMenuStrip(components);
             var exit=new ToolStripMenuItem();
             var profile=new ToolStripMenuItem();
+            var archive=new ToolStripMenuItem();
             trayMenu.Items.AddRange(new ToolStripItem[]{trayStatus,new ToolStripSeparator(),
-                trayRestore,trayRecord,profile,new ToolStripSeparator(),exit});
+                trayRestore,trayRecord,profile,archive,new ToolStripSeparator(),exit});
             trayIcon=new NotifyIcon(components){ContextMenuStrip=trayMenu};
             trayMenu.Opening+=(s,e)=>{
                 trayRestore.Text=Ui.T("Restore window","恢复窗口");
+                archive.Text=Ui.T("Sequence archive","序列归档");
                 profile.Text=Ui.T("Lurch Profile","Lurch 档案");
                 exit.Text=Ui.T("Exit","退出");
                 exit.Enabled=!pendingSave;
@@ -40,6 +42,7 @@ namespace ThoNohT.NohBoard.Forms
             trayRestore.Click+=(s,e)=>RestoreFromTray();
             trayRecord.Click+=(s,e)=>recordItem.PerformClick();
             profile.Click+=(s,e)=>profileItem.PerformClick();
+            archive.Click+=(s,e)=>archiveItem.PerformClick();
             exit.Click+=(s,e)=>{
                 if(pendingSave)return;
                 Close();
