@@ -246,3 +246,7 @@
 .lifetime .phaseChips span{font-size:17px}
 .lifetime .scorePair span b{margin-left:7px}
 .lifetime .fanRanks .fanRow{padding:5px 8px}
+
+#timeline .hopPin{border-radius:2px;transform:translateX(-50%) rotate(45deg)}
+#timeline .stamp.hopStamp:not(.fire):not(.active){border-color:#369c99;color:#89eee3}
+.attempt .hopBadge{color:#89eee3}

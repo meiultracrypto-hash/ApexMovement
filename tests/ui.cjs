@@ -6,6 +6,32 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const p=await browser.newPage({viewport:{width:1380,height:910}});
  p.setDefaultTimeout(3500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ for(const zh of [true,false]){
+  await p.goto(pathToFileURL(path.join(process.cwd(),zh?'hops.html':'hops-en.html')).href);
+  assert.deepEqual(await p.evaluate(()=>[all.length,data.lurchCount,data.performance.actions,data.tapConflicts,series.map(x=>x.length)]),[6,2,2,0,[4]]);
+  assert.equal(await p.locator('#detail .hopPin').count(),4);
+  await p.selectOption('#filter','series');
+  assert.equal(await p.locator('.attempt').count(),4);
+  assert.equal(await p.locator('.attempt[data-chain="0"]').count(),4);
+  await p.click('.attempt[data-a="1"]');
+  assert.match(await p.innerText('#title'),zh?/左 · Bhop/:/Left · Bhop/);
+  assert.match(await p.innerText('#rotation'),/45°.*45°/);
+  assert.match(await p.innerText('#sequence'),zh?/连跳序列/:/Bhop sequence/);
+  assert.equal(await p.locator('#diagram circle[data-i]').count(),2);
+  if(zh)await p.locator('#timeline').screenshot({path:'hop-timeline.png'});
+  if(zh)await p.locator('.layout').screenshot({path:'hop-layout.png'});
+  await p.click('[data-step="2"]');
+  assert.match(await p.innerText('#title'),zh?/左 · Slidehop/:/Left · Slidehop/);
+  assert.equal(await p.locator('#diagram circle[data-i]').count(),1);
+  await p.selectOption('#filter','hop');assert.equal(await p.locator('.attempt').count(),4);
+  await p.selectOption('#filter','miss');assert.equal(await p.locator('.attempt').count(),0);
+  assert.equal(await p.locator('[data-cause="blocked"]').count(),0);
+  await p.click('[data-cause="null"]');
+  assert.match(await p.innerText('#title'),zh?/后 · Bhop/:/Back · Bhop/);
+  assert.match(await p.innerText('#entries .hot'),zh?/方向抵消/:/Direction cancellation/);
+  assert(!/NaN|undefined|Infinity/.test(await p.innerText('body')));
+ }
+ console.log('PASS mixed Bhop sequences, direction cards, no-wheel diagram, cancellation navigation');
  await p.goto(pathToFileURL(path.join(process.cwd(),'demo-en.html')).href);
  assert.equal(await p.getAttribute('html','lang'),'en');
  assert.equal(await p.innerText('.legend .effective'),'Active direction');
@@ -94,7 +120,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert(await p.evaluate(()=>data.hasCombat && data.lurchCount===11 && data.firingLurchCount===2 && !('togetherMs' in data)));
 
  assert.equal(await p.innerText('#metricFire .face b'),'18.2%');
- assert.equal(await p.locator('#over .axis i').count(),12);
+ assert.equal(await p.locator('#over .axis i').count(),14);
  assert.equal(await p.locator('#basics .foot').count(),0);
  assert(await p.evaluate(()=>motionTypes.every(k=>moveRows.some(q=>q.m.name===k))));
  assert(await p.evaluate(()=>rankData.every((r,i)=>{
@@ -110,7 +136,10 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const initial=await chainColors();
  assert(initial[0]===initial[1]&&initial[1]===initial[2]&&initial[2]!==initial[3]);
  await p.click('[data-a="1"]');assert.deepEqual(await chainColors(),initial);
- await p.selectOption('#filter','series');assert.deepEqual(await chainColors(),initial.slice(0,3));
+ await p.selectOption('#filter','series');
+ const colors=await chainColors();
+ assert.deepEqual(colors.slice(0,3),initial.slice(0,3));
+ assert(colors[3]===colors[4]&&colors[3]!==colors[0]);
  await p.selectOption('#filter','all');
  const badges=await p.evaluate(()=>{
    const sample={matched:true,priorKey:'↓',priorGap:400,events:[{key:'↓',action:'wheel'},{key:'A',state:'warn'}]};
@@ -173,7 +202,7 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  assert(await p.evaluate(()=>list.length>0&&list.every(a=>a.origin==='D'&&a.finish==='A')));
  await p.click('[data-series="0"]');assert.equal(await p.locator('[data-step]').count(),3);
  await p.click('[data-step="2"]');assert.match(await p.innerText('#sequence'),/3 \/ 3/);
- await p.selectOption('#filter','series');assert.equal(await p.locator('.attempt').count(),3);
+ await p.selectOption('#filter','series');assert.equal(await p.locator('.attempt').count(),5);
  await p.click('#vectorSteps button:last-child');assert(await p.evaluate(()=>selected===list[ai].path.at(-1).index));
  assert.equal(await p.innerText('[data-cause="null"] span'),'方向抵消');
  await p.click('[data-cause="null"]');

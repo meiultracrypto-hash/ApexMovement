@@ -1,4 +1,5 @@
-﻿// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
+﻿// ApexMovement, 2026-12-28: preserve steady Bhop and Slidehop steps in mixed chains.
+// ApexMovement, 2026-12-27: full-session reviews, personal profiles and optional statistics.
 namespace ThoNohT.NohBoard.Movement
 {
     using System;
@@ -35,14 +36,14 @@ namespace ThoNohT.NohBoard.Movement
         public bool fired, secondaryFire, complete;
         internal long secondaryAt=long.MaxValue;
         public Maneuver move;
-        public string kind, setup, swap, origin, finish, route, spin;
+        public string kind, setup, swap, origin, finish, route, spin, priorOutput;
         public int link;
         public string endedBy, priorKey;
         public long priorGap;
         public List<int> forwardRuns;
         public List<DirectionPoint> path;
         public int turn, pulse;
-        public bool matched, wheelBridge;
+        public bool matched, wheelBridge, hop;
         public List<Stroke> events = new List<Stroke>();
     }
     public sealed class Slice
@@ -98,7 +99,8 @@ namespace ThoNohT.NohBoard.Movement
             if(down && pending!=null)pending.secondaryAt=Math.Min(now,pending.secondaryAt);
         }
         public const int ChainMs=800;
-        private long? previousMatch;
+        private long? previousChainJump;
+        private string previousOutput;
         private long now;
         private string lastJumpKey;
         private long? lastJump, lastDuckRelease, weaponTime;
@@ -163,7 +165,8 @@ namespace ThoNohT.NohBoard.Movement
             Seal(now,"stop");
             FinishGround();
             lastMotionKey=groundCrouch=null;
-            lastJump=lastDuckRelease=weaponTime=previousMatch=null;
+            lastJump=lastDuckRelease=weaponTime=previousChainJump=null;
+            previousOutput=null;
             lastJumpKey=null;
             held.Clear(); sources.Clear(); secondaryHeld=false;
             lead.Clear();
@@ -281,22 +284,29 @@ namespace ThoNohT.NohBoard.Movement
             if((endedBy=="↓" || endedBy=="Space") && a.end>0)
                 a.events.RemoveAll(e=>e.t>=a.end);
             LandingMove(a);
-            bool keep=Grade(a,Data);
+            // Always advance the physical jump history, even for jumps filtered
+            // out of the timeline. Chain membership is tracked separately.
+            string output;
+            bool keep=Grade(a,Data,previousOutput,out output);
+            previousOutput=output;
             if(!keep && a.move!=null)GetSlice((int)(a.at/Period)).moves.Add(a.move);
-            if(keep && a.matched)
+            if(keep && (a.matched || a.hop))
             {
-                // Count each matched jump once.
                 // Also count a down/up pair with identical millisecond timestamps.
-                Data.lurchCount++;
                 int limit=Math.Min(400,a.end);
                 a.secondaryFire=a.secondaryAt<a.at+limit;
                 a.fired=a.secondaryFire || a.firingMs>0 || a.events.Any(e=>e.key=="Fire" && e.action=="down" && e.t>=0 && e.t<limit);
-                if(a.fired)Data.firingLurchCount++;
-                a.complete=Performance.IsComplete(a);
+                if(a.matched)
+                {
+                    Data.lurchCount++;
+                    if(a.fired)Data.firingLurchCount++;
+                    a.complete=Performance.IsComplete(a);
+                }
             }
             // Store links on the newer attempt only. The previous slice may already be serializing.
-            a.link=keep && a.matched && previousMatch.HasValue && a.at-previousMatch.Value<=ChainMs ? 1 : -1;
-            previousMatch=keep && a.matched ? (long?)a.at : null;
+            bool linkable=keep && (a.matched || a.hop);
+            a.link=linkable && previousChainJump.HasValue && a.at-previousChainJump.Value<=ChainMs ? 1 : -1;
+            previousChainJump=linkable ? (long?)a.at : null;
             if(keep) GetSlice((int)(a.at/Period)).attempts.Add(a);
         }
 
@@ -321,7 +331,7 @@ namespace ThoNohT.NohBoard.Movement
 
         public static bool Evaluate(Attempt a)
         {
-            return Grade(a,null);
+            return Grade(a,null,a.priorOutput,out _);
         }
 
         internal const int RecoveryCount=2;
@@ -390,17 +400,27 @@ namespace ThoNohT.NohBoard.Movement
             e.note=Ui.T("Direction cancellation · ","方向抵消 · ")+pair;
         }
 
-        private static bool Grade(Attempt a,Session session)
+        private static bool Adjacent(string x,string y)
+        {
+            int i=Array.IndexOf(Compass,x),j=Array.IndexOf(Compass,y);
+            if(i<0 || j<0)return false;
+            int gap=Math.Abs(i-j);
+            return gap<=1 || gap==7;
+        }
+
+        private static bool Grade(Attempt a,Session session,string priorOutput,out string output)
         {
             a.hits=a.stacks=0;
             a.pulse=a.turn=-1;
             a.swap=a.kind=a.origin=a.finish=a.route=a.spin="";
             a.path=new List<DirectionPoint>();
             a.forwardRuns=new List<int>();
-            a.matched=a.wheelBridge=false;
+            a.complete=a.hop=a.matched=a.wheelBridge=false;
+            a.priorOutput=null;
             var keys = new HashSet<string>();
             int wheel=0, run=0, prevX=0, prevY=0, jumpTicks=0, horizontal=0, vertical=0;
             bool started=false;
+            bool sawA=false,sawD=false,sawS=false,sawForward=false;
 
             
             // Treat simultaneous S and wheel-forward (same input timestamp) as
@@ -420,6 +440,12 @@ namespace ThoNohT.NohBoard.Movement
                 if(jump) started=true;
                 if(!started) continue;
                 bool left=keys.Contains("A"), right=keys.Contains("D");
+                // Include keys held across takeoff but never a released lead-in key.
+                if(e.t<400)
+                {
+                    sawA|=left;sawD|=right;sawS|=keys.Contains("S");
+                    sawForward|=e.key=="↑" || keys.Contains("W");
+                }
                 int x=(right?1:0)-(left?1:0);
                 int keyboardY=(keys.Contains("W")?1:0)-(keys.Contains("S")?1:0);
                 bool combined=shared.Contains(e.t) && !keys.Contains("W") &&
@@ -498,14 +524,39 @@ namespace ThoNohT.NohBoard.Movement
                 if(combined || scroll && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
             }
 
-            if(session!=null && wheel!=0 && !CountTap(session,a))return false;
-            if(wheel==0 || a.turn<0 || a.origin=="") return false;
+            // Use the last effective input sector, not a decay-weighted angle.
+            // Releasing every key and momentary cancellation do not add a direction.
+            output=a.origin;
+            for(int i=a.events.Count-1;i>=0;i--)
+            {
+                var e=a.events[i];
+                if(!e.valid && !e.reveal)continue;
+                int sector="↑↗→↘↓↙←↖".IndexOf(e.dir);
+                if(sector<0)continue;
+                output=Compass[sector];
+                break;
+            }
             int first=a.events.FindIndex(e=>e.key=="↓" || e.key=="Space" && e.action=="down");
-            if(!RecognizeRoute(a,first)) return false;
-            a.matched=a.turn<400 && a.pulse>=0;
+            // An unchanged hop may have no wheel pulses at all. Check continuity
+            // before filtering wheel returns or learning a W release threshold.
+            a.hop=(a.move?.name=="Bhop" || a.move?.name=="Slidehop") &&
+                !(sawA && sawD && sawS && sawForward) &&
+                Adjacent(priorOutput,a.origin) && Adjacent(a.origin,output);
+            if(a.hop)
+            {
+                a.priorOutput=priorOutput;
+                if(session!=null && session.hasTapStats && a.pulse>=0)session.tapAttempts++;
+                ProjectHop(a,first);
+            }
+            else
+            {
+                if(wheel==0 || session!=null && !CountTap(session,a))return false;
+                if(a.turn<0 || a.origin=="" || !RecognizeRoute(a,first))return false;
+                a.matched=a.turn<400 && a.pulse>=0;
+                Project(a,first);
+                CheckRecovery(a);
+            }
             ReadContext(a,first);
-            Project(a,first);
-            CheckRecovery(a);
             ReadCombat(a,first);
             return true;
         }
@@ -671,6 +722,38 @@ namespace ThoNohT.NohBoard.Movement
         private static string DirectionName(string code)
         {
             return new[]{Ui.T("Forward","前"),Ui.T("Front-right","右前"),Ui.T("Right","右"),Ui.T("Back-right","右后"),Ui.T("Back","后"),Ui.T("Back-left","左后"),Ui.T("Left","左"),Ui.T("Front-left","左前")}[Array.IndexOf(Compass,code)];
+        }
+
+        // Plot net input headings directly. A hop has no target rotation or
+        // estimated speed. In particular AS + forward pulse points left even in decay.
+        private static void ProjectHop(Attempt a,int first)
+        {
+            int prior=Array.IndexOf(Compass,a.origin);
+            int angle=prior*45;
+            a.path.Add(new DirectionPoint{index=first,angle=angle,strength=1});
+            for(int i=first+1;i<a.events.Count;i++)
+            {
+                var e=a.events[i];
+                bool cancel=e.key=="↑" && e.combo=="SW" && e.issue=="null";
+                if(cancel)continue;
+                if(e.issue!="" || e.state=="warn" || e.state=="bad" || e.valid)
+                {
+                    e.issue="";
+                    e.state="context";
+                    e.note=Ui.T("Hop input","连跳输入")+(e.dir==""?"":" · "+e.dir);
+                }
+                if(!e.valid && !e.reveal)continue;
+                int next="↑↗→↘↓↙←↖".IndexOf(e.dir);
+                if(next<0)continue;
+                int delta=(next-prior+12)%8-4;
+                e.fromDir=Compass[prior];
+                e.degrees=Math.Abs(delta)*45;
+                angle+=delta*45;
+                prior=next;
+                a.path.Add(new DirectionPoint{index=i,angle=angle,strength=Math.Min(1,(400-e.t)/200.0)});
+            }
+            a.finish=Compass[prior];
+            a.kind=DirectionName(a.finish)+" · "+a.move.name;
         }
 
         private static void Project(Attempt a,int first)

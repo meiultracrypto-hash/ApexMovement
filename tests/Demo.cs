@@ -59,5 +59,16 @@ class Demo
         a.Input(1205340,"D","up");a.Input(1205350,"A","down");a.Finish(1213000);
         typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"demo-en.html":"demo.html"});
         Console.WriteLine(a.Total);
+        a=new Analyzer();a.Data.started=english?"Demo":"模拟";a.Data.gameSeen=true;
+        Front(1000);
+        a.Input(1420,"A","down");a.Input(1430,"S","down");a.Input(1450,"↓","wheel",-120);
+        a.Input(1500,"↑","wheel",120);a.Input(1860,"S","up");a.Input(1870,"Ctrl","down");
+        a.Input(1900,"↓","wheel",-120);a.Input(2300,"A","up");a.Input(2300,"Ctrl","up");
+        Front(2400);
+        a.Input(3500,"S","down");a.Input(3510,"↓","wheel",-120);a.Input(3960,"↓","wheel",-120);
+        a.Input(4030,"↑","wheel",120);a.Input(4070,"S","up");
+        a.Input(5100,"W","down");a.Input(5110,"↓","wheel",-120);a.Input(5560,"↓","wheel",-120);
+        a.Input(5610,"↑","wheel",120);a.Finish(6300);
+        typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"hops-en.html":"hops.html"});
     }
 }

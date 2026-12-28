@@ -5,6 +5,50 @@ class Rules {
     static void Check(bool ok,string name){ if(!ok)throw new Exception(name); Console.WriteLine("PASS "+name); }
     static void Batch(Analyzer a,long t){a.Input(t,"A","down");a.Input(t,"↓","wheel");a.Input(t+5,"S","down");a.Input(t+10,"A","up");a.Input(t+20,"D","down");a.Input(t+25,"↑","wheel");a.Input(t+40,"↑","wheel");a.Input(t+50,"D","up");a.Input(t+52,"S","up");}
     static Attempt First(Analyzer a){return a.Data.slices.SelectMany(s=>s.attempts).First();}
+    static void HopRules(){
+        var a=new Analyzer();
+        Batch(a,299600);
+        a.Input(300030,"D","down");a.Input(300040,"S","down");a.Input(300050,"↓","wheel",-120);
+        a.Input(300350,"↑","wheel",120);
+        a.Input(300460,"Ctrl","down");a.Input(300500,"↓","wheel",-120);
+        a.Input(300910,"D","up");a.Input(300920,"S","up");a.Input(300930,"Ctrl","up");
+        Batch(a,300950);a.Finish(301800);
+        var path=a.Data.slices.SelectMany(s=>s.attempts).ToArray();
+        Check(path.Length==4 && path[1].hop && path[2].hop && path[1].finish=="D" && path[2].finish=="SD" &&
+            path[1].origin=="SD" && path[1].kind=="右 · Bhop" && path[2].kind=="右后 · Slidehop" &&
+            string.Join(",",path.Select(x=>x.link))=="-1,1,1,1" && a.Total==2 && a.Data.lurchCount==2,
+            "mixed four-jump sequence across checkpoints, adjacent headings and no wheel");
+        a=new Analyzer();a.Input(1,"A","down");a.Input(2,"S","down");a.Input(3,"↓","wheel");
+        a.Input(500,"↓","wheel");a.Input(830,"↑","wheel");a.Finish(1400);
+        var h=First(a);
+        Check(h.hop && h.kind=="左 · Bhop" && h.path.Last().angle==270 && !h.matched && !h.complete &&
+            h.events.All(e=>e.issue==""),"held AS plus wheel points left even after 200 ms");
+        a=new Analyzer();a.Input(1,"W","down");a.Input(10,"↓","wheel",-120);
+        a.Input(410,"↓","wheel",-120);a.Input(420,"↑","wheel",120);a.Input(435,"↑","wheel",120);
+        a.Input(800,"Space","down");a.Input(810,"↑","wheel",120);a.Input(825,"W","up");a.Finish(1500);
+        Check(a.Data.tapExcluded==0 && a.Data.tapConflicts==0 && a.Data.slices[0].attempts.Count==2 &&
+            a.Data.slices[0].attempts.All(x=>x.hop&&x.events.All(e=>e.issue==""&&e.state!="bad")),
+            "steady W hops ignore blocked pulses, including physical wheel return and Space");
+        a=new Analyzer();a.Input(0,"S","down");a.Input(5,"↓","wheel");a.Input(405,"↓","wheel");
+        a.Input(466,"↑","wheel");a.Input(473,"↑","wheel");a.Finish(1400);
+        h=First(a);
+        Check(h.hop && h.finish=="S" && h.events.Count(e=>e.issue=="null")==2 && h.events.All(e=>e.issue==""||e.issue=="null"),
+            "S only plus wheel reports cancellation only");
+        foreach(int gap in new[]{249,250,800,801}){
+            a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(10+gap,"↓","wheel");a.Finish(1700);
+            Check(a.Data.slices[0].attempts.Count==(gap==250||gap==800?1:0),"hop gap "+gap);
+        }
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(445,"A","up");
+        a.Input(450,"W","down");a.Input(460,"Space","down");a.Input(475,"↑","wheel");a.Finish(1300);
+        Check(!a.Data.slices[0].attempts.Any() && a.Data.tapConflicts==1,"90 degree incoming turn rejects exemption");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"↓","wheel");a.Input(460,"Space","down");
+        a.Input(467,"A","up");a.Input(470,"W","down");a.Input(475,"↑","wheel");a.Finish(1300);
+        Check(!a.Data.slices[0].attempts.Any() && a.Data.tapConflicts==1,"90 degree outgoing turn rejects exemption");
+        a=new Analyzer();a.Input(0,"A","down");a.Input(10,"W","down");a.Input(15,"↓","wheel");
+        a.Input(450,"A","up");a.Input(460,"↓","wheel");a.Input(510,"A","down");a.ResetFocus(545);
+        a.Input(580,"A","down");a.Input(870,"↓","wheel");a.Finish(1700);
+        Check(a.Data.slices[0].attempts.Single().finish=="WA","45 degree wraparound and focus interruption");
+    }
     static void CancellationRules(){
         var a=new Analyzer();
         a.Input(0,"A","down");a.Input(1000,"Space","down");a.Input(1154,"Space","up");
@@ -77,7 +121,7 @@ class Rules {
         foreach(int sign in new[]{-1,1}){
             b=new Analyzer();b.Input(0,"W","down");b.Input(1,"↓","wheel",sign*120);b.Input(2,"↑","wheel",-sign*120);
             b.ResetFocus(90);b.Input(91,"↓","wheel",0,"F");b.Input(92,"W","down");b.Input(93,"↑","wheel",120);
-            b.Input(510,"↓","wheel",-120);b.Input(530,"↑","wheel",0,"G");b.Finish(1400);
+            b.Input(1010,"↓","wheel",-120);b.Input(1030,"↑","wheel",0,"G");b.Finish(1900);
             Check(b.Data.tapExcluded==1 && b.Data.tapConflicts==2 && b.Data.tapAttempts==2,
                 "physical wheel only, reversed bindings and key alternatives "+sign);
         }
@@ -115,6 +159,7 @@ class Rules {
         Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.Any(s=>s.id==3),"tap includes Lurch and non-Lurch page exactly once");
     }
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
+        HopRules();
         CancellationRules();
         TapRules();
         AdaptiveTapRules();
@@ -286,7 +331,7 @@ class Rules {
         a=new Analyzer();a.Input(0,"W","down");a.Input(300,"↓","wheel");a.Input(490,"Ctrl","down");a.Input(1150,"Ctrl","up");a.Input(3050,"Ctrl","down");a.Input(3350,"Ctrl","up");a.Finish(4000);
         Check(a.Data.slices[0].moves.First().name=="Jumpslide"&&a.Data.slices[0].moves.Last().name=="滑铲","jumpslide followed by ground slide");
         a=new Analyzer();a.Input(0,"W","down");a.Input(50,"↓","wheel");a.Input(650,"↓","wheel");a.Input(890,"Ctrl","down");a.Input(1050,"↓","wheel");a.Finish(1900);
-        Check(string.Join(",",a.Data.slices[0].moves.Select(z=>z.name))=="Bhop,Slidehop","hop types preserved");
+        Check(!a.Data.slices[0].moves.Any() && string.Join(",",a.Data.slices[0].attempts.Select(z=>z.move.name))=="Bhop,Slidehop","wheel-free hops retained once");
         a=new Analyzer();a.Input(0,"Ctrl","down");a.Input(500,"Ctrl","up");a.Input(600,"W","down");a.Input(800,"Ctrl","down");a.Input(860,"Ctrl","up");a.Finish(1800);
         Check(!a.Data.slices[0].moves.Any(),"ignore stationary and brief crouch");
         a=new Analyzer();a.Input(0,"W","down");a.Input(300,"Ctrl","down");a.ResetFocus(500);a.Input(800,"A","down");a.Input(820,"Ctrl","down");Batch(a,1100);a.Finish(1900);
