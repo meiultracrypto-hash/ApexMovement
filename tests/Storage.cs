@@ -75,6 +75,20 @@ class Storage {
       if(a.Data.performance.actions!=268 || a.Data.history.actions!=count)throw new Exception("history snapshot");
       for(int i=0;i<2;i++)done.Invoke(null,new object[]{a.Data});
       if(((Performance)load.Invoke(null,null)).actions!=count+268)throw new Exception("history retry");
+      var reset=typeof(Performance).GetMethod("ResetIfOutdated",flags);
+      string current=File.ReadAllText("ApexMovement.profile.json");
+      reset.Invoke(null,null);
+      if(File.ReadAllText("ApexMovement.profile.json")!=current)throw new Exception("reset current scoring model");
+      string tapBefore=File.ReadAllText("ApexMovement.tap.json");
+      File.WriteAllText("ApexMovement.profile.json",current.Replace("\"version\":2","\"version\":1"));
+      File.WriteAllText("ApexMovement.profile.html","legacy");
+      reset.Invoke(null,null);
+      var empty=(Performance)load.Invoke(null,null);
+      if(empty.actions!=0 || empty.version!=2 || !File.ReadAllText("ApexMovement.profile.json").Contains("\"version\":2") ||
+          File.ReadAllText("ApexMovement.profile.html")=="legacy" || !File.Exists(filename) ||
+          File.ReadAllText("ApexMovement.tap.json")!=tapBefore)throw new Exception("reset boundary");
+      File.WriteAllText("ApexMovement.profile.json",current);
+      Console.WriteLine("PASS scoring migration resets old Lurch profiles only once");
       var check=t.GetMethod("CheckCapacity",flags);
       var folder=Path.GetDirectoryName(filename);
       var free=100000000L-(long)t.GetMethod("Used",flags).Invoke(null,new object[]{folder});

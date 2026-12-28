@@ -15,6 +15,11 @@ namespace ThoNohT.NohBoard.Movement
         public string physical; public bool toggled;
         public string combo, fromDir;
     }
+    // Inclusive event indices. Only real physical ticks count toward a run.
+    public sealed class WheelRun
+    {
+        public int first, last, count;
+    }
     public sealed class DirectionPoint
     {
         public int index;
@@ -41,6 +46,7 @@ namespace ThoNohT.NohBoard.Movement
         public string endedBy, priorKey;
         public long priorGap;
         public List<int> forwardRuns;
+        public List<WheelRun> wheels;
         public List<DirectionPoint> path;
         public int turn, pulse;
         public bool matched, wheelBridge, hop;
@@ -229,7 +235,7 @@ namespace ThoNohT.NohBoard.Movement
             {
                 Data.jumpInputs++;
                 if (pending != null && key=="↓" && pending.events.Any(e => e.key=="↓" && e.t>=0)
-                    && now-pending.at-pending.last <= 75 && now-pending.at <= JumpSpan
+                    && now-pending.at-pending.last <= TapProfile.BurstMs && now-pending.at <= JumpSpan
                     && !pending.events.Any(e => e.t>=0 && e.key=="↑"))
                     pending.last=(int)(now-pending.at);
                 else
@@ -315,7 +321,7 @@ namespace ThoNohT.NohBoard.Movement
             return "↙↓↘←·→↖↑↗"[(y+1)*3+x+1].ToString();
         }
 
-        // Track the physical keyboard axes separately from the instantaneous wheel vector.
+        // Track physical keyboard axes independently of the wheel window.
         // A neutral gap (or short overlap) preserves the last nonzero direction.
         private static void TrackAxis(Attempt a,Stroke e,int axis,ref int previous,string negative,string positive)
         {
@@ -389,10 +395,10 @@ namespace ThoNohT.NohBoard.Movement
 
         // Opposing pairs count once per input, even if both axes cancel.
         // Releasing the last direction leaves no pair and is not a warning.
-        private static void CheckCancellation(Stroke e,bool left,bool right,bool front,bool back)
+        private static void CheckCancellation(Stroke e,bool left,bool right,bool front,bool back,bool rolling=false)
         {
             if(left!=right || front!=back || (!left && !front))return;
-            string vertical=e.key=="↑"?Ui.T("S + wheel W","S + 上滚 W"):"W + S";
+            string vertical=e.key=="↑" || rolling?Ui.T("S + wheel W","S + 上滚 W"):"W + S";
             string pair=!left?vertical:!front?"A + D":"A + D"+Ui.T(", ","、")+vertical;
             e.dir="·";
             e.issue="null";
@@ -406,6 +412,31 @@ namespace ThoNohT.NohBoard.Movement
             if(i<0 || j<0)return false;
             int gap=Math.Abs(i-j);
             return gap<=1 || gap==7;
+        }
+
+        // This is separate from forwardRuns (valid Tap Strafe pulses). Share
+        // the exact same boundaries between direction projection and the timeline.
+        private static List<WheelRun> WheelRuns(List<Stroke> events)
+        {
+            var result=new List<WheelRun>();
+            WheelRun run=null;
+            for(int i=0;i<events.Count;i++)
+            {
+                var e=events[i];
+                if(e.key!="↑" && e.key!="↓")continue;
+                // Remapped buttons have no physical wheel delta.
+                if(e.action!="wheel" || e.n==0){run=null;continue;}
+                var last=run==null?null:events[run.last];
+                if(last==null || last.key!=e.key || Math.Sign(last.n)!=Math.Sign(e.n) ||
+                    e.t-last.t>TapProfile.BurstMs)
+                    run=new WheelRun{first=i,last=i,count=1};
+                else
+                {
+                    run.last=i;
+                    if(++run.count==2)result.Add(run);
+                }
+            }
+            return result;
         }
 
         private static bool Grade(Attempt a,Session session,string priorOutput,out string output)
@@ -422,13 +453,16 @@ namespace ThoNohT.NohBoard.Movement
             bool started=false;
             bool sawA=false,sawD=false,sawS=false,sawForward=false;
 
-            
+            a.wheels=WheelRuns(a.events);
+            int runIndex=0;
             // Treat simultaneous S and wheel-forward (same input timestamp) as
             // one combined direction. Keep the raw messages and ordering intact.
             var shared=new HashSet<int>(a.events.Where(e=>e.key=="↑").Select(e=>e.t));
             shared.IntersectWith(a.events.Where(e=>e.key=="S" && e.action=="down").Select(e=>e.t));
-            foreach(var e in a.events)
+            for(int idx=0;idx<a.events.Count;idx++)
             {
+                var e=a.events[idx];
+                while(runIndex<a.wheels.Count && a.wheels[runIndex].last<idx)runIndex++;
                 e.combo=e.fromDir="";e.degrees=-1;e.reveal=e.counter=false;
                 bool separated=e.action=="up" && ((e.key=="D"&&keys.Contains("A")) ||
                     (e.key=="A"&&keys.Contains("D")) || (e.key=="S"&&keys.Contains("W")) ||
@@ -450,10 +484,15 @@ namespace ThoNohT.NohBoard.Movement
                 int keyboardY=(keys.Contains("W")?1:0)-(keys.Contains("S")?1:0);
                 bool combined=shared.Contains(e.t) && !keys.Contains("W") &&
                     (e.key=="↑" || e.key=="S" && e.action=="down");
-                bool front=keys.Contains("W") || e.key=="↑" || combined;
+                // Fill only the forward component of an existing key event.
+                // Never inject wheel ticks, extend the timer or clear physical W conflicts.
+                bool rolling=runIndex<a.wheels.Count && a.wheels[runIndex].first<idx &&
+                    a.events[a.wheels[runIndex].first].key=="↑" && !keys.Contains("W") &&
+                    e.key.Length==1 && "WASD".Contains(e.key);
+                bool front=keys.Contains("W") || e.key=="↑" || combined || rolling;
                 bool back=keys.Contains("S") || combined;
                 e.combo=(front?"W":"")+(right?"D":"")+(left?"A":"")+(back?"S":"");
-                if(e.key=="↑" || combined)e.combo=(left?"A":"")+(right?"D":"")+(back?"S":"")+"W";
+                if(e.key=="↑" || combined || rolling)e.combo=(left?"A":"")+(right?"D":"")+(back?"S":"")+"W";
                 e.counter=e.key=="↑" && back && !keys.Contains("W") && x!=0;
                 TrackAxis(a,e,x,ref horizontal,"A","D");
                 TrackAxis(a,e,keyboardY,ref vertical,"S","W");
@@ -467,15 +506,16 @@ namespace ThoNohT.NohBoard.Movement
                     e.note=jumpTicks++==0 ? Ui.T("Jump input reference. Actual takeoff time unknown","起跳输入基准，实际离地时刻未知") : Ui.T("Same scroll jump, counted once","同一组滚轮跳，不单独计次");
                     continue;
                 }
+                int y=(front?1:0)-(back?1:0);
                 if(e.action=="up")
                 {
                     if(e.issue!="") DescribeTiming(a,e,x);
                     if(e.t<400 && e.key.Length==1 && "WASD".Contains(e.key))
-                        CheckCancellation(e,left,right,front,back);
-                    bool toSide=(e.key=="W" || e.key=="S") && x!=0 && keyboardY==0;
-                    if((separated || toSide) && e.t<400 && (x!=0 || keyboardY!=0))
+                        CheckCancellation(e,left,right,front,back,rolling);
+                    bool toSide=(e.key=="W" || e.key=="S") && x!=0 && y==0;
+                    if((separated || toSide || rolling) && e.t<400 && (x!=0 || y!=0))
                     {
-                        e.reveal=true;e.dir=Arrow(x,keyboardY);
+                        e.reveal=true;e.dir=Arrow(x,y);
                         e.note=Ui.T("Direction released. Net direction ","松开方向键，当前合方向 ")+e.dir+Ui.T(". No new Lurch","，不触发新 Lurch");
                     }
                     continue;
@@ -483,7 +523,6 @@ namespace ThoNohT.NohBoard.Movement
                 if(e.key!="↑" && e.key!="W" && e.key!="S" && e.key!="A" && e.key!="D") continue;
                 bool scroll=e.key=="↑";
                 if(scroll) wheel++;
-                int y=(front?1:0)-(back?1:0);
                 e.dir=Arrow(x,y);
                 int earliest=Math.Max(0,e.t-a.last);
                 if(e.t>=400)
@@ -501,7 +540,7 @@ namespace ThoNohT.NohBoard.Movement
                 if(x==0 && y==0)
                 {
                     // The wheel event owns a simultaneous S + wheel pair.
-                    if(!combined || scroll)CheckCancellation(e,left,right,front,back);
+                    if(!combined || scroll)CheckCancellation(e,left,right,front,back,rolling);
                     if(e.issue=="")e.note=Ui.T("No net direction · ","合方向为零 · ")+e.combo;
                     run=0; continue;
                 }
@@ -521,7 +560,8 @@ namespace ThoNohT.NohBoard.Movement
                 if(e.t>=a.last) e.note=e.t<=200 ? Ui.T("Full strength","满强度窗口") : earliest<=200 ? Ui.T("Across 200 ms. First tick +","跨 200 ms 满强度结束点，按首格 +")+e.t+Ui.T(" ms in decay, last tick +"," ms 为衰减，按末格 +")+earliest+Ui.T(" ms at full strength"," ms 仍为满强度") :
                     Ui.T("Decay, estimated strength from first jump ","衰减区，按第一跳估算强度 ")+((400-e.t)/2.0)+"%";
                 if(run>1) e.note+=Ui.T(" · Same direction #"," · 同向第 ")+run+Ui.T(""," 次");
-                if(combined || scroll && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
+                if(rolling)e.note+=Ui.T(" · Continuous wheel W"," · 连续上滚 W");
+                if(combined || (scroll || rolling) && back) e.note+=Ui.T(" · S and wheel forward cancel"," · S 与上滚抵消前后分量");
             }
 
             // Use the last effective input sector, not a decay-weighted angle.
@@ -642,7 +682,7 @@ namespace ThoNohT.NohBoard.Movement
                     if(e.key=="↑" || last>=0 && e.dir!=a.events[last].dir) count=0;
                     continue;
                 }
-                if(count==0 || e.t-a.events[last].t>75 || e.dir!=a.events[last].dir)
+                if(count==0 || e.t-a.events[last].t>TapProfile.BurstMs || e.dir!=a.events[last].dir)
                 {
                     from=i; count=0;
                 }

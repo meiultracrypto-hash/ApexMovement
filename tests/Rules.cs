@@ -158,7 +158,42 @@ class Rules {
         a.Input(900010,"W","down");a.Input(900015,"Space","down");a.Input(900414,"↑","wheel");a.Finish(1201000);
         Check(a.Data.tapAttempts==4&&a.Data.tapConflicts==1&&a.Total==3&&a.Data.slices.Any(s=>s.id==3),"tap includes Lurch and non-Lurch page exactly once");
     }
+    static Attempt TurnBetweenTicks(int gap,int delta,string side,int press=179){
+        var a=new Analyzer();
+        string other=side=="D"?"A":"D";
+        a.Input(0,side,"down");a.Input(100,"↓","wheel",-120);a.Input(116,"↓","wheel",-120);
+        a.Input(120,"W","down");a.Input(180,other,"down");a.Input(210,side,"up");a.Input(228,"W","up");
+        if(press<168)a.Input(100+press,"S","down");
+        a.Input(268,"↑","wheel",delta,"wheel up");
+        if(press>=168 && press<168+gap)a.Input(100+press,"S","down");
+        a.Input(268+gap,"↑","wheel",delta,"wheel up");
+        if(press>=168+gap)a.Input(100+press,"S","down");
+        a.Input(395,"S","up");a.Finish(990);
+        return First(a);
+    }
+    static void WheelRules(){
+        foreach(var side in new[]{"A","D"}){
+            foreach(int gap in new[]{12,75,76}){
+                var x=TurnBetweenTicks(gap,120,side);
+                var s=x.events.Single(e=>e.key=="S"&&e.action=="down");
+                var last=x.events.Last(e=>e.key=="↑");
+                Check(x.wheels.Count==(gap<=75?2:1) && x.wheels[0].count==2 &&
+                    x.events.Count(e=>e.key=="↑"&&e.valid)==2 && x.last==16,"wheel run boundaries "+side+" "+gap);
+                Check(gap<=75?s.degrees==45 && s.issue=="" && s.dir==last.dir && last.degrees==0 &&
+                    s.combo==(side=="D"?"ASW":"DSW") && x.path.Single(q=>q.index==x.events.IndexOf(s)).angle==
+                    x.path.Single(q=>q.index==x.events.IndexOf(last)).angle:s.issue=="angle90","wheel gap projection "+side+" "+gap);
+                Check(Analyzer.Evaluate(x)&&x.wheels.Count==(gap<=75?2:1),"wheel replay stable");
+            }
+            Check(TurnBetweenTicks(12,120,side,181).events.Any(e=>e.key=="S"&&e.issue=="angle90"),"no trailing grace");
+            Check(TurnBetweenTicks(12,0,side).events.Any(e=>e.key=="S"&&e.issue=="angle90"),"remapped forward button has no run");
+        }
+        var b=new Attempt();
+        foreach(var e in new[]{new Stroke{t=0,key="↓",n=-120,action="wheel"},new Stroke{t=10,key="↑",n=120,action="wheel"},
+            new Stroke{t=15,key="↓",n=-120,action="wheel"},new Stroke{t=20,key="↑",n=120,action="wheel"}})b.events.Add(e);
+        Analyzer.Evaluate(b);Check(b.wheels.Count==0,"reversing wheel breaks run");
+    }
     static void Main(){try{Run();}catch(Exception ex){Console.WriteLine(ex);Environment.Exit(1);}}static void Run(){
+        WheelRules();
         HopRules();
         CancellationRules();
         TapRules();

@@ -70,5 +70,11 @@ class Demo
         a.Input(5100,"W","down");a.Input(5110,"↓","wheel",-120);a.Input(5560,"↓","wheel",-120);
         a.Input(5610,"↑","wheel",120);a.Finish(6300);
         typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"hops-en.html":"hops.html"});
+        a=new Analyzer();a.Data.started="Demo";a.Data.gameSeen=true;
+        a.Input(0,"D","down");a.Input(100,"↓","wheel",-120);a.Input(115,"↓","wheel",-120);
+        a.Input(120,"W","down");a.Input(180,"A","down");a.Input(210,"D","up");a.Input(228,"W","up");
+        a.Input(268,"↑","wheel",120);a.Input(279,"S","down");a.Input(280,"↑","wheel",120);
+        a.Input(300,"↑","wheel",120);a.Input(380,"S","up");a.Finish(990);
+        typeof(Analyzer).Assembly.GetType("ThoNohT.NohBoard.Movement.Report").GetMethod("Write",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{a.Data,english?"wheel-en.html":"wheel.html"});
     }
 }

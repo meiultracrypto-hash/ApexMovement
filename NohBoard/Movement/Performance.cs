@@ -14,7 +14,10 @@ namespace ThoNohT.NohBoard.Movement
         private static readonly string[] Compass={"W","WD","D","SD","S","SA","A","WA"};
         private static readonly string[] Problems={"blocked","null","angle90","angleHigh"};
         private static readonly string FileName=Path.Combine(Constants.DataPath,"ApexMovement.profile.json");
-        public int version=1;
+        // Bump only when the input model changes historical profile metrics.
+        // v2 projects continuous wheel W across physical tick gaps.
+        private const int ScoringVersion=2;
+        public int version=ScoringVersion;
         public long actions, upper, lower, cw, ccw, turns, passed, late, right, steep, opposite, perfect;
         public long[] start=new long[8], end=new long[8], problems=new long[4];
         // Clockwise slots 0..7, counterclockwise 8..15. For each origin, the
@@ -102,18 +105,49 @@ namespace ThoNohT.NohBoard.Movement
             }
         }
 
+        private static Performance Read()
+        {
+            using(var stream=File.OpenRead(FileName))
+            {
+                if(stream.Length>65536)return null;
+                return (Performance)new DataContractJsonSerializer(typeof(Performance)).ReadObject(stream);
+            }
+        }
+
+        private static void Store(Performance profile)
+        {
+            var tmp=FileName+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                using(var stream=File.Create(tmp))new DataContractJsonSerializer(typeof(Performance)).WriteObject(stream,profile);
+                if(File.Exists(FileName))File.Replace(tmp,FileName,null);
+                else File.Move(tmp,FileName);
+            }
+            finally{if(File.Exists(tmp))File.Delete(tmp);}
+        }
+
+        internal static void ResetIfOutdated()
+        {
+            if(!File.Exists(FileName))return;
+            try
+            {
+                var p=Read();
+                if(p==null || p.version<1 || p.version>=ScoringVersion)return;
+                // Load ignores older grades even if writing is temporarily blocked.
+                if(File.Exists(Path.ChangeExtension(FileName,"html")))Report.ProfilePage();
+                Store(new Performance());
+            }
+            catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is SerializationException){}
+        }
+
         internal static Performance Load()
         {
             try
             {
-                using(var stream=File.OpenRead(FileName))
-                {
-                    if(stream.Length>65536)return new Performance();
-                    var p=(Performance)new DataContractJsonSerializer(typeof(Performance)).ReadObject(stream);
-                    if(p!=null && p.version==1 && p.start?.Length==8 && p.end?.Length==8 &&
-                        p.problems?.Length==4 && new[]{p.total,p.one,p.two,p.three,p.four}.All(x=>x?.Length==16))
-                        return p;
-                }
+                var p=Read();
+                if(p!=null && p.version==ScoringVersion && p.start?.Length==8 && p.end?.Length==8 &&
+                    p.problems?.Length==4 && new[]{p.total,p.one,p.two,p.three,p.four}.All(x=>x?.Length==16))
+                    return p;
             }
             catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is SerializationException) {}
             return new Performance();
@@ -122,14 +156,11 @@ namespace ThoNohT.NohBoard.Movement
         internal static bool Complete(Session session)
         {
             if(!session.finished || session.archived || session.performance==null || session.performance.actions==0)return true;
-            var tmp=FileName+".tmp";
             try
             {
                 var profile=Load();
                 profile.Add(session);
-                using(var stream=File.Create(tmp))new DataContractJsonSerializer(typeof(Performance)).WriteObject(stream,profile);
-                if(File.Exists(FileName))File.Replace(tmp,FileName,null);
-                else File.Move(tmp,FileName);
+                Store(profile);
                 session.archived=true;
                 return true;
             }

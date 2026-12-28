@@ -13,6 +13,7 @@ section{padding:20px;margin:0 0 16px}.legend{gap:18px;font-size:13px}.good{--c:v
 #rail{overflow:auto;scrollbar-width:thin;scrollbar-color:#455368 #10151c;border-radius:8px;border:1px solid #313d49;background:#10151c}.plot{position:relative;min-width:100%;isolation:isolate}.band{position:absolute;top:0;bottom:0;text-align:center;font-size:13px;padding-top:6px;pointer-events:none;border-left:1px solid #455368;background:#26324636}.band.good,.band.warn{color:var(--c);background:color-mix(in srgb,var(--c) 6%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
 .tick{position:absolute;top:30px;bottom:0;font:11px Consolas;color:#a5afbd;border-left:1px dashed #6c7c913d;padding-left:4px;pointer-events:none}.track{position:relative;height:46px;border-top:1px solid #46536352}.track:first-child{margin-top:0}.label{position:sticky;left:0;width:84px;z-index:4;background:#1c232d;height:100%;display:flex;align-items:center;justify-content:center;color:#d6dfeb;border-right:1px solid #394352;font-weight:600;font-size:12px}
 .pulse{position:absolute;top:12px;min-width:6px;height:20px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 24%,#10151c);border-radius:4px;padding:0;overflow:hidden;font:12px Consolas;color:var(--c)}.pulse.wheel{width:9px;transform:translateX(-4px);background:var(--c);border:1px solid #10151c}.pulse.hot,.pulse:hover{outline:2px solid white;z-index:2}
+.wheelTrack{height:57px}.wheelWindow{position:absolute;top:9px;height:26px;background:#254664;border:1px solid #638ab1;border-radius:6px}.wheelCount{position:absolute;top:38px;transform:translateX(-50%);color:#b7d9fb;font:12px Consolas;white-space:nowrap}.pulse.wheel.inRun{transform:translateX(-50%);width:6px;min-width:3px;border-radius:3px}
 .legend .effective{color:var(--effective);font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .legend .effective:before{content:"";display:inline-block;width:21px;height:11px;box-sizing:border-box;border-radius:4px;border:1px solid var(--effective);margin:0}
 .track .activeSpan{position:absolute;pointer-events:none;border:1px solid var(--effective);height:32px;top:6px;border-radius:7px;z-index:3;box-shadow:inset 0 0 0 .4px var(--effective),0 0 5px #94f45d18}
@@ -523,19 +524,34 @@ function choose(i){
 function activeSpans(a,p){
  const opposite={A:'D',D:'A',W:'S',S:'W'},held=new Set();
  const spans={A:[],D:[],W:[],S:[],'↑':[]},backTicks=[];
- let previous=-260;
+ const starts=new Set(),ends=new Set(),continuous=[];
+ for(const run of a.wheels||[]){
+  if(a.events[run.first].key!=='↑')continue;
+  starts.add(run.first);ends.add(run.last);
+ }
+ let previous=-260,rolling=false;
  function advance(t){
   if(t<=previous)return;
   for(const key of held){
-   if(held.has(opposite[key]))continue;
+   if(held.has(opposite[key])||key==='S'&&rolling)continue;
    const last=spans[key].at(-1);
    if(last && last[1]===previous)last[1]=t;
    else spans[key].push([previous,t]);
   }
+  if(rolling&&!held.has('S')&&!held.has('W')){
+   const last=continuous.at(-1);
+   if(last&&last[1]===previous)last[1]=t;
+   else continuous.push([previous,t]);
+  }
   previous=t;
  }
- for(const e of a.events){
+ for(const [i,e] of a.events.entries()){
   if(e.key==='↑'){
+   if(starts.has(i)){advance(e.t);rolling=true}
+   if(rolling){
+    if(ends.has(i)){advance(e.t);rolling=false}
+    continue;
+   }
    // Respect event order and the analyzer's simultaneous S + wheel chord.
    if(held.has('W'))continue;
    const x=p(e.t);
@@ -549,9 +565,9 @@ function activeSpans(a,p){
   else if(e.action==='held'||e.action==='down')held.add(e.key);
  }
  advance(a.end);
- const frames={'↑':spans['↑']};
+ const frames={'↑':spans['↑'].concat(continuous.map(([l,r])=>[p(l)-6,p(r)+6])).sort((x,y)=>x[0]-y[0])};
  for(const key of ['A','D','W'])frames[key]=spans[key].map(([start,end])=>[p(start),p(end)]);
- // A wheel tick has no measured duration. Cut just its 9 px glyph out of S.
+ // Single ticks have no duration. The intervals for continuous runs are already excluded.
  frames.S=[];
  let i=0;
  for(const [start,end] of spans.S){
@@ -579,7 +595,12 @@ $('rail').addEventListener('scroll',alignBands);
 function plot(){
  let a=list[ai];if(!a)return;
  let start=-260,end=Math.max(600,420+a.last,a.end+20),W=Math.max(680,$('rail').clientWidth)*zoom,p=v=>84+(v-start)/(end-start)*(W-112);
- const frames=activeSpans(a,p);
+ const frames=activeSpans(a,p),ticks=new Map();
+ for(const run of a.wheels||[]){
+  const first=a.events[run.first],last=a.events[run.last];
+  const desc=role(first.key)+' ×'+run.count+' · '+signed(first.t)+' → '+signed(last.t)+' ms';
+  for(let i=run.first;i<=run.last;i++)if(a.events[i].key===first.key)ticks.set(i,desc);
+ }
  let el='<div class="plot" style="width:'+W+'px">';
  const after=[400,end,'airTail','Air Strafe'];
  for(const [lo,hi,kind,txt] of [[start,0,'','⟦Before jump|起跳前⟧'],[0,200,'good','⟦Full strength|满强度⟧'],[200,400,'warn','⟦Decay|衰减⟧'],after])
@@ -590,13 +611,19 @@ function plot(){
  el+='<div style="height:51px"><div class="label mono">ms</div></div>';
  for(const k of ['↓','Space','↑','W','A','S','D','Ctrl','C','Fire','ADS','1','2','3']){
  if(!a.events.some(e=>e.key===k)&&!['↓','W','A','S','D'].includes(k))continue;
- el+='<div class="track"><div class="label" title="'+role(k)+'">'+track(a,k)+'</div>';
+ const runs=(a.wheels||[]).filter(r=>a.events[r.first].key===k);
+ el+='<div class="track'+(runs.length?' wheelTrack':'')+'"><div class="label" title="'+role(k)+'">'+track(a,k)+'</div>';
+ for(const run of runs){
+  const l=p(a.events[run.first].t),r=p(a.events[run.last].t),desc=ticks.get(run.first);
+  el+='<div class="wheelWindow" title="'+desc+'" style="left:'+(l-6)+'px;width:'+(r-l+12)+'px"></div>'+
+      '<span class="wheelCount" title="'+desc+'" style="left:'+((l+r)/2)+'px">×'+run.count+'</span>';
+ }
  a.events.forEach((e,i)=>{
  if(e.key!==k||e.action==='up'&&!e.issue&&!e.reveal)return;
- const title=signed(e.t)+' ms · '+label(e)+' '+action(e)+' · '+why(e);
+ const title=signed(e.t)+' ms · '+label(e)+' '+action(e)+' · '+why(e)+(ticks.has(i)?' · '+ticks.get(i):'');
  let stop=a.events.slice(i+1).find(x=>x.key===k&&x.action==='up')?.t??a.end;
  let w=p(stop)-p(e.t),wheel=e.action==='wheel'||e.action==='up'||k==='↓';
- el+='<button data-i="'+i+'" aria-label="'+title+'" title="'+title+'" class="pulse '+e.state+(wheel?' wheel':'')+'" style="left:'+p(e.t)+'px;'+(wheel?'':'width:'+w+'px')+'">'+(!wheel&&w>43?stop-e.t+' ms':'')+'</button>';
+ el+='<button data-i="'+i+'" aria-label="'+title+'" title="'+title+'" class="pulse '+e.state+(ticks.has(i)?' wheel inRun':wheel?' wheel':'')+'" style="left:'+p(e.t)+'px;'+(wheel?'':'width:'+w+'px')+'">'+(!wheel&&w>43?stop-e.t+' ms':'')+'</button>';
  });
  for(const [l,r] of frames[k]||[]){
   el+='<i class="activeSpan" aria-hidden="true" style="left:'+l+'px;width:'+(r-l)+'px"></i>';

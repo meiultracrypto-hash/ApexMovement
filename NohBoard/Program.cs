@@ -51,6 +51,7 @@ namespace ThoNohT.NohBoard
                     }
                     return;
                 }
+                Movement.Performance.ResetIfOutdated();
                 var linkError=Movement.Trainer.RegisterLink();
                 if(linkError!="")MessageBox.Show(Ui.T("Review links are unavailable. Open Training from the context menu.\n","复盘跳转不可用，仍可从右键菜单打开训练场。\n")+linkError,"ApexMovement");
                 Application.Run(new MainForm());

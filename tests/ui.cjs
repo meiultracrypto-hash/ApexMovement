@@ -6,6 +6,26 @@ const assert=require('node:assert'), path=require('node:path'),{pathToFileURL}=r
  const p=await browser.newPage({viewport:{width:1380,height:910}});
  p.setDefaultTimeout(3500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ for(const name of ['wheel.html','wheel-en.html']){
+  await p.goto(pathToFileURL(path.join(process.cwd(),name)).href);
+  assert.deepEqual(await p.locator('.wheelCount').allTextContents(),['×2','×3']);
+  assert.deepEqual(await p.evaluate(()=>all[0].events.filter(e=>e.key==='S'&&e.action==='down').map(e=>[e.dir,e.combo,e.degrees])),[['←','ASW',45]]);
+  assert.equal(await p.locator('#angleList button').count(),0);
+  assert.equal(await p.locator('#rail .wheel.inRun').count(),5);
+  const spans=await p.evaluate(()=>activeSpans(all[0],v=>v));
+  assert.deepEqual(spans.S,[[200,280]]);
+  assert.deepEqual(spans['↑'],[[162,185]]);
+  for(const zoom of [1,2,4]){
+   await p.click('[data-z="'+zoom+'"]');
+   assert(await p.evaluate(()=>[...document.querySelectorAll('.wheelWindow')].every(el=>{
+    const box=el.getBoundingClientRect();
+    return [...el.parentNode.querySelectorAll('.inRun')].every(t=>t.getBoundingClientRect().left>=box.left && t.getBoundingClientRect().right<=box.right);
+   })));
+   await p.locator('.wheelTrack .inRun').last().click();
+   assert.equal(await p.evaluate(()=>list[ai].events[selected].t),200);
+  }
+ }
+ console.log('PASS wheel windows, 45 degree projection, active S, clickable ticks and zoom');
  const original='Apex-20261228-120000-000-00001.html';
  await p.goto(pathToFileURL(path.join(process.cwd(),'Recordings',original)).href);
  for(const i of [0,1,2,3]){
